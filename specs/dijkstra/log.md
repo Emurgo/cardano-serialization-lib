@@ -15,10 +15,14 @@ New done entries are added at the top with the next number, written as literal t
 ## next
 
 - specs for next steps to be added (e.g. non-compatible expand, deletions, type replacements, builder changes, new builders required, etc)
-- specs review on high level yet, e.g. zero_conflict clearly suggests creating new types for stuff like mempool transaction, but these should in reality be serialization variances on existing transaction, so must be moved as a different proposal into breaking changes spec
-- CHANGES.md human review [in progress], potential more small explainers added for better context (both humans and agents) on purpose of changes.
+- [WIP] specs review on high level yet, e.g. zero_conflict clearly suggests creating new types for stuff like mempool transaction, but these should in reality be serialization variances on existing transaction, so must be moved as a different proposal into breaking changes spec
+- [WIP] CHANGES.md human review, potential more small explainers added for better context (both humans and agents) on purpose of changes.
 
 ## done
+
+12\. Added status tracking to migration spec entries: unverified/verified (means human been on it) + proposal/done (if applied)
+
+11\. 00_no_change migration spec added for when CDDL change is compatible with existing code. Might still require comments and docs or whatever. But not functional change.
 
 10\. this log added
 
