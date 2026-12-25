@@ -94,6 +94,12 @@ Conway comments required equal `transaction_bodies` / `transaction_witness_sets`
 
 **CHANGING.** First element was unconstrained `bytes`. Dijkstra requires `bytes .size 64`.
 
+**Why:** VRF output size is fixed at 64 bytes. Dijkstra moves that check from ledger rules into the decoder, and CDDL writes the same size.
+
+**Source:** [PR 6033](https://github.com/IntersectMBO/cardano-ledger/pull/6033): “Currently size of the VRF Output is restricted with the rules. It is much better to restrict this statically known size at the decoder level, which is known to be 64 bytes”. The linked header defines `#define crypto_vrf_ietfdraft03_OUTPUTBYTES 64U` ([cardano-base](https://github.com/IntersectMBO/cardano-base/blob/8d2c5361c932537e04577c77e6180deb221b3dc9/cardano-crypto-praos/cbits/vrf03/crypto_vrf_ietfdraft03.h#L32-L34)).
+
+**Confidence:** HIGH
+
 Conway: `vrf_cert = [bytes, bytes .size 80]`
 
 Dijkstra: `vrf_cert = [bytes .size 64, bytes .size 80]`
@@ -315,13 +321,31 @@ A Conway keyhash set remains a valid `guards` encoding. The credential ordered-s
 
 **CHANGING.** The `certificate` union drops two variants. Remaining tags 2–4 and 7–18 stay.
 
+**Why:** Dijkstra drops Shelley-style certificates that carry no deposit or refund. Tags 0 and 1 are those certificates. Conway CDDL already marked both “will be deprecated in a future era”. Tag 3 still expands through CIP-0164; see [2.2.2.3](#2223-pool_registration_cert).
+
+**Source:** [Issue 4963](https://github.com/IntersectMBO/cardano-ledger/issues/4963): “All Shelley style certificates that do not have a deposit/refund will be removed in Dijkstra era”. [PR 5137](https://github.com/IntersectMBO/cardano-ledger/pull/5137) implements that removal. PR comment: “Pre-Conway, certificates didn't have deposits, Conway introduced certificates with deposits and post-Conway we will only allow certificates with deposits.” Decoder: “Certificates without deposits are no longer supported”.
+
+**Confidence:** HIGH
+
 #### 2.2.2.1 account_registration_cert
 
 **REMOVING.** Conway `(0, stake_credential)`.
 
+**Why:** Tag 0 is the deposit-less Shelley registration certificate. Dijkstra keeps only certificates with a deposit.
+
+**Source:** Same as [2.2.2](#222-certificates). [Issue 5527](https://github.com/IntersectMBO/cardano-ledger/issues/5527) and [PR 5536](https://github.com/IntersectMBO/cardano-ledger/pull/5536): “These two certificates have already been removed from Dijkstra era… They need to be removed from CDDL as well.”
+
+**Confidence:** HIGH
+
 #### 2.2.2.2 account_unregistration_cert
 
 **REMOVING.** Conway `(1, stake_credential)`.
+
+**Why:** Tag 1 is the deposit-less Shelley unregistration certificate. Dijkstra keeps only certificates with a deposit.
+
+**Source:** Same as [2.2.2](#222-certificates) and [2.2.2.1](#2221-account_registration_cert).
+
+**Confidence:** HIGH
 
 #### 2.2.2.3 pool_registration_cert
 
@@ -463,6 +487,12 @@ account_balance_interval =
 
 Governance actions keep Conway tags. Nested `protocol_param_update` and `protocol_version` change.
 
+**Why:** Governance action tags stay. Nested `protocol_param_update` gains untagged keys. `protocol_version` is already tagged CIP-0164 in [2.2.8.2](#2282-protocol_version).
+
+**Source:** Nested untagged keys and types are under [2.2.8.1](#2281-protocol_param_update), [2.2.8.1.2](#22812-positive_word32), [2.2.8.1.3](#22813-max_word32), and [2.2.8.1.4](#22814-positive_interval). `protocol_version` sources are in [2.2.8.2](#2282-protocol_version).
+
+**Confidence:** HIGH
+
 #### 2.2.8.1 protocol_param_update
 
 **EXPANDING.** Keys 0–33 stay. Keys 34–56 are **ADDING**.
@@ -505,6 +535,30 @@ Keys 40–48 usage: Leios timing is milliseconds on the wire. Nodes use these fo
 
 Keys 49–54 usage: Peras settlement and committee settings. Key 53 `nil` is distinct from omit.
 
+Keys 34–37 usage: Conway already charged and limited reference scripts with hardcoded values. Dijkstra makes those values protocol parameters.
+
+**Why (keys 34–37):** The pricing and size limits for reference scripts have been in effect since Conway as hardcoded values. Dijkstra introduces them as proper protocol parameters. Key 34 is max refScript size per block, 35 max refScript size per tx, 36 refScript cost stride, 37 refScript cost multiplier.
+
+**Source (keys 34–37):** [Hard-fork planning](https://product.cardano.intersectmbo.org/hardfork-planning/dijkstra#phase-1-dijkstra-hard-fork-protocol-version-12-q4-2026): “The pricing and size limits for reference scripts have been in effect since Conway as hardcoded values. Dijkstra introduces them as proper protocol parameters.” [Issue 5149](https://github.com/IntersectMBO/cardano-ledger/issues/5149) lists `maxRefScriptSizePerBlock`, `maxRefScriptSizePerTx`, `refScriptCostStride`, and `refScriptCostMultiplier`. [PR 5164](https://github.com/IntersectMBO/cardano-ledger/pull/5164): “This PR adds DijkstraPParams with four new fields.”
+
+**Confidence (keys 34–37):** HIGH
+
+Key 39 usage: governance can set a lower bound on pool variable fee. The parameter is defined in Phase 1.
+
+**Why (key 39):** CIP-0023 adds `minPoolMargin`, a lower bound on the variable fee a stake pool may set. The parameter is defined at Phase 1. The fee rule itself may stay off until a later intra-era hard fork. CHANGES leaves the key untagged because CIP-0023 is not in the CIP list above.
+
+**Source (key 39):** [PR 5949](https://github.com/IntersectMBO/cardano-ledger/pull/5949): “Add minPoolMargin protocol parameter to Dijkstra era (CIP-0023)… Logic will be addressed with #5954 in an intra era HF”. [CIP-0023](https://cips.cardano.org/cip/CIP-0023): “This CIP introduces a new protocol parameter, minPoolMargin, which specifies a lower bound on the variable fee (margin) a stake pool may set.” Hard-fork page: “The protocol parameter introduced by CIP-23 is defined at Phase 1, but the fee rule itself may or may not activate at the Phase 1 hard fork.”
+
+**Confidence (key 39):** HIGH
+
+Keys 55–56 usage: fees on reference-input multi-asset and datum bytes. Dijkstra genesis uses 0. Pricing is unused until a later intra-era hard fork, when ledger state lives on disk.
+
+**Why (keys 55–56):** Reading large reference-input data from disk can become a bottleneck. These fees are a monetary deterrent once ledger state is stored on disk. They are unused until that switch. Dijkstra genesis uses 0.
+
+**Source (keys 55–56):** Hard-fork page: “Fee Function Update (Reference Inputs). Updates the fee function to account for reference inputs. No CIP; parameters will be hardcoded initially with a path to make them updatable later.” [Issue 6106](https://github.com/IntersectMBO/cardano-ledger/issues/6106): “Extracting large amounts of data from disk can become a bottle neck… We need to add these two new parameters that will not be utilized until we fully switch to on disk storage… Dijkstra Genesis file should use 0 value for both parameters and no pricing logic will be introduced until a later intra-era hard fork”. [PR 6110](https://github.com/IntersectMBO/cardano-ledger/pull/6110): “These new protocol parameters will not be utilized until we fully switch to on-disk storage for the ledger state.” Current PParams comment for key 55: “Fee charged per byte of binary overhead of the multi-assets present in the values of a transaction’s reference inputs.”
+
+**Confidence (keys 55–56):** HIGH
+
 ##### 2.2.8.1.1 cost_models
 
 **EXPANDING.** Conway already accepted key 3 through the catch-all `* 3 .. 255 => [* int64]`. Dijkstra names Plutus v4 as `? 3 : [* int64]` and shrinks the catch-all to `* 4 .. 255`. Old encodings stay valid. CDDL comment: Plutus v4 cost-model integer count is TBD.
@@ -517,13 +571,31 @@ Keys 49–54 usage: Peras settlement and committee settings. Key 53 `nil` is dis
 
 **ADDING.** `1 .. max_word32`
 
+**Why:** Key 36, refScript cost stride, is `NonZero Word32`. CDDL writes that bound as `1 .. max_word32`. The fee function requires a positive stride. No separate design note names this CDDL type.
+
+**Source:** Dijkstra PParams: `dppRefScriptCostStride :: !(THKD … (NonZero Word32))`. `NonZero` decoder: “Encountered zero while trying to construct a NonZero value”. Core Huddle: `positive_word32 = 1 ... max_word32`. Conway `tierRefScriptFee`: “Size increment and multiplier must be positive”.
+
+**Confidence:** MEDIUM. The bound matches `NonZero Word32`. No prose names the CDDL type as the goal.
+
 ##### 2.2.8.1.3 max_word32
 
 **ADDING.** `4294967295`
 
+**Why:** `positive_word32` needs an upper bound. `4294967295` is `0xFFFFFFFF`, the largest `Word32`.
+
+**Source:** `MaxBound Word32 = 0xFFFFFFFF`. Core Huddle: `max_word32 = 4294967295`. Same stride sources as [2.2.8.1.2](#22812-positive_word32).
+
+**Confidence:** MEDIUM. The constant matches `Word32`. No prose names the CDDL constant as the goal.
+
 ##### 2.2.8.1.4 positive_interval
 
 **ADDING.** `#6.30([positive_int, positive_int])`
+
+**Why:** Key 37, refScript cost multiplier, is `PositiveInterval`, a rational strictly above 0. Conway CDDL named only `nonnegative_interval`, whose numerator may be 0. The same type is also key 50, Peras healing factor, already tagged CIP-0140. No source separately motivates the new CDDL name.
+
+**Source:** `BaseTypes`: “Type to represent a value in the interval (0; +∞)” `newtype PositiveInterval`. PParams: `dppRefScriptCostMultiplier :: … PositiveInterval`. Alonzo Huddle `positiveIntervalRule`: `tag 30 (arr [positive_int, positive_int])`. Fee check: “Size increment and multiplier must be positive”.
+
+**Confidence:** MEDIUM. The type matches the ledger type. No ledger issue says why the CDDL name is new in Dijkstra.
 
 ##### 2.2.8.1.5 max_pledge_leverage
 
@@ -567,13 +639,31 @@ Keys 49–54 usage: Peras settlement and committee settings. Key 53 `nil` is dis
 
 Output formats stay. Nested `value` / `multiasset` tighten. Nested `script_ref` follows [2.5 script](#25-script).
 
+**Why:** Output formats stay. Nested `value` / `multiasset` tighten. Nested `script_ref` follows [2.5 script](#25-script), already tagged CIP-0112 and CIP-0118.
+
+**Source:** [2.2.9.1.1](#22911-multiasset) and [2.5 script](#25-script).
+
+**Confidence:** HIGH
+
 #### 2.2.9.1 value
 
 **CHANGING** through `multiasset`.
 
+**Why:** `value` itself keeps Conway shape. It changes only because nested `multiasset` rejects an empty outer map.
+
+**Source:** Same as [2.2.9.1.1](#22911-multiasset).
+
+**Confidence:** HIGH
+
 ##### 2.2.9.1.1 multiasset
 
 **CHANGING.** Outer map was `{* policy_id => ...}`. Dijkstra requires `{+ policy_id => ...}`. Empty policy maps are invalid. Inner asset maps were already `{+ ...}`.
+
+**Why:** Conway forbade an empty multiasset map in mint, but TxOut values could still deserialize an empty outer map. From protocol version 12 the decoder rejects empty multiassets everywhere. Dijkstra CDDL outer map became `{+ …}` to match. The issue says this is what the multiasset spec should have been all along.
+
+**Source:** [Issue 5157](https://github.com/IntersectMBO/cardano-ledger/issues/5157): “In Conway we prevented empty multi-assets from appearing in the mint field… we did not prevent empty multi-assets for MaryValue, which appears in TxOut… preventing deserialization of empty multi-assets… starting with protocol version 12… `multiasset<a0> = {+ policy_id => {+ asset_name => a0}}`… describes what specification for mulitassets should have been all along.” [PR 5178](https://github.com/IntersectMBO/cardano-ledger/pull/5178): “Reject completely empty, as in, empty top-level map - MultiAssets (in Dijkstra)”. [PR 5484](https://github.com/IntersectMBO/cardano-ledger/pull/5484): “Fix MultiAsset cddl definition in dijkstra to conform to the implementation.”
+
+**Confidence:** HIGH. The PV 12 decoder and the CDDL match. No source states a further harm of an empty map.
 
 ## 2.3 transaction_witness_set
 
@@ -592,6 +682,12 @@ Keys 3, 6, and 7 keep Conway container types.
 
 `nonempty_list` is **REMOVING**. Conway `nonempty_list` and Dijkstra `nonempty_set` share the same CDDL shape (`#6.258([+ a0])/ [+ a0]`). Old Conway bytes for keys 0, 1, and 4 still decode. The name change records set semantics.
 
+**Why:** Conway witness fields 0, 1, 2, and 4 were written as `nonempty_list` because the decoder did not reject duplicates before protocol version 12. Dijkstra rejects duplicates, so the same wire shape is named `nonempty_set`.
+
+**Source:** [Issue 4698](https://github.com/IntersectMBO/cardano-ledger/issues/4698): “due to the way Annotator works we were unable to prevent duplicates in witnesses for Conway. We do need to fix that for the future era.” [PR 5373](https://github.com/IntersectMBO/cardano-ledger/pull/5373): “This PR makes the decoders fail when encountering duplicate values in any of the sets in TxWits.” [PR 5908](https://github.com/IntersectMBO/cardano-ledger/pull/5908): “The transaction-witness-set decoder does not enforce set uniqueness for fields 0 (vkeywitness), 1 (native_script), 2 (bootstrap_witness), and 4 (plutus_data) before protocol version 12 (Dijkstra).”
+
+**Confidence:** HIGH
+
 Key 8:
 
 **CIP:** [CIP-0112](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0112), [CIP-0118](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0118)
@@ -603,6 +699,12 @@ Key 8:
 ### 2.3.1 bootstrap_witness
 
 **CHANGING.** `chain_code` was unconstrained `bytes`. Dijkstra requires `bytes .size 32`.
+
+**Why:** A Byron chain code is 32 bytes, and those 32 bytes are part of the address root hash. Before protocol version 12 the decoder accepted any length. From version 12 it fails unless the length is 32. Dijkstra CDDL then writes `bytes .size 32`.
+
+**Source:** Bootstrap address-hash comment: “3e: chain code bytes (32)”. Size check added in commit `79412524c2052eb59999230ebfdd175d03a64244`, merged as [PR 5812](https://github.com/IntersectMBO/cardano-ledger/pull/5812). The check is version-gated: `whenDecoderVersionAtLeast (natVersion @12)` then `fail "ChainCode is expected to be 32 bytes in size"`. [PR 5665](https://github.com/IntersectMBO/cardano-ledger/pull/5665) had removed `.size` “so the CDDL matches the decoder” when the decoder did not check. [PR 5846](https://github.com/IntersectMBO/cardano-ledger/pull/5846): “This PR updates the Huddle spec in Dijkstra to limit chain_code to 32 bytes.”
+
+**Confidence:** HIGH that 32 is the Byron length and Dijkstra CDDL follows the PV 12 decoder. MEDIUM on why enforcement waits until PV 12.
 
 ### 2.3.2 redeemers
 
@@ -619,9 +721,21 @@ redeemers =
 
 Dijkstra: map form only.
 
+**Why:** Alonzo specified redeemers as a flat array. Conway fixed the spec to a map and kept the array only for transition. Dijkstra drops the array.
+
+**Source:** [Issue 5345](https://github.com/IntersectMBO/cardano-ledger/issues/5345): “Originally in Alonzo redeemers received an incorrect serialization specification, which was fixed in Conway, but we had to support the incorrect one for the purpose of transitional backwards compatibility… It can now be removed in Dijkstra.” Conway CDDL: “Flat Array support is included for backwards compatibility and will be removed in the next era.” [PR 5361](https://github.com/IntersectMBO/cardano-ledger/pull/5361): “This PR disables the deprecated list deserializer for Redeemers.” Dijkstra CDDL: “Dijkstra uses map format only for redeemers. The flat array format has been removed.”
+
+**Confidence:** HIGH
+
 #### 2.3.2.1 redeemer
 
 **REMOVING.** Conway 4-tuple `[tag, index, data, ex_units]` existed for the array form.
+
+**Why:** The 4-tuple existed only for the array form. Dijkstra keeps the map form, so the 4-tuple type goes away.
+
+**Source:** Same as [2.3.2](#232-redeemers).
+
+**Confidence:** HIGH
 
 #### 2.3.2.2 redeemer_tag
 
@@ -636,6 +750,12 @@ Dijkstra: map form only.
 ## 2.4 auxiliary_data
 
 **EXPANDING** through `auxiliary_data_map`. The three outer formats stay.
+
+**Why:** The outer three formats stay. This section expands only through `auxiliary_data_map`, which adds key 5. That child is already tagged CIP-0112 and CIP-0118. The array child is already tagged CIP-0112. No other untagged auxiliary-data change was found.
+
+**Source:** [2.4.1](#241-auxiliary_data_map) and [2.4.2](#242-auxiliary_data_array). Dijkstra CDDL: “Dijkstra adds plutus_v4_script support at index 5”.
+
+**Confidence:** HIGH
 
 ### 2.4.1 auxiliary_data_map
 
@@ -738,3 +858,30 @@ These Conway types have no Dijkstra rule:
 `protocol_version` is not removed. It leaves the header and stays on hard-fork actions.
 
 **Motivation:** CIP-0167 and CIP-0176 split Conway `transaction` into a submitted encoding and an in-block encoding, because the author flag is untrusted and in-block transactions now serialize in full. CIP-0176 drops `transaction_index` because invalidity is a trailing flag on each in-block transaction, not a block-level index list. CIP-0112 replaces `required_signers` with a credential set so a transaction can require a script as well as a key.
+
+**Why (`account_registration_cert`, `account_unregistration_cert`):** Dijkstra drops deposit-less Shelley certificates, tags 0 and 1. The types leave the CDDL after the era already stopped accepting them.
+
+**Source:** [2.2.2](#222-certificates), [2.2.2.1](#2221-account_registration_cert), and [2.2.2.2](#2222-account_unregistration_cert).
+
+**Confidence:** HIGH
+
+**Why (`redeemer`):** The 4-tuple existed only for the Conway array form of redeemers. Dijkstra keeps the map form.
+
+**Source:** [2.3.2](#232-redeemers) and [2.3.2.1](#2321-redeemer).
+
+**Confidence:** HIGH
+
+**Why (`nonempty_list`):** From protocol version 12 the witness decoder rejects duplicates. The same wire shape is named `nonempty_set`, so `nonempty_list` leaves the CDDL.
+
+**Source:** [2.3](#23-transaction_witness_set).
+
+**Confidence:** HIGH
+
+---
+
+# Missing references
+
+- No CIP number was found for dropping certs 0 and 1, the redeemers array, empty multiassets, chain-code size, VRF size, `nonempty_list`, or keys 34–37 and 55–56.
+- No source separately motivates the CDDL names `positive_word32`, `max_word32`, and `positive_interval` beyond encoding the ledger types used by keys 36 and 37.
+- No source states why an empty multiasset map is harmful, beyond the decoder and spec mismatch.
+- No source states why chain-code length was left unchecked before protocol version 12.
