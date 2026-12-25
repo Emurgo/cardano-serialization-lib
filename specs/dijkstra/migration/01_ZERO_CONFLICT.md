@@ -1,4 +1,4 @@
-# Zero conflict changes (0/23 done)
+# Zero conflict changes (0/22 done)
 
 A change belongs here only when implementing it adds new files, new types, and new codec impls, and leaves every existing protocol type, field, constructor, and function unchanged.
 
@@ -27,9 +27,6 @@ Registration to add when the new modules land:
 `rust/src/protocol_types/block/mod.rs`, after `mod header_body; pub use header_body::*;`:
 
 ```rust
-mod header_version_info;
-pub use header_version_info::*;
-
 mod eb_references_announcement;
 pub use eb_references_announcement::*;
 
@@ -58,7 +55,6 @@ pub use eb_references::*;
 `rust/src/serialization/block/mod.rs`, after `mod header_body;`:
 
 ```rust
-mod header_version_info;
 mod eb_references_announcement;
 mod leios_signature;
 mod leios_certificate;
@@ -156,136 +152,6 @@ mod plutus_v4_script;
 ```
 
 `slot_interval` and `max_word32` are aliases or constants. They need no codec file.
-
----
-
-## [ ] 1.1.1.2 header_version_info
-
-CHANGES.md: [1.1.1.2 header_version_info](../CHANGES.md#1112-header_version_info).
-
-CDDL addition:
-
-```
-header_version_info =
-  [ highest_supported_major_version : uint .size 4
-  , self_reported_software_tag : uint .size 4
-  ]
-```
-
-This is a new 2-tuple of `uint .size 4`. Conway `protocol_version` is `[major_protocol_version, uint .size 4]` with major in `0 .. 12`. Defining the tuple is a new type. Parent CHANGES.md [1.1.1 header_body](../CHANGES.md#111-header_body) is CHANGING, so swapping `HeaderBody.protocol_version` for this tuple stays out of this section.
-
-Folder: `rust/src/protocol_types/block/` (existing). New module `header_version_info`. New file `rust/src/protocol_types/block/header_version_info.rs`. Codec: new file `rust/src/serialization/block/header_version_info.rs`.
-
-Declare a wasm struct with two `u32` fields, same shape as `ProtocolVersion` in `rust/src/lib.rs`.
-
-Imports: `use crate::*;` after re-export. Relies on no new type. Later users: Dijkstra `HeaderBody` field 9, once that field is replaced.
-
-```rust
-// rust/src/protocol_types/block/header_version_info.rs
-use crate::*;
-
-#[wasm_bindgen]
-#[derive(
-    Clone,
-    Debug,
-    Hash,
-    Eq,
-    Ord,
-    PartialEq,
-    PartialOrd,
-    serde::Serialize,
-    serde::Deserialize,
-    JsonSchema,
-)]
-pub struct HeaderVersionInfo {
-    highest_supported_major_version: u32,
-    self_reported_software_tag: u32,
-}
-
-impl_to_from!(HeaderVersionInfo);
-
-#[wasm_bindgen]
-impl HeaderVersionInfo {
-    pub fn highest_supported_major_version(&self) -> u32 {
-        self.highest_supported_major_version
-    }
-
-    pub fn self_reported_software_tag(&self) -> u32 {
-        self.self_reported_software_tag
-    }
-
-    pub fn new(highest_supported_major_version: u32, self_reported_software_tag: u32) -> Self {
-        Self {
-            highest_supported_major_version,
-            self_reported_software_tag,
-        }
-    }
-}
-```
-
-```rust
-// rust/src/serialization/block/header_version_info.rs
-use crate::*;
-
-impl cbor_event::se::Serialize for HeaderVersionInfo {
-    fn serialize<'se, W: Write>(
-        &self,
-        serializer: &'se mut Serializer<W>,
-    ) -> cbor_event::Result<&'se mut Serializer<W>> {
-        serializer.write_array(cbor_event::Len::Len(2))?;
-        self.serialize_as_embedded_group(serializer)
-    }
-}
-
-impl SerializeEmbeddedGroup for HeaderVersionInfo {
-    fn serialize_as_embedded_group<'se, W: Write>(
-        &self,
-        serializer: &'se mut Serializer<W>,
-    ) -> cbor_event::Result<&'se mut Serializer<W>> {
-        self.highest_supported_major_version.serialize(serializer)?;
-        self.self_reported_software_tag.serialize(serializer)?;
-        Ok(serializer)
-    }
-}
-
-impl Deserialize for HeaderVersionInfo {
-    fn deserialize<R: BufRead + Seek>(raw: &mut Deserializer<R>) -> Result<Self, DeserializeError> {
-        (|| -> Result<_, DeserializeError> {
-            let len = raw.array()?;
-            let ret = Self::deserialize_as_embedded_group(raw, len);
-            match len {
-                cbor_event::Len::Len(_) => {}
-                cbor_event::Len::Indefinite => match raw.special()? {
-                    CBORSpecial::Break => {}
-                    _ => return Err(DeserializeFailure::EndingBreakMissing.into()),
-                },
-            }
-            ret
-        })()
-        .map_err(|e| e.annotate("HeaderVersionInfo"))
-    }
-}
-
-impl DeserializeEmbeddedGroup for HeaderVersionInfo {
-    fn deserialize_as_embedded_group<R: BufRead + Seek>(
-        raw: &mut Deserializer<R>,
-        _: cbor_event::Len,
-    ) -> Result<Self, DeserializeError> {
-        let highest_supported_major_version =
-            (|| -> Result<_, DeserializeError> { Ok(u32::deserialize(raw)?) })()
-                .map_err(|e| e.annotate("highest_supported_major_version"))?;
-        let self_reported_software_tag =
-            (|| -> Result<_, DeserializeError> { Ok(u32::deserialize(raw)?) })()
-                .map_err(|e| e.annotate("self_reported_software_tag"))?;
-        Ok(HeaderVersionInfo {
-            highest_supported_major_version,
-            self_reported_software_tag,
-        })
-    }
-}
-```
-
-Leave `ProtocolVersion` and `HeaderBody` unchanged.
 
 ---
 

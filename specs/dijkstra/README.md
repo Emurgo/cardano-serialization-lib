@@ -9,6 +9,7 @@ This folder is about the new protocol version.
   - [explainers/leios-blocks.md](explainers/leios-blocks.md) explains ranking blocks, endorser blocks, and the other Leios pieces on the wire.
 - [migration/](migration/) tracks the migration process.
   - [migration/README.md](migration/README.md) describes the migration plans.
+  - [migration/00_NO_CHANGE.md](migration/00_NO_CHANGE.md) lists protocol CDDL changes that need no implementation change.
   - [migration/01_ZERO_CONFLICT.md](migration/01_ZERO_CONFLICT.md) lists additions that can land as new code without editing existing protocol entities.
   - [migration/02_COMPATIBLE_EXPAND.md](migration/02_COMPATIBLE_EXPAND.md) lists backward-compatible expansions of existing entities.
   - [migration/99_DECISIONS.md](migration/99_DECISIONS.md) is the append-only decision log.
