@@ -1,6 +1,6 @@
-# Migration to Dijkstra
+# Dijkstra changes
 
-Protocol type changes from `specs/conway.cddl` to `specs/dijkstra.cddl`.
+Protocol type changes from `specs/conway.cddl` to `specs/dijkstra/dijkstra.cddl`.
 
 Change kinds:
 
@@ -271,7 +271,7 @@ Aux-before-`bool` is the in-block `block_transaction` rule. See [1.2.1](#121-blo
 
 **CIP:** [CIP-0112](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0112). Related: [CIP-0118](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0118).
 
-**Usage:** Field 14 can require a key signature or a script run with no spend, mint, or withdrawal. That replaces dummy spends and withdraw-zero. A Conway keyhash set still decodes. Script guards use the credential ordered-set form. Nested txs reuse this field. See [guard scripts](dijkstra/guard-scripts.md) for Plutus script purposes and how a script can run with no spend, mint, or withdrawal.
+**Usage:** Field 14 can require a key signature or a script run with no spend, mint, or withdrawal. That replaces dummy spends and withdraw-zero. A Conway keyhash set still decodes. Script guards use the credential ordered-set form. Nested txs reuse this field. See [guard scripts](guard-scripts.md) for Plutus script purposes and how a script can run with no spend, mint, or withdrawal.
 
 Conway: `required_signers = nonempty_set<addr_keyhash>`
 
