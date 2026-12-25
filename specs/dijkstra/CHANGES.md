@@ -19,7 +19,7 @@ CIP tags use these sources:
 - [CIP-0118](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0118) Nested Transactions
 - [CIP-0140](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0140) Ouroboros Peras
 - [CIP-0159](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0159) Account Address Enhancement
-- [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164) Ouroboros Linear Leios
+- [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164) Ouroboros Linear Leios. See [Leios blocks](leios-blocks.md).
 - [CIP-0167](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0167) Remove isValid from transactions
 - [CIP-0176](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0176) Non-segregated block body serialization
 - [CIP-0181](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0181) Remove DRep requirement for reward withdrawals
@@ -34,7 +34,7 @@ Sections with no CIP tag are Dijkstra CDDL changes that none of the CIPs above s
 
 **CIP:** [CIP-0176](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0176). Related: [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164), [CIP-0140](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0140).
 
-**Usage:** Block tools decode one body blob. Wallet tx builders that never touch blocks stay on the mempool format. The new body also carries Leios and Peras certificates.
+**Usage:** Block tools decode one body blob. Wallet tx builders that never touch blocks stay on the mempool format. The new body also carries Leios and Peras certificates. See [Leios blocks](leios-blocks.md).
 
 **Motivation:** CIP-0176 says segregated encoding of nested transactions would be hard to specify and implement, because splitting and concatenating nested and non-nested parts needs offset tracking, buffering, and copying. The CIP also says segregated layout gives little practical benefit, since nodes already decode the full block, including witnesses, in one pass. The new 2-tuple writes each transaction in full before the next, which CIP-0176 says supports nested transactions and lets Peras and Leios certificates join the body hash as one hash of `block_body`.
 
@@ -66,7 +66,7 @@ Conway comments required equal `transaction_bodies` / `transaction_witness_sets`
 
 **CIP:** [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164)
 
-**Usage:** Header parsers must read the new Dijkstra header fields. Wallets that only build transactions can ignore them.
+**Usage:** Header parsers must read the new Dijkstra header fields. Wallets that only build transactions can ignore them. See [Leios blocks](leios-blocks.md).
 
 **Motivation:** CIP-0164 extends Praos blocks so a ranking block can announce an endorser block in its header. Nodes that receive the ranking-block header discover that endorser block and fetch it.
 
@@ -76,7 +76,7 @@ Conway comments required equal `transaction_bodies` / `transaction_witness_sets`
 
 **CIP:** [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164)
 
-**Usage:** Every Dijkstra header carries a Leios cert bit and an optional endorser-block announcement. The producer reports supported major version in `header_version_info`.
+**Usage:** Every Dijkstra header carries a Leios cert bit and an optional endorser-block announcement. The producer reports supported major version in `header_version_info`. See [Leios blocks](leios-blocks.md).
 
 **Motivation:** CIP-0164 adds `block_body_contains_leios_cert` and a nullable `eb_references_announcement` so a ranking block can optionally certify a previously announced endorser block and announce one for the next ranking block. The CIP keeps both fields on every Dijkstra header so a header has fixed shape and a decoder never has to infer which trailing field it is reading.
 
@@ -110,7 +110,7 @@ Dijkstra: `vrf_cert = [bytes .size 64, bytes .size 80]`
 
 **CIP:** [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164)
 
-**Usage:** Header parsers stop reading `[major, minor]` from the header. Field 0 is the producer’s highest supported major. Field 1 is a self-reported software tag. Hard-fork votes still use `protocol_version`.
+**Usage:** Header parsers stop reading `[major, minor]` from the header. Field 0 is the producer’s highest supported major. Field 1 is a self-reported software tag. Hard-fork votes still use `protocol_version`. See [Leios blocks](leios-blocks.md).
 
 ```
 header_version_info =
@@ -125,7 +125,7 @@ header_version_info =
 
 **CIP:** [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164)
 
-**Usage:** Pool nodes and chain-sync clients use this pair to find and size the endorser block this producer just created. Wallets can ignore it.
+**Usage:** Pool nodes and chain-sync clients use this pair to find and size the endorser block this producer just created. Wallets can ignore it. See [Leios blocks](leios-blocks.md).
 
 **Motivation:** CIP-0164 says the announcement pairs the endorser-block hash with `eb_size` so a peer can budget the endorser-block fetch before requesting it. The two parts travel as one group that is either wholly present or `nil`.
 
@@ -144,7 +144,7 @@ The header carries this announcement pair. It does not embed the `eb_references`
 
 **CIP:** [CIP-0176](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0176). Related: [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164), [CIP-0140](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0140).
 
-**Usage:** Block producers write whole transactions in order. After the tx list, the body may carry a Leios certificate and a Peras certificate. Decoders must read both cert slots even when they are `nil`.
+**Usage:** Block producers write whole transactions in order. After the tx list, the body may carry a Leios certificate and a Peras certificate. Decoders must read both cert slots even when they are `nil`. See [Leios blocks](leios-blocks.md).
 
 **Motivation:** CIP-0176 replaces the four segregated body arrays with one body so each transaction is serialized in full before the next. CIP-0164 embeds the endorser-block certificate in the ranking-block body, and CIP-0140 adds a certificate to the block so a voting quorum can boost chain weight. CIP-0176 says hashing the new `block_body` as a whole lets those certificates join without further hashing changes.
 
@@ -181,7 +181,7 @@ See [2. transaction](#2-transaction) for body, witness, and aux-data changes.
 
 **CIP:** [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164)
 
-**Usage:** A ranking block that certifies an endorser block embeds this signer bitfield and aggregate BLS signature. Wallets do not build this object.
+**Usage:** A ranking block that certifies an endorser block embeds this signer bitfield and aggregate BLS signature. Wallets do not build this object. See [Leios blocks](leios-blocks.md).
 
 **Motivation:** CIP-0164 aggregates committee votes into a compact certificate that a ranking block includes to prove an endorser block is valid. The certificate is a nullable field that is always present in the body.
 
@@ -198,7 +198,7 @@ leios_certificate =
 
 **CIP:** [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164)
 
-**Usage:** Compressed BLS signature bytes on the Leios certificate.
+**Usage:** Compressed BLS signature bytes on the Leios certificate. See [Leios blocks](leios-blocks.md).
 
 **Motivation:** CIP-0164 uses BLS12-381 MinSig, so a certificate signature is a compressed 48-byte G1 point. The CIP chooses MinSig because vote traffic, not certificate size, dominates the on-wire cost of the voting layer.
 
@@ -218,7 +218,7 @@ leios_certificate =
 
 **CIP:** [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164). Related: [CIP-0176](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0176), [CIP-0167](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0167).
 
-**Usage:** Leios fetch clients encode the endorser block as this ordered hash→size map. Size uses in-block encoding, so it includes the trailing `is_valid` byte.
+**Usage:** Leios fetch clients encode the endorser block as this ordered hash→size map. Size uses in-block encoding, so it includes the trailing `is_valid` byte. See [Leios blocks](leios-blocks.md).
 
 **Motivation:** CIP-0164 says endorser blocks carry transaction references rather than full bodies, so nodes do not re-transmit data already diffused and fetch only missing transactions. The ordered hash-to-size map keeps insertion order, forbids duplicates, and makes serialization deterministic. Size follows the in-block encoding from CIP-0176, including the producer `is_valid` flag from CIP-0167.
 
@@ -234,7 +234,7 @@ No other Dijkstra rule references `eb_references`. The header carries `eb_refere
 
 **CIP:** [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164)
 
-**Usage:** Container type for the endorser-block map. Order is part of EB identity.
+**Usage:** Container type for the endorser-block map. Order is part of EB identity. See [Leios blocks](leios-blocks.md).
 
 **Motivation:** CIP-0164 defines the endorser-block map as order-preserving with unique keys, so transaction sequence is kept and serialization stays deterministic. The CIP also says the endorser block *is* the map, because the block hash is the hash of those bytes.
 
@@ -353,7 +353,7 @@ A Conway keyhash set remains a valid `guards` encoding. The credential ordered-s
 
 **CIP:** [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164)
 
-**Usage:** Pool registration can carry a Leios voting key. Pools that skip the key stay valid.
+**Usage:** Pool registration can carry a Leios voting key. Pools that skip the key stay valid. See [Leios blocks](leios-blocks.md).
 
 **Motivation:** CIP-0164 requires voting stake pools to register one extra cryptographic key beside VRF and KES. The CIP extends the existing pool registration certificate so the voting key is registered, re-registered, and retired with the pool, with no new certificate type. A pool that skips the key still occupies a keyless committee seat and cannot sign.
 
@@ -363,7 +363,7 @@ A Conway keyhash set remains a valid `guards` encoding. The credential ordered-s
 
 **CIP:** [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164)
 
-**Usage:** A pool that wants a Leios voting seat re-registers with a BLS key and proof of possession. Builders must allow omit, `nil`, or the key pair. A Conway 9-tuple remains valid if the field is omitted.
+**Usage:** A pool that wants a Leios voting seat re-registers with a BLS key and proof of possession. Builders must allow omit, `nil`, or the key pair. A Conway 9-tuple remains valid if the field is omitted. See [Leios blocks](leios-blocks.md).
 
 **Motivation:** CIP-0164 carries the voting key in an optional `bls_key` field of pool parameters so a pool can join voting without a new certificate type. The field may be omitted or `nil` so Conway registrations stay valid, and a pool that skips the key occupies a keyless seat.
 
@@ -379,7 +379,7 @@ Dijkstra tuple: `operator, vrf_keyhash, ? bls_key, pledge, cost, margin, reward_
 
 **CIP:** [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164)
 
-**Usage:** Pool voting key plus proof of possession. This repo’s CDDL uses 192-byte pubkey and 96-byte proof.
+**Usage:** Pool voting key plus proof of possession. This repo’s CDDL uses 192-byte pubkey and 96-byte proof. See [Leios blocks](leios-blocks.md).
 
 **Motivation:** CIP-0164 requires a public key plus a proof of possession, because BLS aggregate signatures are otherwise open to rogue-key attacks. Only a key with a valid proof may occupy a committee seat or contribute to a certificate.
 
@@ -529,7 +529,7 @@ Key 38 usage: governance can cap reward-eligible stake by pledge leverage. Pool 
 
 **Motivation (key 38):** CIP-0050 says current reward parameters `k` and `a₀` do not stop Sybil pool-splitting: an operator can run many low-pledge pools and still earn nearly full rewards. The new pledge-leverage parameter caps reward-eligible stake when a pool’s stake is high relative to its pledge.
 
-Keys 40–48 usage: Leios timing is milliseconds on the wire. Nodes use these for voting windows, committee size, and endorser-block limits.
+Keys 40–48 usage: Leios timing is milliseconds on the wire. Nodes use these for voting windows, committee size, and endorser-block limits. See [Leios blocks](leios-blocks.md).
 
 **Motivation (keys 40–48):** CIP-0164 adds these Leios parameters so governance can tune announcement, vote, and diffusion windows, committee size, quorum, and endorser-block size and Plutus limits. The CIP says those limits exist so endorser blocks and their transactions diffuse and validate in time, and it encodes the timing values in milliseconds so sub-second values stay expressible.
 
@@ -621,7 +621,7 @@ Keys 55–56 usage: fees on reference-input multi-asset and datum bytes. Dijkstr
 
 **CIP:** [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164)
 
-**Usage:** Hard-fork actions still carry protocol version. Headers no longer do.
+**Usage:** Hard-fork actions still carry protocol version. Headers no longer do. See [Leios blocks](leios-blocks.md).
 
 **Motivation:** CIP-0164 says Leios changes consensus, requires a hard-fork event, and needs a new ledger era because the block format changes. Hard-fork actions still carry protocol version for that reason.
 
@@ -631,7 +631,7 @@ Keys 55–56 usage: fees on reference-input multi-asset and datum bytes. Dijkstr
 
 **CIP:** [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164)
 
-**Usage:** Hard-fork initiation may name major 13 for the Dijkstra era. CIP-0164 requires a new major because Leios changes consensus; it does not name the number 13.
+**Usage:** Hard-fork initiation may name major 13 for the Dijkstra era. CIP-0164 requires a new major because Leios changes consensus; it does not name the number 13. See [Leios blocks](leios-blocks.md).
 
 **Motivation:** CIP-0164 says Leios changes the consensus algorithm used to create a valid chain and thus requires a new major protocol version.
 
@@ -855,7 +855,7 @@ These Conway types have no Dijkstra rule:
 | `redeemer` | Array redeemers dropped | — |
 | `nonempty_list` | Witness containers now `nonempty_set` | — |
 
-`protocol_version` is not removed. It leaves the header and stays on hard-fork actions.
+`protocol_version` is not removed. It leaves the header and stays on hard-fork actions. See [Leios blocks](leios-blocks.md).
 
 **Motivation:** CIP-0167 and CIP-0176 split Conway `transaction` into a submitted encoding and an in-block encoding, because the author flag is untrusted and in-block transactions now serialize in full. CIP-0176 drops `transaction_index` because invalidity is a trailing flag on each in-block transaction, not a block-level index list. CIP-0112 replaces `required_signers` with a credential set so a transaction can require a script as well as a key.
 
