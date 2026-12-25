@@ -12,5 +12,6 @@ Later sub-specs will cover changes that edit existing protocol entities. The fir
 
 ## Specs
 
-- [01_ZERO_CONFLICT.md](01_ZERO_CONFLICT.md)
+- [01_ZERO_CONFLICT.md](01_ZERO_CONFLICT.md) - zero conflict additions to protocol entities
+- [02_COMPATIBLE_EXPAND.md](02_COMPATIBLE_EXPAND.md) — backward-compatible expansions of existing entities
 - [99_DECISIONS.md](99_DECISIONS.md) — append-only decision log
