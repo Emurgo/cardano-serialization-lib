@@ -1,0 +1,37 @@
+# Log
+
+## rule
+
+This log tracks human attention and effort through the migration.
+
+`next` is what humans are expected to do or execute.
+
+`done` lists what has been done so far. A file or spec existing does not mean the work on it is finished.
+
+`done` appends new entries at the TOP, with an incrementing simple counter.
+
+New done entries are added at the top with the next number, written as literal text rather than a markdown ordered list, so the numbers stay put.
+
+## next
+
+- specs for next steps to be added (e.g. non-compatible expand, deletions, type replacements, builder changes, new builders required, etc)
+- specs review on high level yet, e.g. zero_conflict clearly suggests creating new types for stuff like mempool transaction, but these should in reality be serialization variances on existing transaction, so must be moved as a different proposal into breaking changes spec
+- CHANGES.md human review [in progress], potential more small explainers added for better context (both humans and agents) on purpose of changes.
+
+## done
+
+8\. dijkstra folder organized
+
+7\. Migration specs initiated with 01_zero_conflict and 02_compatible_expand, these are draft proposals
+
+6\. Explainer docs created for new plutus redeemer type and for leios RB/EBs
+
+5\. Explanations found and linked for nearly all changes with no CIP reference
+
+4\. CDDL changes matched to reference CIPs
+
+3\. audit of CDDL changes performed
+
+2\. Protocol changes organized in a structured document
+
+1\. conway > dijkstra CDDL analyzed for changes

@@ -4,6 +4,7 @@ This folder is about the new protocol version.
 
 - [dijkstra.cddl](dijkstra.cddl) is the actual Dijkstra CDDL.
 - [CHANGES.md](CHANGES.md) is the structured list of all protocol-level entity changes into the new version.
+- [log.md](log.md) tracks human attention and effort through the migration.
 - [explainers/](explainers/) holds short explanations of some changes in the protocol.
   - [explainers/guard-scripts.md](explainers/guard-scripts.md) explains Plutus script purposes and how a script can run with no spend, mint, or withdrawal.
   - [explainers/leios-blocks.md](explainers/leios-blocks.md) explains ranking blocks, endorser blocks, and the other Leios pieces on the wire.
