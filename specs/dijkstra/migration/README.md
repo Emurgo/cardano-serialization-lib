@@ -1,0 +1,15 @@
+# Dijkstra migration plans
+
+This folder holds the plans for the total migration of the library to the Dijkstra protocol version.
+
+Each plan lives in its own sub-spec.
+
+These plans list and track the process of migrating the library to the Dijkstra protocol version.
+
+The inventory of protocol changes is `specs/dijkstra/CHANGES.md`. Dijkstra CDDL is `specs/dijkstra/dijkstra.cddl`. The current library era spec is `specs/conway.cddl`. Rust protocol types live under `rust/src/protocol_types/`. CBOR codecs live under `rust/src/serialization/`. Crate-root types such as `Transaction`, `ProtocolVersion`, and `Withdrawals` live in `rust/src/lib.rs`.
+
+Later sub-specs will cover changes that edit existing protocol entities. The first sub-spec lists only additions that can land as new code.
+
+## Specs
+
+- [01_ZERO_CONFLICT.md](01_ZERO_CONFLICT.md)

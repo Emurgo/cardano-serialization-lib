@@ -18,7 +18,7 @@ The EB is that map. Its id is the hash of those bytes. It holds references, not 
 
 EBs never become separate on-chain blocks. Certified EB txs apply to the ledger just before the certifying RB. Chain selection still uses RB density only.
 
-See [1.3 eb_references](CHANGES.md#13-eb_references).
+See [1.3 eb_references](../CHANGES.md#13-eb_references).
 
 ## How one EB gets onto the ledger
 
@@ -36,14 +36,14 @@ These are the Dijkstra encodings that only make sense once RB and EB are clear.
 
 ### Header
 
-See [1.1.1 header_body](CHANGES.md#111-header_body) and [1.1.1.3 eb_references_announcement](CHANGES.md#1113-eb_references_announcement).
+See [1.1.1 header_body](../CHANGES.md#111-header_body) and [1.1.1.3 eb_references_announcement](../CHANGES.md#1113-eb_references_announcement).
 
 - `block_body_contains_leios_cert`: this RB certifies the EB announced by the previous RB. The EB hash is already on the previous header.
 - `eb_references_announcement / nil`: this RB announces a new EB. `eb_size` is the size of the reference map, not of the txs. Both header fields are always present so the header has a fixed shape.
 
 ### Body
 
-See [1.2 block_body](CHANGES.md#12-block_body) and [1.2.2 leios_certificate](CHANGES.md#122-leios_certificate).
+See [1.2 block_body](../CHANGES.md#12-block_body) and [1.2.2 leios_certificate](../CHANGES.md#122-leios_certificate).
 
 - `leios_certificate / nil`: `[signers bitfield, 48-byte BLS signature]`. Always a slot in the body. Wallets do not build this.
 - CIP-0164’s ranking-block CDDL stops at the Leios cert. Dijkstra also has a Peras cert slot from CIP-0140. That is a separate protocol.
@@ -54,7 +54,7 @@ CHANGES.md only records the on-chain certificate. A vote is `[announcing_rb_hash
 
 ### Pool registration
 
-See [2.2.2.3 pool_registration_cert](CHANGES.md#2223-pool_registration_cert).
+See [2.2.2.3 pool_registration_cert](../CHANGES.md#2223-pool_registration_cert).
 
 Voting needs a third pool key beside VRF and KES. It rides in optional `bls_key` on pool params: pubkey plus proof of possession, to stop rogue-key attacks on BLS aggregates. Omit or `nil` keeps Conway registrations valid. A top-stake pool with no valid key still sits on the committee, but that seat cannot sign.
 
@@ -62,19 +62,19 @@ CIP-0164 CDDL uses compressed MinSig sizes: 96-byte G2 key, 48-byte proof. This 
 
 ### header_version_info
 
-See [1.1.1.2 header_version_info](CHANGES.md#1112-header_version_info).
+See [1.1.1.2 header_version_info](../CHANGES.md#1112-header_version_info).
 
 CIP-0164 swaps `protocol_version` for this pair in the header CDDL. Ledger meaning: field 0 is the producer’s highest supported major; field 1 is a self-reported software tag. Hard-fork votes still use `protocol_version`. CIP-0164 requires a new major because Leios changes consensus; CHANGES.md notes major 13 for Dijkstra.
 
 ### Protocol params 40–48
 
-See [2.2.8.1 protocol_param_update](CHANGES.md#2281-protocol_param_update).
+See [2.2.8.1 protocol_param_update](../CHANGES.md#2281-protocol_param_update).
 
 Timing in milliseconds: announcement, vote, diffusion. Then committee size, quorum, max EB map size, max EB tx size, max EB ex units, max ref-script size per EB. Those caps exist so EBs and their txs can diffuse and validate in time.
 
 ### Hard fork
 
-See [2.2.8.2 protocol_version](CHANGES.md#2282-protocol_version).
+See [2.2.8.2 protocol_version](../CHANGES.md#2282-protocol_version).
 
 Leios changes how a valid chain is built, so it needs a new major and a new ledger era.
 

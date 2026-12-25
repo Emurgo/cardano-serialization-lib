@@ -28,7 +28,7 @@ redeemer_tag =
   / 6 ; guarding
 ```
 
-See `specs/dijkstra/dijkstra.cddl` and [2.3.2.2 redeemer_tag](CHANGES.md#2322-redeemer_tag).
+See `specs/dijkstra/dijkstra.cddl` and [2.3.2.2 redeemer_tag](../CHANGES.md#2322-redeemer_tag).
 
 ## Running a script with no spend, mint, or withdrawal
 
@@ -38,4 +38,4 @@ Field 14 covers a fourth case that Conway lacked: run this script because the tr
 
 CIP-0112 adds **guarding**. Field 14 becomes `guards`. A key credential still means this key must sign. A script credential means this script must run. The Plutus guard gets a redeemer with tag 6, indexed into `guards`. The script can inspect the whole transaction and fail it. It does not need a UTxO, a mint, or a reward account.
 
-That is why [2.2.1 guards](CHANGES.md#221-guards) says field 14 replaces dummy spends and withdraw-zero. The usage line names spend, mint, and withdrawal because those were the three workarounds. Cert, vote, and propose were already real ledger actions. Guard is the new purpose whose only trigger is that this credential is listed.
+That is why [2.2.1 guards](../CHANGES.md#221-guards) says field 14 replaces dummy spends and withdraw-zero. The usage line names spend, mint, and withdrawal because those were the three workarounds. Cert, vote, and propose were already real ledger actions. Guard is the new purpose whose only trigger is that this credential is listed.
