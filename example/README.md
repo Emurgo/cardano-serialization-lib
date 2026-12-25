@@ -25,7 +25,7 @@ All logic related to this file is placed in the file `TransactionCreator.ts`, wh
 
 ## Installation and running
 
-### Instalation
+### Installation
 
 To install the app, go to the `./example` folder. If you're reading this, you're already here.
 
