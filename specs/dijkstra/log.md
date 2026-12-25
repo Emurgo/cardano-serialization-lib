@@ -20,7 +20,11 @@ New done entries are added at the top with the next number, written as literal t
 
 ## done
 
-8\. dijkstra folder organized
+10\. this log added
+
+9\. dijkstra folder organized
+
+8\. 99_decisions initiated in migration, to track ANY human decisions about the proposal spec changes
 
 7\. Migration specs initiated with 01_zero_conflict and 02_compatible_expand, these are draft proposals
 
