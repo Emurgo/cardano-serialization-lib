@@ -10,3 +10,4 @@ This folder is about the new protocol version.
 - [migration/](migration/) tracks the migration process.
   - [migration/README.md](migration/README.md) describes the migration plans.
   - [migration/01_ZERO_CONFLICT.md](migration/01_ZERO_CONFLICT.md) lists additions that can land as new code without editing existing protocol entities.
+  - [migration/99_DECISIONS.md](migration/99_DECISIONS.md) is the append-only decision log.
