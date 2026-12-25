@@ -20,15 +20,15 @@ Land the 01 types first. Land order inside this file follows dependencies: langu
 
 These CHANGES.md sections stay out:
 
-- CHANGING or REPLACING with a different shape, including [1. block](CHANGES.md#1-block), [1.1.1 header_body](CHANGES.md#111-header_body), [2. transaction](CHANGES.md#2-transaction), and [2.3.2 redeemers](CHANGES.md#232-redeemers)
-- tightening that rejects old bytes, including [1.1.1.1 vrf_cert](CHANGES.md#1111-vrf_cert), [2.2.9.1.1 multiasset](CHANGES.md#22911-multiasset), [2.3.1 bootstrap_witness](CHANGES.md#231-bootstrap_witness), and the duplicate-reject rename in [2.3 transaction_witness_set](CHANGES.md#23-transaction_witness_set)
-- REMOVING certificate tags 0 and 1 in [2.2.2 certificates](CHANGES.md#222-certificates)
-- [2.2.3 sub_transactions](CHANGES.md#223-sub_transactions) and its children: those are new types, and `sub_transaction_body` uses `guards`
-- [2.2.8.2 protocol_version](CHANGES.md#2282-protocol_version) and [2.2.8.2.1 major_protocol_version](CHANGES.md#22821-major_protocol_version): `ProtocolVersion` already stores `major` as `u32` and already decodes major 13
-- [2.7 withdrawals](CHANGES.md#27-withdrawals): no CDDL change
-- [2.4 auxiliary_data](CHANGES.md#24-auxiliary_data) and [2.4.2 auxiliary_data_array](CHANGES.md#242-auxiliary_data_array): the outer formats stay; the map expand is [2.4.1](#--241-auxiliary_data_map); the array expand follows [2.5.1](#--251-native_script)
-- [2.2.2.3 pool_registration_cert](CHANGES.md#2223-pool_registration_cert): the cert tag stays; the expand is [2.2.2.3.1](#--22231-pool_params)
-- [2.2.8.1.1 cost_models](CHANGES.md#22811-cost_models): `Costmdls` already keys by `Language`; naming key 3 is the language expand in [2.6](#--26-language)
+- CHANGING or REPLACING with a different shape, including [1. block](../CHANGES.md#1-block), [1.1.1 header_body](../CHANGES.md#111-header_body), [2. transaction](../CHANGES.md#2-transaction), and [2.3.2 redeemers](../CHANGES.md#232-redeemers)
+- tightening that rejects old bytes, including [1.1.1.1 vrf_cert](../CHANGES.md#1111-vrf_cert), [2.2.9.1.1 multiasset](../CHANGES.md#22911-multiasset), [2.3.1 bootstrap_witness](../CHANGES.md#231-bootstrap_witness), and the duplicate-reject rename in [2.3 transaction_witness_set](../CHANGES.md#23-transaction_witness_set)
+- REMOVING certificate tags 0 and 1 in [2.2.2 certificates](../CHANGES.md#222-certificates)
+- [2.2.3 sub_transactions](../CHANGES.md#223-sub_transactions) and its children: those are new types, and `sub_transaction_body` uses `guards`
+- [2.2.8.2 protocol_version](../CHANGES.md#2282-protocol_version) and [2.2.8.2.1 major_protocol_version](../CHANGES.md#22821-major_protocol_version): `ProtocolVersion` already stores `major` as `u32` and already decodes major 13
+- [2.7 withdrawals](../CHANGES.md#27-withdrawals): no CDDL change
+- [2.4 auxiliary_data](../CHANGES.md#24-auxiliary_data) and [2.4.2 auxiliary_data_array](../CHANGES.md#242-auxiliary_data_array): the outer formats stay; the map expand is [2.4.1](#--241-auxiliary_data_map); the array expand follows [2.5.1](#--251-native_script)
+- [2.2.2.3 pool_registration_cert](../CHANGES.md#2223-pool_registration_cert): the cert tag stays; the expand is [2.2.2.3.1](#--22231-pool_params)
+- [2.2.8.1.1 cost_models](../CHANGES.md#22811-cost_models): `Costmdls` already keys by `Language`; naming key 3 is the language expand in [2.6](#--26-language)
 
 Key 23 `sub_transactions` on `transaction_body` stays out of [2.2](#--22-transaction_body). Adding keys 24–27 does not need that type.
 
@@ -36,7 +36,7 @@ Key 23 `sub_transactions` on `transaction_body` stays out of [2.2](#--22-transac
 
 ## [ ] 2.2 transaction_body
 
-CHANGES.md: [2.2 transaction_body](CHANGES.md#22-transaction_body).
+CHANGES.md: [2.2 transaction_body](../CHANGES.md#22-transaction_body).
 
 CHANGES.md kind: **CHANGING** and **EXPANDING**. This entry keeps only the optional-key expansion for keys 24–27.
 
@@ -262,7 +262,7 @@ Imports: none beyond `crate::*`. Relies on 01 types `RequiredTopLevelGuards`, `D
 
 ## [ ] 2.2.1 guards
 
-CHANGES.md: [2.2.1 guards](CHANGES.md#221-guards).
+CHANGES.md: [2.2.1 guards](../CHANGES.md#221-guards).
 
 CHANGES.md kind: **REPLACING** `required_signers`.
 
@@ -452,7 +452,7 @@ Land this before any later nested-tx body that stores `guards`.
 
 ## [ ] 2.2.2.3.1 pool_params
 
-CHANGES.md: [2.2.2.3.1 pool_params](CHANGES.md#22231-pool_params). Parent cert: [2.2.2.3 pool_registration_cert](CHANGES.md#2223-pool_registration_cert).
+CHANGES.md: [2.2.2.3.1 pool_params](../CHANGES.md#22231-pool_params). Parent cert: [2.2.2.3 pool_registration_cert](../CHANGES.md#2223-pool_registration_cert).
 
 CHANGES.md kind: **EXPANDING**. Optional `bls_key` is inserted after `vrf_keyhash`. Parent cert kind: **EXPANDING** through `pool_params`. Cert tag 3 stays.
 
@@ -631,7 +631,7 @@ impl cbor_event::se::Serialize for PoolRegistration {
 
 ## [ ] 2.2.8.1 protocol_param_update
 
-CHANGES.md: [2.2.8.1 protocol_param_update](CHANGES.md#2281-protocol_param_update).
+CHANGES.md: [2.2.8.1 protocol_param_update](../CHANGES.md#2281-protocol_param_update).
 
 CHANGES.md kind: **EXPANDING**. Keys 0–33 stay. Keys 34–56 are **ADDING**.
 
@@ -820,7 +820,7 @@ The current `u16` CDDL fields on this map, such as `n_opt`, are stored as `u32`.
 
 ## [ ] 2.3 transaction_witness_set
 
-CHANGES.md: [2.3 transaction_witness_set](CHANGES.md#23-transaction_witness_set).
+CHANGES.md: [2.3 transaction_witness_set](../CHANGES.md#23-transaction_witness_set).
 
 CHANGES.md kind: **CHANGING** and **EXPANDING**. This entry keeps only key 8.
 
@@ -938,7 +938,7 @@ Land [2.6 language](#--26-language) first.
 
 ## [ ] 2.3.2.2 redeemer_tag
 
-CHANGES.md: [2.3.2.2 redeemer_tag](CHANGES.md#2322-redeemer_tag).
+CHANGES.md: [2.3.2.2 redeemer_tag](../CHANGES.md#2322-redeemer_tag).
 
 CHANGES.md kind: **EXPANDING**. Adds `6 ; guarding`.
 
@@ -1006,7 +1006,7 @@ Leave the redeemers map and array codecs unchanged. Array-form redeemers stay a 
 
 ## [ ] 2.4.1 auxiliary_data_map
 
-CHANGES.md: [2.4.1 auxiliary_data_map](CHANGES.md#241-auxiliary_data_map).
+CHANGES.md: [2.4.1 auxiliary_data_map](../CHANGES.md#241-auxiliary_data_map).
 
 CHANGES.md kind: **EXPANDING**. Adds `? 5 : [* plutus_v4_script]`.
 
@@ -1107,7 +1107,7 @@ Land [2.6 language](#--26-language) first.
 
 ## [ ] 2.5 script
 
-CHANGES.md: [2.5 script](CHANGES.md#25-script).
+CHANGES.md: [2.5 script](../CHANGES.md#25-script).
 
 CHANGES.md kind: **EXPANDING**. Adds `(4, plutus_v4_script)`.
 
@@ -1186,7 +1186,7 @@ Land [2.6 language](#--26-language) first.
 
 ## [ ] 2.5.1 native_script
 
-CHANGES.md: [2.5.1 native_script](CHANGES.md#251-native_script).
+CHANGES.md: [2.5.1 native_script](../CHANGES.md#251-native_script).
 
 CHANGES.md kind: **EXPANDING**. Adds `script_require_guard`. Variants 0–5 stay.
 
@@ -1305,7 +1305,7 @@ Auxiliary-data array format and witness-set native scripts pick up constructor 6
 
 ## [ ] 2.6 language
 
-CHANGES.md: [2.6 language](CHANGES.md#26-language).
+CHANGES.md: [2.6 language](../CHANGES.md#26-language).
 
 CHANGES.md kind: **EXPANDING**. `0 .. 3` (Conway: `0 .. 2`).
 
@@ -1323,7 +1323,7 @@ language = 0 .. 3
 
 Keep this entry. Ids 0–2 stay valid. Id 3 is new. After `LanguageKind::from_u64` accepts 3, Conway language ids still parse and Dijkstra id 3 also parses. `Costmdls` keys by `Language`, so this expand also lets a cost model at key 3 parse. Conway cost-model encodings that use only keys 0–2 still parse.
 
-This expand also lets `Costmdls` store and decode a cost model at key 3. CHANGES.md [2.2.8.1.1 cost_models](CHANGES.md#22811-cost_models) names that key. `Costmdls` already uses `Language` as the map key, so it needs no struct change after this entry. `language_views_encoding` already treats every non-v1 language like v2 and v3.
+This expand also lets `Costmdls` store and decode a cost model at key 3. CHANGES.md [2.2.8.1.1 cost_models](../CHANGES.md#22811-cost_models) names that key. `Costmdls` already uses `Language` as the map key, so it needs no struct change after this entry. `language_views_encoding` already treats every non-v1 language like v2 and v3.
 
 Folder: existing modules. Edit `rust/src/protocol_types/plutus/language.rs`. The codec in `rust/src/serialization/plutus/language.rs` already calls `LanguageKind::from_u64` and `kind() as u64`.
 

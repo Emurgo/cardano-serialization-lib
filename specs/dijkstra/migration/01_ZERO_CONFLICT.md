@@ -161,7 +161,7 @@ mod plutus_v4_script;
 
 ## [ ] 1.1.1.2 header_version_info
 
-CHANGES.md: [1.1.1.2 header_version_info](CHANGES.md#1112-header_version_info).
+CHANGES.md: [1.1.1.2 header_version_info](../CHANGES.md#1112-header_version_info).
 
 CDDL addition:
 
@@ -172,7 +172,7 @@ header_version_info =
   ]
 ```
 
-This is a new 2-tuple of `uint .size 4`. Conway `protocol_version` is `[major_protocol_version, uint .size 4]` with major in `0 .. 12`. Defining the tuple is a new type. Parent CHANGES.md [1.1.1 header_body](CHANGES.md#111-header_body) is CHANGING, so swapping `HeaderBody.protocol_version` for this tuple stays out of this section.
+This is a new 2-tuple of `uint .size 4`. Conway `protocol_version` is `[major_protocol_version, uint .size 4]` with major in `0 .. 12`. Defining the tuple is a new type. Parent CHANGES.md [1.1.1 header_body](../CHANGES.md#111-header_body) is CHANGING, so swapping `HeaderBody.protocol_version` for this tuple stays out of this section.
 
 Folder: `rust/src/protocol_types/block/` (existing). New module `header_version_info`. New file `rust/src/protocol_types/block/header_version_info.rs`. Codec: new file `rust/src/serialization/block/header_version_info.rs`.
 
@@ -291,7 +291,7 @@ Leave `ProtocolVersion` and `HeaderBody` unchanged.
 
 ## [ ] 1.1.1.3 eb_references_announcement
 
-CHANGES.md: [1.1.1.3 eb_references_announcement](CHANGES.md#1113-eb_references_announcement).
+CHANGES.md: [1.1.1.3 eb_references_announcement](../CHANGES.md#1113-eb_references_announcement).
 
 CDDL addition:
 
@@ -302,7 +302,7 @@ eb_references_announcement =
   ]
 ```
 
-New 2-tuple: endorser-block hash and the byte size of the EB reference map. Defining the pair is a new type. Parent CHANGES.md [1.1.1 header_body](CHANGES.md#111-header_body) is CHANGING, so adding the header field stays out of this section.
+New 2-tuple: endorser-block hash and the byte size of the EB reference map. Defining the pair is a new type. Parent CHANGES.md [1.1.1 header_body](../CHANGES.md#111-header_body) is CHANGING, so adding the header field stays out of this section.
 
 Folder: `rust/src/protocol_types/block/`. New module `eb_references_announcement`. New file `rust/src/protocol_types/block/eb_references_announcement.rs`. Codec: `rust/src/serialization/block/eb_references_announcement.rs`.
 
@@ -405,7 +405,7 @@ Leave `HeaderBody` unchanged.
 
 ## [ ] 1.2 block_body
 
-CHANGES.md: [1.2 block_body](CHANGES.md#12-block_body).
+CHANGES.md: [1.2 block_body](../CHANGES.md#12-block_body).
 
 CDDL addition:
 
@@ -417,7 +417,7 @@ block_body =
   ]
 ```
 
-New 3-tuple. Defining `BlockBody` is a new type. Parent CHANGES.md [1. block](CHANGES.md#1-block) is CHANGING, so replacing the four Conway body arrays on `Block` stays out of this section.
+New 3-tuple. Defining `BlockBody` is a new type. Parent CHANGES.md [1. block](../CHANGES.md#1-block) is CHANGING, so replacing the four Conway body arrays on `Block` stays out of this section.
 
 Folder: `rust/src/protocol_types/block/`. New modules `block_transactions` and `block_body`. New files:
 
@@ -630,7 +630,7 @@ Leave `Block` unchanged. Land `BlockTransaction`, `LeiosCertificate`, and `Peras
 
 ## [ ] 1.2.1 block_transaction
 
-CHANGES.md: [1.2.1 block_transaction](CHANGES.md#121-block_transaction).
+CHANGES.md: [1.2.1 block_transaction](../CHANGES.md#121-block_transaction).
 
 CDDL addition:
 
@@ -639,7 +639,7 @@ block_transaction =
   [transaction_body, transaction_witness_set, auxiliary_data/ nil, bool]
 ```
 
-New in-block 4-tuple. Field order is body, witnesses, optional aux data, then producer `is_valid`. Defining `BlockTransaction` is a new type. Parent CHANGES.md [1. block](CHANGES.md#1-block) is CHANGING and [2. transaction](CHANGES.md#2-transaction) is REPLACING, so those parent edits stay out of this section. Existing `Transaction` stays unchanged.
+New in-block 4-tuple. Field order is body, witnesses, optional aux data, then producer `is_valid`. Defining `BlockTransaction` is a new type. Parent CHANGES.md [1. block](../CHANGES.md#1-block) is CHANGING and [2. transaction](../CHANGES.md#2-transaction) is REPLACING, so those parent edits stay out of this section. Existing `Transaction` stays unchanged.
 
 Folder: `rust/src/protocol_types/block/`. New module `block_transaction`. New files:
 
@@ -768,7 +768,7 @@ Leave `Transaction` in `rust/src/lib.rs` unchanged.
 
 ## [ ] 1.2.2 leios_certificate
 
-CHANGES.md: [1.2.2 leios_certificate](CHANGES.md#122-leios_certificate).
+CHANGES.md: [1.2.2 leios_certificate](../CHANGES.md#122-leios_certificate).
 
 CDDL addition:
 
@@ -870,7 +870,7 @@ Land `LeiosSignature` first. Leave `Block` and `BlockBody` wiring of certificate
 
 ## [ ] 1.2.2.1 leios_signature
 
-CHANGES.md: [1.2.2.1 leios_signature](CHANGES.md#1221-leios_signature).
+CHANGES.md: [1.2.2.1 leios_signature](../CHANGES.md#1221-leios_signature).
 
 CDDL addition: `leios_signature = bytes .size 48`.
 
@@ -1000,7 +1000,7 @@ impl Deserialize for LeiosSignature {
 
 ## [ ] 1.2.3 peras_certificate
 
-CHANGES.md: [1.2.3 peras_certificate](CHANGES.md#123-peras_certificate).
+CHANGES.md: [1.2.3 peras_certificate](../CHANGES.md#123-peras_certificate).
 
 CDDL addition: `peras_certificate = bytes`.
 
@@ -1059,7 +1059,7 @@ impl Deserialize for PerasCertificate {
 
 ## [ ] 1.3 eb_references
 
-CHANGES.md: [1.3 eb_references](CHANGES.md#13-eb_references).
+CHANGES.md: [1.3 eb_references](../CHANGES.md#13-eb_references).
 
 CDDL addition:
 
@@ -1212,7 +1212,7 @@ impl Deserialize for EbReferences {
 
 ## [ ] 1.3.1 nonempty_omap_sized16
 
-CHANGES.md: [1.3.1 nonempty_omap_sized16](CHANGES.md#131-nonempty_omap_sized16).
+CHANGES.md: [1.3.1 nonempty_omap_sized16](../CHANGES.md#131-nonempty_omap_sized16).
 
 CDDL addition:
 
@@ -1224,7 +1224,7 @@ New generic container: non-empty ordered map, 1 to 65535 entries, unique keys, i
 
 `wasm_bindgen` cannot export a generic struct. The library already realises generic CDDL containers as concrete collections (`Certificates` for `nonempty_oset<certificate>`). Realise this container as `EbReferences`, the only Dijkstra use.
 
-No extra Rust type. The bounds live in `EbReferences::insert` and in `Deserialize for EbReferences` in [1.3](#13-eb_references).
+No extra Rust type. The bounds live in `EbReferences::insert` and in `Deserialize for EbReferences` in [1.3](#--13-eb_references).
 
 Imports: none beyond `EbReferences`. Relies on `EbReferences` as the concrete map. Later user: none besides `EbReferences`.
 
@@ -1234,7 +1234,7 @@ If a second concrete map appears later, extract a crate-private helper then. Tha
 
 ## [ ] 2.1 mempool_transaction
 
-CHANGES.md: [2.1 mempool_transaction](CHANGES.md#21-mempool_transaction).
+CHANGES.md: [2.1 mempool_transaction](../CHANGES.md#21-mempool_transaction).
 
 CDDL addition:
 
@@ -1245,7 +1245,7 @@ mempool_transaction =
   / [transaction_body, transaction_witness_set, true, auxiliary_data/ nil]
 ```
 
-New submitted-transaction encoding. Preferred form is the 3-tuple with aux data last. The legacy 4-tuple may still appear, and only with `true` in Conway field order. Defining `MempoolTransaction` is a new type. Parent CHANGES.md [2. transaction](CHANGES.md#2-transaction) is REPLACING, so replacing existing `Transaction` stays out of this section.
+New submitted-transaction encoding. Preferred form is the 3-tuple with aux data last. The legacy 4-tuple may still appear, and only with `true` in Conway field order. Defining `MempoolTransaction` is a new type. Parent CHANGES.md [2. transaction](../CHANGES.md#2-transaction) is REPLACING, so replacing existing `Transaction` stays out of this section.
 
 Folder: `rust/src/protocol_types/`. New module `mempool_transaction`. New files:
 
@@ -1379,7 +1379,7 @@ Leave `Transaction` unchanged.
 
 ## [ ] 2.2.2.3.1.1 bls_key
 
-CHANGES.md: [2.2.2.3.1.1 bls_key](CHANGES.md#2222311-bls_key).
+CHANGES.md: [2.2.2.3.1.1 bls_key](../CHANGES.md#222311-bls_key).
 
 CDDL addition:
 
@@ -1387,7 +1387,7 @@ CDDL addition:
 bls_key = [bls_pubkey : bytes .size 192, bls_possession_proof : bytes .size 96]
 ```
 
-New 2-tuple of fixed-size byte strings. This repo CDDL uses 192-byte pubkey and 96-byte proof. Defining `BlsKey` is a new type. Parent CHANGES.md [2.2.2.3.1 pool_params](CHANGES.md#22231-pool_params) is EXPANDING, so inserting the optional field into `PoolParams` stays out of this section.
+New 2-tuple of fixed-size byte strings. This repo CDDL uses 192-byte pubkey and 96-byte proof. Defining `BlsKey` is a new type. Parent CHANGES.md [2.2.2.3.1 pool_params](../CHANGES.md#22231-pool_params) is EXPANDING, so inserting the optional field into `PoolParams` stays out of this section.
 
 Folder: `rust/src/protocol_types/certificates/`. New module `bls_key`. New files:
 
@@ -1509,11 +1509,11 @@ Leave `PoolParams` in `rust/src/protocol_types/certificates/pool_registration.rs
 
 ## [ ] 2.2.4 required_top_level_guards
 
-CHANGES.md: [2.2.4 required_top_level_guards](CHANGES.md#224-required_top_level_guards).
+CHANGES.md: [2.2.4 required_top_level_guards](../CHANGES.md#224-required_top_level_guards).
 
 CDDL addition: `required_top_level_guards = {+ credential => plutus_data/ nil}`.
 
-New non-empty map from credential to optional Plutus data. Defining the map leaves body key 24 on `TransactionBody` as later work. CHANGES.md [2.2](CHANGES.md#22-transaction_body) is CHANGING and EXPANDING, so that parent edit stays out of this section.
+New non-empty map from credential to optional Plutus data. Defining the map leaves body key 24 on `TransactionBody` as later work. CHANGES.md [2.2](../CHANGES.md#22-transaction_body) is CHANGING and EXPANDING, so that parent edit stays out of this section.
 
 Folder: `rust/src/protocol_types/`. New module `required_top_level_guards`. New files:
 
@@ -1636,11 +1636,11 @@ impl Deserialize for RequiredTopLevelGuards {
 
 ## [ ] 2.2.5 direct_deposits
 
-CHANGES.md: [2.2.5 direct_deposits](CHANGES.md#225-direct_deposits).
+CHANGES.md: [2.2.5 direct_deposits](../CHANGES.md#225-direct_deposits).
 
 CDDL addition: `direct_deposits = {+ reward_account => coin}`. Same map shape as `withdrawals`.
 
-New non-empty map. Defining it is a new type. Parent CHANGES.md [2.2 transaction_body](CHANGES.md#22-transaction_body) is CHANGING and EXPANDING, so adding body key 25 stays out of this section.
+New non-empty map. Defining it is a new type. Parent CHANGES.md [2.2 transaction_body](../CHANGES.md#22-transaction_body) is CHANGING and EXPANDING, so adding body key 25 stays out of this section.
 
 Folder: `rust/src/protocol_types/`. New module `direct_deposits`. New files:
 
@@ -1757,11 +1757,11 @@ Copy the `serde` impls from `Withdrawals` as well.
 
 ## [ ] 2.2.6 account_balance_intervals
 
-CHANGES.md: [2.2.6 account_balance_intervals](CHANGES.md#226-account_balance_intervals).
+CHANGES.md: [2.2.6 account_balance_intervals](../CHANGES.md#226-account_balance_intervals).
 
 CDDL addition: `account_balance_intervals = {+ reward_account => account_balance_interval}`.
 
-New non-empty map. Defining it is a new type. Parent CHANGES.md [2.2 transaction_body](CHANGES.md#22-transaction_body) is CHANGING and EXPANDING, so adding body key 26 stays out of this section.
+New non-empty map. Defining it is a new type. Parent CHANGES.md [2.2 transaction_body](../CHANGES.md#22-transaction_body) is CHANGING and EXPANDING, so adding body key 26 stays out of this section.
 
 Folder: `rust/src/protocol_types/`. New module `account_balance_intervals`. New files:
 
@@ -1882,7 +1882,7 @@ Land `AccountBalanceInterval` first.
 
 ## [ ] 2.2.6.1 account_balance_interval
 
-CHANGES.md: [2.2.6.1 account_balance_interval](CHANGES.md#2261-account_balance_interval).
+CHANGES.md: [2.2.6.1 account_balance_interval](../CHANGES.md#2261-account_balance_interval).
 
 CDDL addition:
 
@@ -2037,7 +2037,7 @@ impl Deserialize for AccountBalanceInterval {
 
 ## [ ] 2.2.7 starting_account_balance_intervals
 
-CHANGES.md: [2.2.7 starting_account_balance_intervals](CHANGES.md#227-starting_account_balance_intervals).
+CHANGES.md: [2.2.7 starting_account_balance_intervals](../CHANGES.md#227-starting_account_balance_intervals).
 
 CDDL addition:
 
@@ -2046,7 +2046,7 @@ starting_account_balance_intervals =
   {+ reward_account => account_balance_interval}
 ```
 
-Same map type as `account_balance_intervals`. Top-level body only. Defining the alias is a new name for that map. Parent CHANGES.md [2.2 transaction_body](CHANGES.md#22-transaction_body) is CHANGING and EXPANDING, so adding body key 27 stays out of this section.
+Same map type as `account_balance_intervals`. Top-level body only. Defining the alias is a new name for that map. Parent CHANGES.md [2.2 transaction_body](../CHANGES.md#22-transaction_body) is CHANGING and EXPANDING, so adding body key 27 stays out of this section.
 
 No new collection logic. Add this alias at the end of `rust/src/protocol_types/account_balance_intervals.rs`:
 
@@ -2056,17 +2056,17 @@ pub type StartingAccountBalanceIntervals = AccountBalanceIntervals;
 
 Re-export happens through `account_balance_intervals`.
 
-Imports: none beyond `AccountBalanceIntervals`. Relies on added `AccountBalanceIntervals`. Later user: Dijkstra `TransactionBody` key 27. CHANGES.md [2.2](CHANGES.md#22-transaction_body) is CHANGING and EXPANDING, so that parent edit stays out of this section.
+Imports: none beyond `AccountBalanceIntervals`. Relies on added `AccountBalanceIntervals`. Later user: Dijkstra `TransactionBody` key 27. CHANGES.md [2.2](../CHANGES.md#22-transaction_body) is CHANGING and EXPANDING, so that parent edit stays out of this section.
 
 ---
 
 ## [ ] 2.2.8.1.2 positive_word32
 
-CHANGES.md: [2.2.8.1.2 positive_word32](CHANGES.md#22812-positive_word32).
+CHANGES.md: [2.2.8.1.2 positive_word32](../CHANGES.md#22812-positive_word32).
 
 CDDL addition: `positive_word32 = 1 .. max_word32`.
 
-New constrained integer. Defining it is a new type. Parent CHANGES.md [2.2.8.1 protocol_param_update](CHANGES.md#2281-protocol_param_update) is EXPANDING, so adding key 36 stays out of this section.
+New constrained integer. Defining it is a new type. Parent CHANGES.md [2.2.8.1 protocol_param_update](../CHANGES.md#2281-protocol_param_update) is EXPANDING, so adding key 36 stays out of this section.
 
 Folder: `rust/src/protocol_types/numeric/`. New module `positive_word32`. New files:
 
@@ -2147,11 +2147,11 @@ Land `MAX_WORD32` first. Leave `ProtocolParamUpdate` unchanged.
 
 ## [ ] 2.2.8.1.3 max_word32
 
-CHANGES.md: [2.2.8.1.3 max_word32](CHANGES.md#22813-max_word32).
+CHANGES.md: [2.2.8.1.3 max_word32](../CHANGES.md#22813-max_word32).
 
 CDDL addition: `max_word32 = 4294967295`.
 
-New named constant. The library already uses `u32` for `uint .size 4`. This constant names the CDDL bound. Parent CHANGES.md [2.2.8.1 protocol_param_update](CHANGES.md#2281-protocol_param_update) is EXPANDING, so using the constant on that map stays out of this section.
+New named constant. The library already uses `u32` for `uint .size 4`. This constant names the CDDL bound. Parent CHANGES.md [2.2.8.1 protocol_param_update](../CHANGES.md#2281-protocol_param_update) is EXPANDING, so using the constant on that map stays out of this section.
 
 Folder: `rust/src/protocol_types/numeric/`. New module `max_word32`. New file `rust/src/protocol_types/numeric/max_word32.rs`. No codec file.
 
@@ -2166,13 +2166,13 @@ Imports: none. Relies on no other type. Later user: `PositiveWord32`.
 
 ## [ ] 2.2.8.1.4 positive_interval
 
-CHANGES.md: [2.2.8.1.4 positive_interval](CHANGES.md#22814-positive_interval).
+CHANGES.md: [2.2.8.1.4 positive_interval](../CHANGES.md#22814-positive_interval).
 
 CDDL addition: `positive_interval = #6.30([positive_int, positive_int])`.
 
 New tag-30 rational whose numerator and denominator are both at least 1. Conway CDDL already has `nonnegative_interval = #6.30([uint, positive_int])`. The library encodes both `unit_interval` and `nonnegative_interval` as `UnitInterval`, which allows a zero numerator. `PositiveInterval` is a new type with both parts positive.
 
-Defining it is a new type. Parent CHANGES.md [2.2.8.1 protocol_param_update](CHANGES.md#2281-protocol_param_update) is EXPANDING, so adding keys 37 and 50 stays out of this section.
+Defining it is a new type. Parent CHANGES.md [2.2.8.1 protocol_param_update](../CHANGES.md#2281-protocol_param_update) is EXPANDING, so adding keys 37 and 50 stays out of this section.
 
 Folder: `rust/src/protocol_types/numeric/`. New module `positive_interval`. New files:
 
@@ -2284,11 +2284,11 @@ Leave `UnitInterval` unchanged.
 
 ## [ ] 2.2.8.1.5 max_pledge_leverage
 
-CHANGES.md: [2.2.8.1.5 max_pledge_leverage](CHANGES.md#22815-max_pledge_leverage).
+CHANGES.md: [2.2.8.1.5 max_pledge_leverage](../CHANGES.md#22815-max_pledge_leverage).
 
 CDDL addition: `max_pledge_leverage = nonnegative_interval/ nil`.
 
-New union: a tag-30 rational or `nil`. The library already uses `UnitInterval` for `nonnegative_interval`. Defining this wrapper is a new type. Parent CHANGES.md [2.2.8.1 protocol_param_update](CHANGES.md#2281-protocol_param_update) is EXPANDING, so adding key 38 stays out of this section.
+New union: a tag-30 rational or `nil`. The library already uses `UnitInterval` for `nonnegative_interval`. Defining this wrapper is a new type. Parent CHANGES.md [2.2.8.1 protocol_param_update](../CHANGES.md#2281-protocol_param_update) is EXPANDING, so adding key 38 stays out of this section.
 
 Folder: `rust/src/protocol_types/numeric/`. New module `max_pledge_leverage`. New files:
 
@@ -2370,11 +2370,11 @@ When key 38 is added later, `Option<MaxPledgeLeverage>` can distinguish omit fro
 
 ## [ ] 2.2.8.1.6 slot_interval
 
-CHANGES.md: [2.2.8.1.6 slot_interval](CHANGES.md#22816-slot_interval).
+CHANGES.md: [2.2.8.1.6 slot_interval](../CHANGES.md#22816-slot_interval).
 
 CDDL addition: `slot_interval = uint .size 4`. Same encoding as `epoch_interval`.
 
-The library already maps `epoch_interval` to `Epoch = u32` in `rust/src/lib.rs`. Add a matching alias. Parent CHANGES.md [2.2.8.1 protocol_param_update](CHANGES.md#2281-protocol_param_update) is EXPANDING, so adding key 49 stays out of this section.
+The library already maps `epoch_interval` to `Epoch = u32` in `rust/src/lib.rs`. Add a matching alias. Parent CHANGES.md [2.2.8.1 protocol_param_update](../CHANGES.md#2281-protocol_param_update) is EXPANDING, so adding key 49 stays out of this section.
 
 Folder: `rust/src/protocol_types/numeric/`. New module `slot_interval`. New file `rust/src/protocol_types/numeric/slot_interval.rs`. No codec file: `u32` already has a codec.
 
@@ -2389,11 +2389,11 @@ Imports: none. Relies on no other type. Later user: Dijkstra `ProtocolParamUpdat
 
 ## [ ] 2.5.1.1 script_require_guard
 
-CHANGES.md: [2.5.1.1 script_require_guard](CHANGES.md#2511-script_require_guard).
+CHANGES.md: [2.5.1.1 script_require_guard](../CHANGES.md#2511-script_require_guard).
 
 CDDL addition: `script_require_guard = (6, credential)`.
 
-New native-script constructor payload. Defining `ScriptRequireGuard` is a new struct, same pattern as existing `ScriptPubkey`. Parent CHANGES.md [2.5.1 native_script](CHANGES.md#251-native_script) is EXPANDING, so adding the variant to `NativeScriptEnum` and `NativeScript` stays out of this section.
+New native-script constructor payload. Defining `ScriptRequireGuard` is a new struct, same pattern as existing `ScriptPubkey`. Parent CHANGES.md [2.5.1 native_script](../CHANGES.md#251-native_script) is EXPANDING, so adding the variant to `NativeScriptEnum` and `NativeScript` stays out of this section.
 
 Folder: `rust/src/protocol_types/`. New module `script_require_guard`, beside existing `native_script.rs`. New files:
 
@@ -2506,11 +2506,11 @@ Leave `NativeScript` unchanged.
 
 ## [ ] 2.5.2 plutus_v4_script
 
-CHANGES.md: [2.5.2 plutus_v4_script](CHANGES.md#252-plutus_v4_script).
+CHANGES.md: [2.5.2 plutus_v4_script](../CHANGES.md#252-plutus_v4_script).
 
 CDDL addition: `plutus_v4_script = bytes`. Hash with tag `"\x04"`. Conway CDDL already listed that hash tag. The Conway library has no V4 type.
 
-CDDL names a new byte type, same pattern as Conway `plutus_v3_script = bytes`. Defining `PlutusV4Script` is a new type. Parent CHANGES.md [2.5 script](CHANGES.md#25-script) is EXPANDING, and [2.6 language](CHANGES.md#26-language) is EXPANDING. Adding `PlutusV4` to `LanguageKind`, `new_v4` to `PlutusScript`, or `PlutusScriptV4` to `ScriptHashNamespace` edits existing entities, so those parent edits stay out of this section.
+CDDL names a new byte type, same pattern as Conway `plutus_v3_script = bytes`. Defining `PlutusV4Script` is a new type. Parent CHANGES.md [2.5 script](../CHANGES.md#25-script) is EXPANDING, and [2.6 language](../CHANGES.md#26-language) is EXPANDING. Adding `PlutusV4` to `LanguageKind`, `new_v4` to `PlutusScript`, or `PlutusScriptV4` to `ScriptHashNamespace` edits existing entities, so those parent edits stay out of this section.
 
 Folder: `rust/src/protocol_types/plutus/`. New module `plutus_v4_script`. New files:
 
