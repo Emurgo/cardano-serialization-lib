@@ -36,6 +36,8 @@ Sections with no CIP tag are Dijkstra CDDL changes that none of the CIPs above s
 
 **Usage:** Block tools decode one body blob. Wallet tx builders that never touch blocks stay on the mempool format. The new body also carries Leios and Peras certificates.
 
+**Motivation:** CIP-0176 says segregated encoding of nested transactions would be hard to specify and implement, because splitting and concatenating nested and non-nested parts needs offset tracking, buffering, and copying. The CIP also says segregated layout gives little practical benefit, since nodes already decode the full block, including witnesses, in one pass. The new 2-tuple writes each transaction in full before the next, which CIP-0176 says supports nested transactions and lets Peras and Leios certificates join the body hash as one hash of `block_body`.
+
 Conway:
 
 ```
@@ -66,6 +68,8 @@ Conway comments required equal `transaction_bodies` / `transaction_witness_sets`
 
 **Usage:** Header parsers must read the new Dijkstra header fields. Wallets that only build transactions can ignore them.
 
+**Motivation:** CIP-0164 extends Praos blocks so a ranking block can announce an endorser block in its header. Nodes that receive the ranking-block header discover that endorser block and fetch it.
+
 ### 1.1.1 header_body
 
 **CHANGING.** Conway ends with `protocol_version`. Dijkstra replaces that field and appends two more.
@@ -73,6 +77,8 @@ Conway comments required equal `transaction_bodies` / `transaction_witness_sets`
 **CIP:** [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164)
 
 **Usage:** Every Dijkstra header carries a Leios cert bit and an optional endorser-block announcement. The producer reports supported major version in `header_version_info`.
+
+**Motivation:** CIP-0164 adds `block_body_contains_leios_cert` and a nullable `eb_references_announcement` so a ranking block can optionally certify a previously announced endorser block and announce one for the next ranking block. The CIP keeps both fields on every Dijkstra header so a header has fixed shape and a decoder never has to infer which trailing field it is reading.
 
 | Index | Conway | Dijkstra | Kind |
 |---|---|---|---|
@@ -115,6 +121,8 @@ header_version_info =
 
 **Usage:** Pool nodes and chain-sync clients use this pair to find and size the endorser block this producer just created. Wallets can ignore it.
 
+**Motivation:** CIP-0164 says the announcement pairs the endorser-block hash with `eb_size` so a peer can budget the endorser-block fetch before requesting it. The two parts travel as one group that is either wholly present or `nil`.
+
 ```
 eb_references_announcement =
   [ eb_hash : hash32
@@ -131,6 +139,8 @@ The header carries this announcement pair. It does not embed the `eb_references`
 **CIP:** [CIP-0176](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0176). Related: [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164), [CIP-0140](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0140).
 
 **Usage:** Block producers write whole transactions in order. After the tx list, the body may carry a Leios certificate and a Peras certificate. Decoders must read both cert slots even when they are `nil`.
+
+**Motivation:** CIP-0176 replaces the four segregated body arrays with one body so each transaction is serialized in full before the next. CIP-0164 embeds the endorser-block certificate in the ranking-block body, and CIP-0140 adds a certificate to the block so a voting quorum can boost chain weight. CIP-0176 says hashing the new `block_body` as a whole lets those certificates join without further hashing changes.
 
 ```
 block_body =
@@ -150,6 +160,8 @@ block_body =
 
 **Usage:** Indexers and block deserializers read body, witnesses, and aux data as a prefix, then the producer-set `is_valid` flag. Conway `[body, wits, bool, aux]` order is wrong for in-block txs.
 
+**Motivation:** CIP-0176 serializes each in-block transaction in full, with `is_valid` set by the block producer, not the author. CIP-0167 says that flag is unsigned and not trusted on submission, so it stays off the author encoding. CIP-0176 puts the flag after auxiliary data so author fields stay a contiguous prefix.
+
 ```
 block_transaction =
   [transaction_body, transaction_witness_set, auxiliary_data/ nil, bool]
@@ -164,6 +176,8 @@ See [2. transaction](#2-transaction) for body, witness, and aux-data changes.
 **CIP:** [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164)
 
 **Usage:** A ranking block that certifies an endorser block embeds this signer bitfield and aggregate BLS signature. Wallets do not build this object.
+
+**Motivation:** CIP-0164 aggregates committee votes into a compact certificate that a ranking block includes to prove an endorser block is valid. The certificate is a nullable field that is always present in the body.
 
 ```
 leios_certificate =
@@ -180,6 +194,8 @@ leios_certificate =
 
 **Usage:** Compressed BLS signature bytes on the Leios certificate.
 
+**Motivation:** CIP-0164 uses BLS12-381 MinSig, so a certificate signature is a compressed 48-byte G1 point. The CIP chooses MinSig because vote traffic, not certificate size, dominates the on-wire cost of the voting layer.
+
 ### 1.2.3 peras_certificate
 
 **ADDING.** `peras_certificate = bytes`
@@ -188,6 +204,8 @@ leios_certificate =
 
 **Usage:** A block may carry an opaque Peras certificate that boosts chain weight after a stake-committee vote. Serializers treat the bytes as opaque. Wallets mostly pass them through.
 
+**Motivation:** CIP-0140 adds a certificate to the block so a quorum of votes can boost that block's weight and sharply cut rollback odds. Praos settlement is only probabilistic, and uses such as exchanges, partner chains, and bridges need high certainty in a short wait. CIP-0140 leaves the certificate format to a separate voting CIP; Dijkstra stores the bytes as opaque.
+
 ## 1.3 eb_references
 
 **ADDING.** Ordered map from transaction hash to transaction size in bytes. The size is the transaction as encoded in a block body, including the trailing `is_valid` flag. That size is one byte more than the size the transaction fee is based on. Entry order is significant and must be preserved. Duplicate transaction hashes are forbidden.
@@ -195,6 +213,8 @@ leios_certificate =
 **CIP:** [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164). Related: [CIP-0176](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0176), [CIP-0167](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0167).
 
 **Usage:** Leios fetch clients encode the endorser block as this ordered hash→size map. Size uses in-block encoding, so it includes the trailing `is_valid` byte.
+
+**Motivation:** CIP-0164 says endorser blocks carry transaction references rather than full bodies, so nodes do not re-transmit data already diffused and fetch only missing transactions. The ordered hash-to-size map keeps insertion order, forbids duplicates, and makes serialization deterministic. Size follows the in-block encoding from CIP-0176, including the producer `is_valid` flag from CIP-0167.
 
 ```
 eb_references = nonempty_omap_sized16<hash32, uint .size 4>
@@ -210,6 +230,8 @@ No other Dijkstra rule references `eb_references`. The header carries `eb_refere
 
 **Usage:** Container type for the endorser-block map. Order is part of EB identity.
 
+**Motivation:** CIP-0164 defines the endorser-block map as order-preserving with unique keys, so transaction sequence is kept and serialization stays deterministic. The CIP also says the endorser block *is* the map, because the block hash is the hash of those bytes.
+
 ---
 
 # 2. transaction
@@ -219,6 +241,8 @@ No other Dijkstra rule references `eb_references`. The header carries `eb_refere
 **CIP:** [CIP-0167](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0167), [CIP-0176](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0176)
 
 **Usage:** Serializers split two encodings. Submit uses the mempool tuple. Blocks use the in-block tuple with trailing `is_valid`.
+
+**Motivation:** CIP-0167 removes `isValid` from standalone transaction CBOR because the author does not sign it, consensus supplies the value used for block validation, and untrusted submissions ignore the incoming flag. CIP-0176 keeps a producer-set `is_valid` on each in-block transaction, so submitted and in-block encodings split.
 
 Conway:
 
@@ -234,6 +258,8 @@ transaction =
 **CIP:** [CIP-0167](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0167)
 
 **Usage:** Wallets and tx builders should submit the 3-tuple with no `is_valid` flag. Decoders may still accept the flag only as `true`. Nodes ignore the author flag. Next era drops the legacy 4-tuple.
+
+**Motivation:** CIP-0167 says the submitted flag is not signed, cannot be trusted, and invites inconsistency because it is excluded from the transaction id. Removing it simplifies encoding and decoding and drops semantic ambiguity. The CIP keeps a legacy `true` only so mempool transactions at the hard-fork boundary still decode.
 
 ```
 mempool_transaction =
@@ -256,6 +282,8 @@ Aux-before-`bool` is the in-block `block_transaction` rule. See [1.2.1](#121-blo
 
 **Usage:** Tx builders gain guards, nested txs, direct deposits, and account-balance checks. Old bodies that omit keys 23–27 still encode if they use the new `guards` field rules.
 
+**Motivation:** CIP-0112 replaces key 14 so a transaction can require a script with no matching spend, mint, or withdrawal, instead of dummy spends or withdraw-zero. CIP-0118 adds nested transactions so unbalanced or fee-less sub-transactions can settle swaps, Babel fees, and fee sponsorship with one-way communication. CIP-0159 adds direct deposits and balance intervals so account addresses can receive small ADA credits and transactions can check balances without a witness.
+
 | Key | Conway | Dijkstra | Kind | CIP |
 |---|---|---|---|---|
 | 14 | `required_signers` | `guards` | **REPLACING** | [CIP-0112](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0112) |
@@ -272,6 +300,8 @@ Aux-before-`bool` is the in-block `block_transaction` rule. See [1.2.1](#121-blo
 **CIP:** [CIP-0112](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0112). Related: [CIP-0118](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0118).
 
 **Usage:** Field 14 can require a key signature or a script run with no spend, mint, or withdrawal. That replaces dummy spends and withdraw-zero. A Conway keyhash set still decodes. Script guards use the credential ordered-set form. Nested txs reuse this field. See [guard scripts](guard-scripts.md) for Plutus script purposes and how a script can run with no spend, mint, or withdrawal.
+
+**Motivation:** CIP-0112 says scripts currently run only when the transaction performs the matching ledger action, so shared checks today use dummy spends or the withdraw-zero staking trick. The upgraded field lets a transaction require a key or a script with no such action. CIP-0118 needs this so sub-transactions can require scripts to run at the top level with the whole batch in view.
 
 Conway: `required_signers = nonempty_set<addr_keyhash>`
 
@@ -301,6 +331,8 @@ A Conway keyhash set remains a valid `guards` encoding. The credential ordered-s
 
 **Usage:** Pool registration can carry a Leios voting key. Pools that skip the key stay valid.
 
+**Motivation:** CIP-0164 requires voting stake pools to register one extra cryptographic key beside VRF and KES. The CIP extends the existing pool registration certificate so the voting key is registered, re-registered, and retired with the pool, with no new certificate type. A pool that skips the key still occupies a keyless committee seat and cannot sign.
+
 ##### 2.2.2.3.1 pool_params
 
 **EXPANDING.** Optional `bls_key` is inserted after `vrf_keyhash`. Later fields shift by one when the new field is present.
@@ -308,6 +340,8 @@ A Conway keyhash set remains a valid `guards` encoding. The credential ordered-s
 **CIP:** [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164)
 
 **Usage:** A pool that wants a Leios voting seat re-registers with a BLS key and proof of possession. Builders must allow omit, `nil`, or the key pair. A Conway 9-tuple remains valid if the field is omitted.
+
+**Motivation:** CIP-0164 carries the voting key in an optional `bls_key` field of pool parameters so a pool can join voting without a new certificate type. The field may be omitted or `nil` so Conway registrations stay valid, and a pool that skips the key occupies a keyless seat.
 
 Conway tuple: `operator, vrf_keyhash, pledge, cost, margin, reward_account, pool_owners, relays, pool_metadata`
 
@@ -323,6 +357,8 @@ Dijkstra tuple: `operator, vrf_keyhash, ? bls_key, pledge, cost, margin, reward_
 
 **Usage:** Pool voting key plus proof of possession. This repo’s CDDL uses 192-byte pubkey and 96-byte proof.
 
+**Motivation:** CIP-0164 requires a public key plus a proof of possession, because BLS aggregate signatures are otherwise open to rogue-key attacks. Only a key with a valid proof may occupy a committee seat or contribute to a certificate.
+
 ```
 bls_key = [bls_pubkey : bytes .size 192, bls_possession_proof : bytes .size 96]
 ```
@@ -335,6 +371,8 @@ bls_key = [bls_pubkey : bytes .size 192, bls_possession_proof : bytes .size 96]
 
 **Usage:** A top-level tx can carry unbalanced or fee-less sub-txs. The batch must balance as a whole. CIP-0159 uses sub-txs so old Plutus scripts can sit beside new account fields.
 
+**Motivation:** CIP-0118 lets a batch contain one top-level transaction and several sub-transactions that need not balance or pay fees on their own, so swaps, Babel fees, and DApp sponsorship can settle with one-way communication. CIP-0159 and CIP-0118 both use this isolation so older Plutus scripts can sit on the top level while a sub-transaction uses new account fields.
+
 #### 2.2.3.1 sub_transaction
 
 **ADDING.** Nested transaction. No `is_valid` flag.
@@ -342,6 +380,8 @@ bls_key = [bls_pubkey : bytes .size 192, bls_possession_proof : bytes .size 96]
 **CIP:** [CIP-0118](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0118). Related: [CIP-0167](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0167).
 
 **Usage:** Builders encode a nested tx as body + witnesses + optional aux data. Authors do not set `is_valid`. Partial sub-txs stay off the mempool.
+
+**Motivation:** CIP-0118 encodes a sub-transaction as body, witnesses, and optional auxiliary data, with no author `is_valid` flag. CIP-0167 says that flag is not part of the serialization used by the transaction author. CIP-0118 also keeps partially valid transactions off the mempool, because they cannot be communicated as standalone network transactions.
 
 ```
 sub_transaction =
@@ -360,6 +400,8 @@ Absent vs top-level body: fee (2), collateral (13), collateral return (16), tota
 
 **Usage:** A sub-tx cannot nest, pay its own fee, or carry collateral. The top-level tx pays the batch fee. Sub-txs may carry deposits and balance intervals.
 
+**Motivation:** CIP-0118 forbids a sub-transaction from nesting, carrying collateral, or naming a fee, because the top-level transaction must supply collateral for every script in the batch and the final fee depends on the complete batch. CIP-0159 allows deposits and balance intervals on sub-transactions so those fields can sit beside older scripts on the top level.
+
 ### 2.2.4 required_top_level_guards
 
 **ADDING.** `{+ credential => plutus_data/ nil}`
@@ -367,6 +409,8 @@ Absent vs top-level body: fee (2), collateral (13), collateral return (16), tota
 **CIP:** [CIP-0118](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0118). Related: [CIP-0112](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0112).
 
 **Usage:** A sub-tx can require scripts that run at the top level and see the whole batch. The parent must list those credentials in top-level `guards` and supply redeemers.
+
+**Motivation:** CIP-0118 says a sub-transaction builder may not see the full batch, so the sub-transaction names scripts that must run at the top level and may supply the argument those scripts receive. CIP-0112 supplies the guard scripts those names refer to; only top-level guard scripts see every sub-transaction.
 
 ### 2.2.5 direct_deposits
 
@@ -376,6 +420,8 @@ Absent vs top-level body: fee (2), collateral (13), collateral return (16), tota
 
 **Usage:** A tx can credit ADA to a registered stake account with no UTxO output and no witness from that account. Builders must include deposits in the balance check. Phase 1 is ADA only.
 
+**Motivation:** CIP-0159 says account addresses today cannot receive user deposits, and `minUTxO` makes a direct UTxO payment of a small fee impractical, so wallets and batchers are pushed toward ~1 ADA charges. Direct deposits let a user credit a registered account with no witness from that account. Phase 1 is ADA only because that is enough for those small-fee uses and is quicker to implement.
+
 ### 2.2.6 account_balance_intervals
 
 **ADDING.** `{+ reward_account => account_balance_interval}`
@@ -384,6 +430,8 @@ Absent vs top-level body: fee (2), collateral (13), collateral return (16), tota
 
 **Usage:** A tx is valid only if each named account’s ADA balance falls in the given interval. No witness from that credential is required.
 
+**Motivation:** CIP-0159 proposes balance intervals so a transaction can depend on an account balance without requiring global exact-balance state. Checking an interval is cheap in Phase 1, like a slot interval, and needs no witness from that credential. Incrementing the balance does not invalidate other transactions until an interval bound is met.
+
 #### 2.2.6.1 account_balance_interval
 
 **ADDING.**
@@ -391,6 +439,8 @@ Absent vs top-level body: fee (2), collateral (13), collateral return (16), tota
 **CIP:** [CIP-0159](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0159)
 
 **Usage:** Builders encode a half-open range, or a bare `coin` for an exact balance. A bare `coin` is not rewritten to `[n, n+1)`.
+
+**Motivation:** CIP-0159 uses half-open bounds so a transaction can require a balance range. For ADA, a bare `coin` is a first-class exact assertion, kept distinct from `[n, n+1)` so a Plutus script can tell them apart.
 
 ```
 account_balance_interval =
@@ -406,6 +456,8 @@ account_balance_interval =
 **CIP:** [CIP-0159](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0159). Related: [CIP-0118](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0118).
 
 **Usage:** Nested txs run sub-txs first, so top-level intervals see later balances. This field asserts balances at the start of the whole tx. Scripts do not see it.
+
+**Motivation:** CIP-0159 says nested transactions process sub-transactions before the top level, so a top-level `account_balance_intervals` map sees balances those sub-transactions already moved. `account_balance_intervals` cannot assert the balances at the start of the whole transaction, so this top-level field fills that gap. CIP-0118 supplies the nested-transaction processing order this gap comes from.
 
 ### 2.2.8 proposal_procedures
 
@@ -445,7 +497,11 @@ Governance actions keep Conway tags. Nested `protocol_param_update` and `protoco
 
 Key 38 usage: governance can cap reward-eligible stake by pledge leverage. Pool registration does not carry this value.
 
+**Motivation (key 38):** CIP-0050 says current reward parameters `k` and `a₀` do not stop Sybil pool-splitting: an operator can run many low-pledge pools and still earn nearly full rewards. The new pledge-leverage parameter caps reward-eligible stake when a pool’s stake is high relative to its pledge.
+
 Keys 40–48 usage: Leios timing is milliseconds on the wire. Nodes use these for voting windows, committee size, and endorser-block limits.
+
+**Motivation (keys 40–48):** CIP-0164 adds these Leios parameters so governance can tune announcement, vote, and diffusion windows, committee size, quorum, and endorser-block size and Plutus limits. The CIP says those limits exist so endorser blocks and their transactions diffuse and validate in time, and it encodes the timing values in milliseconds so sub-second values stay expressible.
 
 Keys 49–54 usage: Peras settlement and committee settings. Key 53 `nil` is distinct from omit.
 
@@ -477,6 +533,8 @@ Keys 49–54 usage: Peras settlement and committee settings. Key 53 `nil` is dis
 
 **Usage:** Codecs encode pledge leverage as a rational or `nil`. `nil` is the encoding for “no cap” on the wire; CIP-0050 itself specifies range `1 ≤ L ≤ 10,000`.
 
+**Motivation:** CIP-0050 adds maximum pledge leverage `L` because `k` limits stake per pool but not how many pools one entity runs, and `a₀` is too weak to force meaningful pledge. `L` caps reward-eligible stake by pledge so severely under-pledged pools stop earning full rewards, while well-pledged or small pools stay largely unaffected.
+
 ##### 2.2.8.1.6 slot_interval
 
 **ADDING.** `uint .size 4`. Same encoding as `epoch_interval`.
@@ -493,6 +551,8 @@ Keys 49–54 usage: Peras settlement and committee settings. Key 53 `nil` is dis
 
 **Usage:** Hard-fork actions still carry protocol version. Headers no longer do.
 
+**Motivation:** CIP-0164 says Leios changes consensus, requires a hard-fork event, and needs a new ledger era because the block format changes. Hard-fork actions still carry protocol version for that reason.
+
 ##### 2.2.8.2.1 major_protocol_version
 
 **EXPANDING.** `0 .. 13` (Conway: `0 .. 12`).
@@ -500,6 +560,8 @@ Keys 49–54 usage: Peras settlement and committee settings. Key 53 `nil` is dis
 **CIP:** [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164)
 
 **Usage:** Hard-fork initiation may name major 13 for the Dijkstra era. CIP-0164 requires a new major because Leios changes consensus; it does not name the number 13.
+
+**Motivation:** CIP-0164 says Leios changes the consensus algorithm used to create a valid chain and thus requires a new major protocol version.
 
 ### 2.2.9 transaction_output
 
@@ -536,6 +598,8 @@ Key 8:
 
 **Usage:** Witness sets can carry Plutus v4 scripts used by guards and nested txs.
 
+**Motivation:** CIP-0112 requires a new Plutus language version because the script context gains observer/guard data. CIP-0118 requires PlutusV4 because nested transactions change what a valid transaction is. Witness sets therefore need a slot for Plutus v4 scripts.
+
 ### 2.3.1 bootstrap_witness
 
 **CHANGING.** `chain_code` was unconstrained `bytes`. Dijkstra requires `bytes .size 32`.
@@ -567,6 +631,8 @@ Dijkstra: map form only.
 
 **Usage:** Tx builders attach a guarding redeemer for each Plutus guard, indexed into `guards`. Native guards need no redeemer. Closed Conway tag enums reject Dijkstra txs that run guards.
 
+**Motivation:** CIP-0112 adds an Observe/guard script purpose so a Plutus validator can run with no matching ledger action. A Plutus guard needs a redeemer for that new purpose. CIP-0118 reuses those guards so nested transactions can require top-level scripts.
+
 ## 2.4 auxiliary_data
 
 **EXPANDING** through `auxiliary_data_map`. The three outer formats stay.
@@ -579,6 +645,8 @@ Dijkstra: map form only.
 
 **Usage:** Auxiliary data maps can carry Plutus v4 scripts.
 
+**Motivation:** CIP-0112 requires a new Plutus language version for the new script context. CIP-0118 requires PlutusV4 for nested transactions. Both CIPs need a place to carry those Plutus v4 scripts, including auxiliary data.
+
 ### 2.4.2 auxiliary_data_array
 
 **EXPANDING** through nested `native_script`. See [2.5.1](#251-native_script). The array shape itself stays. Old encodings stay valid.
@@ -587,6 +655,8 @@ Dijkstra: map form only.
 
 **Usage:** Auxiliary native scripts may use the new guard constructor.
 
+**Motivation:** CIP-0112 extends native scripts so they can require that a named script observed the transaction. Native scripts in auxiliary data use that same extended form.
+
 ## 2.5 script
 
 **EXPANDING.** Adds `(4, plutus_v4_script)`. Native scripts also expand. Used in witness sets, `script_ref` on outputs, and auxiliary data.
@@ -594,6 +664,8 @@ Dijkstra: map form only.
 **CIP:** [CIP-0112](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0112), [CIP-0118](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0118)
 
 **Usage:** Serializers must accept Plutus v4. Guards and nested txs need v4. V1–V3 scripts stay valid on txs that do not use those features.
+
+**Motivation:** CIP-0112 says changing the script context needs a new Plutus language version, and old scripts cannot run in a transaction that uses the new observer/guard field. CIP-0118 likewise requires PlutusV4 because nested transactions change transaction structure and validity.
 
 Dijkstra adds the script arm and `plutus_v4_script`. The hash-tag comment `"\x04"` for Plutus V4 was already in Conway.
 
@@ -605,6 +677,8 @@ Dijkstra adds the script arm and `plutus_v4_script`. The hash-tag comment `"\x04
 
 **Usage:** Native-script parsers must accept constructor 6. A native policy can require a guard credential without wrapping itself in Plutus.
 
+**Motivation:** CIP-0112 adds a native-script assertion that a script hash is among the required observers/guards, so that script must run successfully. The CIP says this lets UTxOs share one spending condition through a native script instead of re-running the same spending checks.
+
 #### 2.5.1.1 script_require_guard
 
 **ADDING.** `(6, credential)`
@@ -612,6 +686,8 @@ Dijkstra adds the script arm and `plutus_v4_script`. The hash-tag comment `"\x04
 **CIP:** [CIP-0112](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0112)
 
 **Usage:** Native script succeeds only if the named credential is in `guards` and is satisfied.
+
+**Motivation:** CIP-0112 lets a native script require that a given script observed the transaction. Presence in the required list means that script was executed successfully, which the CIP presents as a clear replacement for redundant spending-script checks.
 
 ### 2.5.2 plutus_v4_script
 
@@ -621,6 +697,8 @@ Dijkstra adds the script arm and `plutus_v4_script`. The hash-tag comment `"\x04
 
 **Usage:** Opaque Plutus v4 bytes. Hash with tag `"\x04"`.
 
+**Motivation:** CIP-0112 requires a new Plutus version for the new script context. CIP-0118 requires PlutusV4 for nested transactions and top-level guards. The new script type holds those Plutus v4 bytes.
+
 ## 2.6 language
 
 **EXPANDING.** `0 .. 3` (Conway: `0 .. 2`). Language id 3 is Plutus v4. Used with scripts and cost models.
@@ -629,6 +707,8 @@ Dijkstra adds the script arm and `plutus_v4_script`. The hash-tag comment `"\x04
 
 **Usage:** Language id 3 selects Plutus v4 cost models and script hashes.
 
+**Motivation:** CIP-0112 says the new observer/guard context needs a new Plutus language version. CIP-0118 requires PlutusV4 because nested transactions change validity and transaction structure. Language id 3 names that version.
+
 ## 2.7 withdrawals
 
 No CDDL change. Key 5 stays `withdrawals = {+ reward_account => coin}`.
@@ -636,6 +716,8 @@ No CDDL change. Key 5 stays `withdrawals = {+ reward_account => coin}`.
 **CIP:** [CIP-0181](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0181)
 
 **Usage:** Encoding of a reward withdrawal stays the same. Wallets and submit tools must stop treating missing DRep, Abstain, or No Confidence delegation as a withdrawal failure. Claim-rewards flow must not require a DRep step.
+
+**Motivation:** CIP-0181 says Conway blocks reward withdrawal unless the stake credential is delegated for voting, which forces holders to combine two distinct decisions just to claim earned rewards. That gating also pressures wallets toward convenience delegation and can concentrate voting power. The CIP decouples reward withdrawal from governance delegation.
 
 ---
 
@@ -654,3 +736,5 @@ These Conway types have no Dijkstra rule:
 | `nonempty_list` | Witness containers now `nonempty_set` | — |
 
 `protocol_version` is not removed. It leaves the header and stays on hard-fork actions.
+
+**Motivation:** CIP-0167 and CIP-0176 split Conway `transaction` into a submitted encoding and an in-block encoding, because the author flag is untrusted and in-block transactions now serialize in full. CIP-0176 drops `transaction_index` because invalidity is a trailing flag on each in-block transaction, not a block-level index list. CIP-0112 replaces `required_signers` with a credential set so a transaction can require a script as well as a key.
