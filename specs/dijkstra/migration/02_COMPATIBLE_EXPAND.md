@@ -1,4 +1,4 @@
-# Compatible expand changes (0/10 done)
+# Compatible expand changes (0/10 verified ; 0/10 done)
 
 A change belongs here only when implementing it edits an existing protocol type, field, constructor, or function, and only by expanding that entity. Both the old Conway encoding and the new Dijkstra encoding of that entity must still parse into the expanded version.
 
@@ -35,6 +35,8 @@ Key 23 `sub_transactions` on `transaction_body` stays out of [2.2](#--22-transac
 ---
 
 ## [ ] 2.2 transaction_body
+
+Status: UNVERIFIED PROPOSAL
 
 CHANGES.md: [2.2 transaction_body](../CHANGES.md#22-transaction_body).
 
@@ -262,6 +264,8 @@ Imports: none beyond `crate::*`. Relies on 01 types `RequiredTopLevelGuards`, `D
 
 ## [ ] 2.2.1 guards
 
+Status: UNVERIFIED PROPOSAL
+
 CHANGES.md: [2.2.1 guards](../CHANGES.md#221-guards).
 
 CHANGES.md kind: **REPLACING** `required_signers`.
@@ -452,6 +456,8 @@ Land this before any later nested-tx body that stores `guards`.
 
 ## [ ] 2.2.2.3.1 pool_params
 
+Status: UNVERIFIED PROPOSAL
+
 CHANGES.md: [2.2.2.3.1 pool_params](../CHANGES.md#22231-pool_params). Parent cert: [2.2.2.3 pool_registration_cert](../CHANGES.md#2223-pool_registration_cert).
 
 CHANGES.md kind: **EXPANDING**. Optional `bls_key` is inserted after `vrf_keyhash`. Parent cert kind: **EXPANDING** through `pool_params`. Cert tag 3 stays.
@@ -630,6 +636,8 @@ impl cbor_event::se::Serialize for PoolRegistration {
 ---
 
 ## [ ] 2.2.8.1 protocol_param_update
+
+Status: UNVERIFIED PROPOSAL
 
 CHANGES.md: [2.2.8.1 protocol_param_update](../CHANGES.md#2281-protocol_param_update).
 
@@ -820,6 +828,8 @@ The current `u16` CDDL fields on this map, such as `n_opt`, are stored as `u32`.
 
 ## [ ] 2.3 transaction_witness_set
 
+Status: UNVERIFIED PROPOSAL
+
 CHANGES.md: [2.3 transaction_witness_set](../CHANGES.md#23-transaction_witness_set).
 
 CHANGES.md kind: **CHANGING** and **EXPANDING**. This entry keeps only key 8.
@@ -938,6 +948,8 @@ Land [2.6 language](#--26-language) first.
 
 ## [ ] 2.3.2.2 redeemer_tag
 
+Status: UNVERIFIED PROPOSAL
+
 CHANGES.md: [2.3.2.2 redeemer_tag](../CHANGES.md#2322-redeemer_tag).
 
 CHANGES.md kind: **EXPANDING**. Adds `6 ; guarding`.
@@ -1005,6 +1017,8 @@ Leave the redeemers map and array codecs unchanged. Array-form redeemers stay a 
 ---
 
 ## [ ] 2.4.1 auxiliary_data_map
+
+Status: UNVERIFIED PROPOSAL
 
 CHANGES.md: [2.4.1 auxiliary_data_map](../CHANGES.md#241-auxiliary_data_map).
 
@@ -1107,6 +1121,8 @@ Land [2.6 language](#--26-language) first.
 
 ## [ ] 2.5 script
 
+Status: UNVERIFIED PROPOSAL
+
 CHANGES.md: [2.5 script](../CHANGES.md#25-script).
 
 CHANGES.md kind: **EXPANDING**. Adds `(4, plutus_v4_script)`.
@@ -1185,6 +1201,8 @@ Land [2.6 language](#--26-language) first.
 ---
 
 ## [ ] 2.5.1 native_script
+
+Status: UNVERIFIED PROPOSAL
 
 CHANGES.md: [2.5.1 native_script](../CHANGES.md#251-native_script).
 
@@ -1304,6 +1322,8 @@ Auxiliary-data array format and witness-set native scripts pick up constructor 6
 ---
 
 ## [ ] 2.6 language
+
+Status: UNVERIFIED PROPOSAL
 
 CHANGES.md: [2.6 language](../CHANGES.md#26-language).
 

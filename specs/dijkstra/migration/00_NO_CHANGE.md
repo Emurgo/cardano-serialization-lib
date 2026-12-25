@@ -1,4 +1,4 @@
-# No change (0/1 done)
+# No change (1/1 verified ; 0/1 done)
 
 This spec lists protocol CDDL changes deemed compatible with the existing library implementation and requiring no implementation change.
 
@@ -12,6 +12,8 @@ Each subsection below:
 ---
 
 ## [ ] 1.1.1.2 header_version_info
+
+Status: VERIFIED PROPOSAL
 
 CHANGES.md: [1.1.1.2 header_version_info](../CHANGES.md#1112-header_version_info).
 

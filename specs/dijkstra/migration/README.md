@@ -18,3 +18,15 @@ Later sub-specs will cover changes that edit existing protocol entities. The fir
 - [99_DECISIONS.md](99_DECISIONS.md) — append-only decision log
 
 Agent rules for editing these proposal specs, including the mandatory decision record: [AGENTS.md](AGENTS.md).
+
+## Spec entry statuses
+
+Each spec entry has two independent statuses. One is review: `UNVERIFIED` or `VERIFIED`. The other is execution: `PROPOSAL` or `DONE`.
+
+The default is `UNVERIFIED PROPOSAL`. The change is proposed. No human has reviewed it. It is not yet treated as a valid design or code approach.
+
+After a human has reviewed the entry, mark it `VERIFIED`.
+
+Execution stays `PROPOSAL` until the code change is applied. Then check the box and mark the entry `DONE`.
+
+The four combinations are `UNVERIFIED PROPOSAL`, `VERIFIED PROPOSAL`, `UNVERIFIED DONE`, and `VERIFIED DONE`.

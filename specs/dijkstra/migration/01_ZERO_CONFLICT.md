@@ -1,4 +1,4 @@
-# Zero conflict changes (0/22 done)
+# Zero conflict changes (0/22 verified ; 0/22 done)
 
 A change belongs here only when implementing it adds new files, new types, and new codec impls, and leaves every existing protocol type, field, constructor, and function unchanged.
 
@@ -157,6 +157,8 @@ mod plutus_v4_script;
 
 ## [ ] 1.1.1.3 eb_references_announcement
 
+Status: UNVERIFIED PROPOSAL
+
 CHANGES.md: [1.1.1.3 eb_references_announcement](../CHANGES.md#1113-eb_references_announcement).
 
 CDDL addition:
@@ -270,6 +272,8 @@ Leave `HeaderBody` unchanged.
 ---
 
 ## [ ] 1.2 block_body
+
+Status: UNVERIFIED PROPOSAL
 
 CHANGES.md: [1.2 block_body](../CHANGES.md#12-block_body).
 
@@ -496,6 +500,8 @@ Leave `Block` unchanged. Land `BlockTransaction`, `LeiosCertificate`, and `Peras
 
 ## [ ] 1.2.1 block_transaction
 
+Status: UNVERIFIED PROPOSAL
+
 CHANGES.md: [1.2.1 block_transaction](../CHANGES.md#121-block_transaction).
 
 CDDL addition:
@@ -634,6 +640,8 @@ Leave `Transaction` in `rust/src/lib.rs` unchanged.
 
 ## [ ] 1.2.2 leios_certificate
 
+Status: UNVERIFIED PROPOSAL
+
 CHANGES.md: [1.2.2 leios_certificate](../CHANGES.md#122-leios_certificate).
 
 CDDL addition:
@@ -735,6 +743,8 @@ Land `LeiosSignature` first. Leave `Block` and `BlockBody` wiring of certificate
 ---
 
 ## [ ] 1.2.2.1 leios_signature
+
+Status: UNVERIFIED PROPOSAL
 
 CHANGES.md: [1.2.2.1 leios_signature](../CHANGES.md#1221-leios_signature).
 
@@ -866,6 +876,8 @@ impl Deserialize for LeiosSignature {
 
 ## [ ] 1.2.3 peras_certificate
 
+Status: UNVERIFIED PROPOSAL
+
 CHANGES.md: [1.2.3 peras_certificate](../CHANGES.md#123-peras_certificate).
 
 CDDL addition: `peras_certificate = bytes`.
@@ -924,6 +936,8 @@ impl Deserialize for PerasCertificate {
 ---
 
 ## [ ] 1.3 eb_references
+
+Status: UNVERIFIED PROPOSAL
 
 CHANGES.md: [1.3 eb_references](../CHANGES.md#13-eb_references).
 
@@ -1078,6 +1092,8 @@ impl Deserialize for EbReferences {
 
 ## [ ] 1.3.1 nonempty_omap_sized16
 
+Status: UNVERIFIED PROPOSAL
+
 CHANGES.md: [1.3.1 nonempty_omap_sized16](../CHANGES.md#131-nonempty_omap_sized16).
 
 CDDL addition:
@@ -1099,6 +1115,8 @@ If a second concrete map appears later, extract a crate-private helper then. Tha
 ---
 
 ## [ ] 2.1 mempool_transaction
+
+Status: UNVERIFIED PROPOSAL
 
 CHANGES.md: [2.1 mempool_transaction](../CHANGES.md#21-mempool_transaction).
 
@@ -1245,6 +1263,8 @@ Leave `Transaction` unchanged.
 
 ## [ ] 2.2.2.3.1.1 bls_key
 
+Status: UNVERIFIED PROPOSAL
+
 CHANGES.md: [2.2.2.3.1.1 bls_key](../CHANGES.md#222311-bls_key).
 
 CDDL addition:
@@ -1375,6 +1395,8 @@ Leave `PoolParams` in `rust/src/protocol_types/certificates/pool_registration.rs
 
 ## [ ] 2.2.4 required_top_level_guards
 
+Status: UNVERIFIED PROPOSAL
+
 CHANGES.md: [2.2.4 required_top_level_guards](../CHANGES.md#224-required_top_level_guards).
 
 CDDL addition: `required_top_level_guards = {+ credential => plutus_data/ nil}`.
@@ -1502,6 +1524,8 @@ impl Deserialize for RequiredTopLevelGuards {
 
 ## [ ] 2.2.5 direct_deposits
 
+Status: UNVERIFIED PROPOSAL
+
 CHANGES.md: [2.2.5 direct_deposits](../CHANGES.md#225-direct_deposits).
 
 CDDL addition: `direct_deposits = {+ reward_account => coin}`. Same map shape as `withdrawals`.
@@ -1622,6 +1646,8 @@ Copy the `serde` impls from `Withdrawals` as well.
 ---
 
 ## [ ] 2.2.6 account_balance_intervals
+
+Status: UNVERIFIED PROPOSAL
 
 CHANGES.md: [2.2.6 account_balance_intervals](../CHANGES.md#226-account_balance_intervals).
 
@@ -1747,6 +1773,8 @@ Land `AccountBalanceInterval` first.
 ---
 
 ## [ ] 2.2.6.1 account_balance_interval
+
+Status: UNVERIFIED PROPOSAL
 
 CHANGES.md: [2.2.6.1 account_balance_interval](../CHANGES.md#2261-account_balance_interval).
 
@@ -1903,6 +1931,8 @@ impl Deserialize for AccountBalanceInterval {
 
 ## [ ] 2.2.7 starting_account_balance_intervals
 
+Status: UNVERIFIED PROPOSAL
+
 CHANGES.md: [2.2.7 starting_account_balance_intervals](../CHANGES.md#227-starting_account_balance_intervals).
 
 CDDL addition:
@@ -1927,6 +1957,8 @@ Imports: none beyond `AccountBalanceIntervals`. Relies on added `AccountBalanceI
 ---
 
 ## [ ] 2.2.8.1.2 positive_word32
+
+Status: UNVERIFIED PROPOSAL
 
 CHANGES.md: [2.2.8.1.2 positive_word32](../CHANGES.md#22812-positive_word32).
 
@@ -2013,6 +2045,8 @@ Land `MAX_WORD32` first. Leave `ProtocolParamUpdate` unchanged.
 
 ## [ ] 2.2.8.1.3 max_word32
 
+Status: UNVERIFIED PROPOSAL
+
 CHANGES.md: [2.2.8.1.3 max_word32](../CHANGES.md#22813-max_word32).
 
 CDDL addition: `max_word32 = 4294967295`.
@@ -2031,6 +2065,8 @@ Imports: none. Relies on no other type. Later user: `PositiveWord32`.
 ---
 
 ## [ ] 2.2.8.1.4 positive_interval
+
+Status: UNVERIFIED PROPOSAL
 
 CHANGES.md: [2.2.8.1.4 positive_interval](../CHANGES.md#22814-positive_interval).
 
@@ -2150,6 +2186,8 @@ Leave `UnitInterval` unchanged.
 
 ## [ ] 2.2.8.1.5 max_pledge_leverage
 
+Status: UNVERIFIED PROPOSAL
+
 CHANGES.md: [2.2.8.1.5 max_pledge_leverage](../CHANGES.md#22815-max_pledge_leverage).
 
 CDDL addition: `max_pledge_leverage = nonnegative_interval/ nil`.
@@ -2236,6 +2274,8 @@ When key 38 is added later, `Option<MaxPledgeLeverage>` can distinguish omit fro
 
 ## [ ] 2.2.8.1.6 slot_interval
 
+Status: UNVERIFIED PROPOSAL
+
 CHANGES.md: [2.2.8.1.6 slot_interval](../CHANGES.md#22816-slot_interval).
 
 CDDL addition: `slot_interval = uint .size 4`. Same encoding as `epoch_interval`.
@@ -2254,6 +2294,8 @@ Imports: none. Relies on no other type. Later user: Dijkstra `ProtocolParamUpdat
 ---
 
 ## [ ] 2.5.1.1 script_require_guard
+
+Status: UNVERIFIED PROPOSAL
 
 CHANGES.md: [2.5.1.1 script_require_guard](../CHANGES.md#2511-script_require_guard).
 
@@ -2371,6 +2413,8 @@ Leave `NativeScript` unchanged.
 ---
 
 ## [ ] 2.5.2 plutus_v4_script
+
+Status: UNVERIFIED PROPOSAL
 
 CHANGES.md: [2.5.2 plutus_v4_script](../CHANGES.md#252-plutus_v4_script).
 
