@@ -1484,6 +1484,8 @@ Status: UNVERIFIED PROPOSAL
 
 CHANGES.md: [2.2.6.1 account_balance_interval](../CHANGES.md#2261-account_balance_interval).
 
+See previous decisions: [DIJK-0007](99_DECISIONS.md#dijk-0007).
+
 CDDL addition:
 
 ```
@@ -1544,10 +1546,44 @@ impl AccountBalanceInterval {
         }))
     }
 
-    pub fn as_exact(&self) -> Option<Coin> {
+    pub fn is_exact(&self) -> bool {
+        match &self.0 {
+            AccountBalanceIntervalEnum::Exact(_) => true,
+            AccountBalanceIntervalEnum::Range { .. } => false,
+        }
+    }
+
+    pub fn is_range(&self) -> bool {
+        match &self.0 {
+            AccountBalanceIntervalEnum::Range { .. } => true,
+            AccountBalanceIntervalEnum::Exact(_) => false,
+        }
+    }
+
+    pub fn get_exact(&self) -> Option<Coin> {
         match &self.0 {
             AccountBalanceIntervalEnum::Exact(c) => Some(c.clone()),
             _ => None,
+        }
+    }
+
+    pub fn get_inclusive_lower_bound(&self) -> Option<Coin> {
+        match &self.0 {
+            AccountBalanceIntervalEnum::Range {
+                inclusive_lower_bound,
+                ..
+            } => inclusive_lower_bound.clone(),
+            AccountBalanceIntervalEnum::Exact(_) => None,
+        }
+    }
+
+    pub fn get_exclusive_upper_bound(&self) -> Option<Coin> {
+        match &self.0 {
+            AccountBalanceIntervalEnum::Range {
+                exclusive_upper_bound,
+                ..
+            } => exclusive_upper_bound.clone(),
+            AccountBalanceIntervalEnum::Exact(_) => None,
         }
     }
 }

@@ -44,3 +44,9 @@ REASON: Conway and earlier eras already used this header slot for the same seman
 CHANGE: `1.3.1 nonempty_omap_sized16` moves from `01_ZERO_CONFLICT.md` to `00_NO_CHANGE.md`. The entry body stays. Status stays `UNVERIFIED PROPOSAL`. `1.3 eb_references` stays in 01 and now points at the moved entry for the map bounds.
 
 REASON: `nonempty_omap_sized16` is not to be implemented as a standalone protocol entity available for use, so it moves into the 00 no-change spec. The single specific entity `EbReferences` is to be implemented in a compatible way using underlying Rust collections, and that is covered by the `EbReferences` section itself. This CDDL change is therefore a no-change in this library and belongs in the 00 spec.
+
+## DIJK-0007
+
+CHANGE: `2.2.6.1 account_balance_interval` keeps `new_exact` and `new_range`. The proposed wasm API replaces `as_exact` with `get_exact`, and adds `is_exact`, `is_range`, `get_inclusive_lower_bound`, and `get_exclusive_upper_bound`. Each `get_*` returns `Option`. Status stays `UNVERIFIED PROPOSAL`.
+
+REASON: `as` does not make sense here. In scripts the entity itself was returned as one thing or another. Here the method reads a content field. Callers also need to tell an exact assertion from a range, and to read either bound. A range bound may be absent, so the bound getters return `Option`.
