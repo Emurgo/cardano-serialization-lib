@@ -1,4 +1,4 @@
-# No change (8/8 verified ; 0/8 done)
+# No change (9/9 verified ; 0/9 done)
 
 This spec lists protocol CDDL changes deemed compatible with the existing library implementation and requiring no implementation change.
 
@@ -95,6 +95,30 @@ pub struct UnitInterval {
 Parent CHANGES.md [2.2.8.1 protocol_param_update](../CHANGES.md#2281-protocol_param_update) is EXPANDING. Adding keys 37 and 50 stays out of this section. The 02 expand can store those keys as `UnitInterval` and reject zero parts on decode.
 
 Leave `UnitInterval` unchanged here. Leave `ProtocolParamUpdate` unchanged here.
+
+---
+
+## [ ] 2.2.8.1.6 slot_interval
+
+Status: VERIFIED PROPOSAL
+
+CHANGES.md: [2.2.8.1.6 slot_interval](../CHANGES.md#22816-slot_interval).
+
+See previous decisions: [DIJK-0010](99_DECISIONS.md#dijk-0010).
+
+CDDL addition: `slot_interval = uint .size 4`. Same encoding as `epoch_interval`.
+
+Reuse existing `Slot32`. The existing alias is in `rust/src/lib.rs`:
+
+```rust
+type Slot32 = u32;
+```
+
+`Slot32` is `u32`. `u32` already serializes and deserializes as an unsigned integer. `Slot32` already holds every `uint .size 4` value. No new `SlotInterval` type. No codec update.
+
+Parent CHANGES.md [2.2.8.1 protocol_param_update](../CHANGES.md#2281-protocol_param_update) is EXPANDING. Adding key 49 stays out of this section. The 02 expand can store key 49 as `Slot32`.
+
+Leave `Slot32` unchanged here. Leave `ProtocolParamUpdate` unchanged here.
 
 ---
 

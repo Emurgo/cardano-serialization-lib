@@ -1,4 +1,4 @@
-# Zero conflict changes (13/17 verified ; 0/17 done)
+# Zero conflict changes (13/16 verified ; 0/16 done)
 
 A change belongs here only when implementing it adds new files, new types, and new codec impls, and leaves every existing protocol type, field, constructor, and function unchanged.
 
@@ -112,9 +112,6 @@ mod bls_key;
 ```rust
 mod max_pledge_leverage;
 pub use max_pledge_leverage::*;
-
-mod slot_interval;
-pub use slot_interval::*;
 ```
 
 `rust/src/serialization/numeric/mod.rs`, after `mod big_num;`:
@@ -135,8 +132,6 @@ pub use plutus_v4_script::*;
 ```rust
 mod plutus_v4_script;
 ```
-
-`slot_interval` is an alias. It needs no codec file.
 
 See previous decisions: [DIJK-0002](99_DECISIONS.md#dijk-0002), [DIJK-0003](99_DECISIONS.md#dijk-0003).
 
@@ -1899,27 +1894,6 @@ impl Deserialize for MaxPledgeLeverage {
 ```
 
 When key 38 is added later, `Option<MaxPledgeLeverage>` can distinguish omit from `nil`. That later edit touches `ProtocolParamUpdate`.
-
----
-
-## [ ] 2.2.8.1.6 slot_interval
-
-Status: UNVERIFIED PROPOSAL
-
-CHANGES.md: [2.2.8.1.6 slot_interval](../CHANGES.md#22816-slot_interval).
-
-CDDL addition: `slot_interval = uint .size 4`. Same encoding as `epoch_interval`.
-
-The library already maps `epoch_interval` to `Epoch = u32` in `rust/src/lib.rs`. Add a matching alias. Parent CHANGES.md [2.2.8.1 protocol_param_update](../CHANGES.md#2281-protocol_param_update) is EXPANDING, so adding key 49 stays out of this section.
-
-Folder: `rust/src/protocol_types/numeric/`. New module `slot_interval`. New file `rust/src/protocol_types/numeric/slot_interval.rs`. No codec file: `u32` already has a codec.
-
-```rust
-// rust/src/protocol_types/numeric/slot_interval.rs
-pub type SlotInterval = u32;
-```
-
-Imports: none. Relies on no other type. Later user: Dijkstra `ProtocolParamUpdate` key 49.
 
 ---
 

@@ -658,7 +658,7 @@ Folder: existing modules. Edit:
 
 Add one `Option` field per new key. Key 53 is `nil / uint .size 4`, so omit, `nil`, and a number are distinct: use `Option<Option<u32>>`. Key 38 uses `Option<MaxPledgeLeverage>`, which already distinguishes omit from `nil`.
 
-Imports: none beyond `crate::*`. Relies on 01 types `MaxPledgeLeverage` and `SlotInterval`, and on existing `u32`, `u16`, `UnitInterval`, `ExUnits`, and `Coin`. Key 36 uses `u32` with a decoder reject of `0`, or `NonZeroU32`, as in [00 2.2.8.1.2](00_NO_CHANGE.md#--22812-positive_word32). Keys 37 and 50 use `UnitInterval` and reject a zero numerator or denominator, as in [00 2.2.8.1.4](00_NO_CHANGE.md#--22814-positive_interval). Later user: none in this file.
+Imports: none beyond `crate::*`. Relies on 01 type `MaxPledgeLeverage`, and on existing `Slot32`, `u32`, `u16`, `UnitInterval`, `ExUnits`, and `Coin`. Key 36 uses `u32` with a decoder reject of `0`, or `NonZeroU32`, as in [00 2.2.8.1.2](00_NO_CHANGE.md#--22812-positive_word32). Keys 37 and 50 use `UnitInterval` and reject a zero numerator or denominator, as in [00 2.2.8.1.4](00_NO_CHANGE.md#--22814-positive_interval). Key 49 uses existing `Slot32`, as in [00 2.2.8.1.6](00_NO_CHANGE.md#--22816-slot_interval). Later user: none in this file.
 
 ```rust
 // rust/src/protocol_types/protocol_param_update.rs
@@ -678,7 +678,7 @@ Imports: none beyond `crate::*`. Relies on 01 types `MaxPledgeLeverage` and `Slo
     pub(crate) max_endorser_block_txs_size: Option<u32>,
     pub(crate) max_endorser_block_ex_units: Option<ExUnits>,
     pub(crate) max_ref_script_size_per_endorser_block: Option<u32>,
-    pub(crate) peras_min_candidate_block_age: Option<SlotInterval>,
+    pub(crate) peras_min_candidate_block_age: Option<Slot32>,
     pub(crate) peras_healing_factor: Option<UnitInterval>,
     pub(crate) peras_certificate_boost: Option<u16>,
     pub(crate) peras_target_committee_size: Option<u16>,
@@ -818,7 +818,7 @@ Add deserialize locals and arms 34–56 in the same duplicate-key pattern as key
 | 39, 44, 54 | `UnitInterval` |
 | 43, 51, 52 | `u16` via `unsigned_integer` then cast, or existing `u16` helpers if present |
 | 47 | `ExUnits` |
-| 49 | `SlotInterval` (`u32`) |
+| 49 | `Slot32` (`u32`) |
 | 53 | `nil` → `Some(None)`, else `Some(Some(u32))` |
 | 55, 56 | `Coin` |
 

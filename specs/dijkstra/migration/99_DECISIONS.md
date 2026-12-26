@@ -62,3 +62,9 @@ REASON: `max_word32` is `u32::MAX`, so a `u32` already complies. Positive is a d
 CHANGE: `2.2.8.1.4 positive_interval` moves from `01_ZERO_CONFLICT.md` to `00_NO_CHANGE.md`. The proposal no longer adds `PositiveInterval`. Status becomes `VERIFIED PROPOSAL`. The 02 `protocol_param_update` entry stores keys 37 and 50 as `UnitInterval`.
 
 REASON: `UnitInterval` is to be used for all these interval types. Positive is just a decoder constraint. This CDDL change is no-change and belongs in 00.
+
+## DIJK-0010
+
+CHANGE: `2.2.8.1.6 slot_interval` moves from `01_ZERO_CONFLICT.md` to `00_NO_CHANGE.md`. The proposal no longer adds `SlotInterval`. It reuses existing `Slot32`. Status becomes `VERIFIED PROPOSAL`. The 02 `protocol_param_update` entry stores key 49 as `Slot32`.
+
+REASON: Existing `Slot32` is `u32`. `slot_interval` is `uint .size 4`. The encoding already matches. A new alias would add a name with no encoding difference. This CDDL change is no-change and belongs in 00.
