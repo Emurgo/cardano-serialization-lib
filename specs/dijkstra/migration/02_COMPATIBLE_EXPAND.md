@@ -32,6 +32,8 @@ These CHANGES.md sections stay out:
 
 Key 23 `sub_transactions` on `transaction_body` stays out of [2.2](#--22-transaction_body). Adding keys 24–27 does not need that type.
 
+See previous decisions: [DIJK-0002](99_DECISIONS.md#dijk-0002).
+
 ---
 
 ## [ ] 2.2 transaction_body
@@ -826,6 +828,67 @@ The current `u16` CDDL fields on this map, such as `n_opt`, are stored as `u32`.
 
 ---
 
+## [ ] 2.6 language
+
+Status: UNVERIFIED PROPOSAL
+
+CHANGES.md: [2.6 language](../CHANGES.md#26-language).
+
+CHANGES.md kind: **EXPANDING**. `0 .. 3` (Conway: `0 .. 2`).
+
+Conway CDDL:
+
+```
+language = 0 .. 2
+```
+
+Dijkstra CDDL:
+
+```
+language = 0 .. 3
+```
+
+Keep this entry. Ids 0–2 stay valid. Id 3 is new. After `LanguageKind::from_u64` accepts 3, Conway language ids still parse and Dijkstra id 3 also parses. `Costmdls` keys by `Language`, so this expand also lets a cost model at key 3 parse. Conway cost-model encodings that use only keys 0–2 still parse.
+
+This expand also lets `Costmdls` store and decode a cost model at key 3. CHANGES.md [2.2.8.1.1 cost_models](../CHANGES.md#22811-cost_models) names that key. `Costmdls` already uses `Language` as the map key, so it needs no struct change after this entry. `language_views_encoding` already treats every non-v1 language like v2 and v3.
+
+Folder: existing modules. Edit `rust/src/protocol_types/plutus/language.rs`. The codec in `rust/src/serialization/plutus/language.rs` already calls `LanguageKind::from_u64` and `kind() as u64`.
+
+Imports: none. Relies on no new type. Later users: [2.3](#--23-transaction_witness_set), [2.4.1](#--241-auxiliary_data_map), [2.5](#--25-script), and `Costmdls`.
+
+```rust
+// rust/src/protocol_types/plutus/language.rs
+pub enum LanguageKind {
+    PlutusV1 = 0,
+    PlutusV2 = 1,
+    PlutusV3 = 2,
+    PlutusV4 = 3,
+}
+
+impl LanguageKind {
+    pub(crate) fn from_u64(x: u64) -> Option<LanguageKind> {
+        match x {
+            0 => Some(LanguageKind::PlutusV1),
+            1 => Some(LanguageKind::PlutusV2),
+            2 => Some(LanguageKind::PlutusV3),
+            3 => Some(LanguageKind::PlutusV4),
+            _ => None,
+        }
+    }
+}
+```
+
+```rust
+// rust/src/protocol_types/plutus/language.rs
+    pub fn new_plutus_v4() -> Self {
+        Self(LanguageKind::PlutusV4)
+    }
+```
+
+`Languages::list` currently returns v1 and v2 only. Leave that helper unchanged. Cost-model encode and decode follow `Language`.
+
+---
+
 ## [ ] 2.3 transaction_witness_set
 
 Status: UNVERIFIED PROPOSAL
@@ -1318,64 +1381,3 @@ pub enum NativeScriptEnum {
 ```
 
 Auxiliary-data array format and witness-set native scripts pick up constructor 6 through this `NativeScript` decoder. No separate array-shape change.
-
----
-
-## [ ] 2.6 language
-
-Status: UNVERIFIED PROPOSAL
-
-CHANGES.md: [2.6 language](../CHANGES.md#26-language).
-
-CHANGES.md kind: **EXPANDING**. `0 .. 3` (Conway: `0 .. 2`).
-
-Conway CDDL:
-
-```
-language = 0 .. 2
-```
-
-Dijkstra CDDL:
-
-```
-language = 0 .. 3
-```
-
-Keep this entry. Ids 0–2 stay valid. Id 3 is new. After `LanguageKind::from_u64` accepts 3, Conway language ids still parse and Dijkstra id 3 also parses. `Costmdls` keys by `Language`, so this expand also lets a cost model at key 3 parse. Conway cost-model encodings that use only keys 0–2 still parse.
-
-This expand also lets `Costmdls` store and decode a cost model at key 3. CHANGES.md [2.2.8.1.1 cost_models](../CHANGES.md#22811-cost_models) names that key. `Costmdls` already uses `Language` as the map key, so it needs no struct change after this entry. `language_views_encoding` already treats every non-v1 language like v2 and v3.
-
-Folder: existing modules. Edit `rust/src/protocol_types/plutus/language.rs`. The codec in `rust/src/serialization/plutus/language.rs` already calls `LanguageKind::from_u64` and `kind() as u64`.
-
-Imports: none. Relies on no new type. Later users: [2.3](#--23-transaction_witness_set), [2.4.1](#--241-auxiliary_data_map), [2.5](#--25-script), and `Costmdls`.
-
-```rust
-// rust/src/protocol_types/plutus/language.rs
-pub enum LanguageKind {
-    PlutusV1 = 0,
-    PlutusV2 = 1,
-    PlutusV3 = 2,
-    PlutusV4 = 3,
-}
-
-impl LanguageKind {
-    pub(crate) fn from_u64(x: u64) -> Option<LanguageKind> {
-        match x {
-            0 => Some(LanguageKind::PlutusV1),
-            1 => Some(LanguageKind::PlutusV2),
-            2 => Some(LanguageKind::PlutusV3),
-            3 => Some(LanguageKind::PlutusV4),
-            _ => None,
-        }
-    }
-}
-```
-
-```rust
-// rust/src/protocol_types/plutus/language.rs
-    pub fn new_plutus_v4() -> Self {
-        Self(LanguageKind::PlutusV4)
-    }
-```
-
-`Languages::list` currently returns v1 and v2 only. Leave that helper unchanged. Cost-model encode and decode follow `Language`.

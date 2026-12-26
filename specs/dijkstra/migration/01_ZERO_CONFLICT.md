@@ -153,6 +153,8 @@ mod plutus_v4_script;
 
 `slot_interval` and `max_word32` are aliases or constants. They need no codec file.
 
+See previous decisions: [DIJK-0002](99_DECISIONS.md#dijk-0002).
+
 ---
 
 ## [ ] 1.1.1.3 eb_references_announcement
@@ -268,6 +270,443 @@ impl DeserializeEmbeddedGroup for EbReferencesAnnouncement {
 ```
 
 Leave `HeaderBody` unchanged.
+
+---
+
+## [ ] 1.2.1 block_transaction
+
+Status: UNVERIFIED PROPOSAL
+
+CHANGES.md: [1.2.1 block_transaction](../CHANGES.md#121-block_transaction).
+
+CDDL addition:
+
+```
+block_transaction =
+  [transaction_body, transaction_witness_set, auxiliary_data/ nil, bool]
+```
+
+New in-block 4-tuple. Field order is body, witnesses, optional aux data, then producer `is_valid`. Defining `BlockTransaction` is a new type. Parent CHANGES.md [1. block](../CHANGES.md#1-block) is CHANGING and [2. transaction](../CHANGES.md#2-transaction) is REPLACING, so those parent edits stay out of this section. Existing `Transaction` stays unchanged.
+
+Folder: `rust/src/protocol_types/block/`. New module `block_transaction`. New files:
+
+- `rust/src/protocol_types/block/block_transaction.rs`
+- `rust/src/serialization/block/block_transaction.rs`
+
+Imports: `use crate::*;`. Relies on existing `TransactionBody`, `TransactionWitnessSet`, and `AuxiliaryData`. Later user: `BlockTransactions` / `BlockBody`. Nested body, witness, and aux encodings change in later CHANGES.md sections; this type still compiles against the current Conway structs.
+
+```rust
+// rust/src/protocol_types/block/block_transaction.rs
+use crate::*;
+
+#[wasm_bindgen]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, JsonSchema)]
+pub struct BlockTransaction {
+    body: TransactionBody,
+    witness_set: TransactionWitnessSet,
+    auxiliary_data: Option<AuxiliaryData>,
+    is_valid: bool,
+}
+
+impl_to_from!(BlockTransaction);
+
+#[wasm_bindgen]
+impl BlockTransaction {
+    pub fn body(&self) -> TransactionBody {
+        self.body.clone()
+    }
+
+    pub fn witness_set(&self) -> TransactionWitnessSet {
+        self.witness_set.clone()
+    }
+
+    pub fn auxiliary_data(&self) -> Option<AuxiliaryData> {
+        self.auxiliary_data.clone()
+    }
+
+    pub fn is_valid(&self) -> bool {
+        self.is_valid
+    }
+
+    pub fn new(
+        body: &TransactionBody,
+        witness_set: &TransactionWitnessSet,
+        auxiliary_data: Option<AuxiliaryData>,
+        is_valid: bool,
+    ) -> Self {
+        Self {
+            body: body.clone(),
+            witness_set: witness_set.clone(),
+            auxiliary_data,
+            is_valid,
+        }
+    }
+}
+```
+
+```rust
+// rust/src/serialization/block/block_transaction.rs
+use crate::*;
+
+impl cbor_event::se::Serialize for BlockTransaction {
+    fn serialize<'se, W: Write>(
+        &self,
+        serializer: &'se mut Serializer<W>,
+    ) -> cbor_event::Result<&'se mut Serializer<W>> {
+        serializer.write_array(cbor_event::Len::Len(4))?;
+        self.body.serialize(serializer)?;
+        self.witness_set.serialize(serializer)?;
+        match &self.auxiliary_data {
+            Some(x) => x.serialize(serializer),
+            None => serializer.write_special(CBORSpecial::Null),
+        }?;
+        serializer.write_special(CBORSpecial::Bool(self.is_valid))?;
+        Ok(serializer)
+    }
+}
+
+impl Deserialize for BlockTransaction {
+    fn deserialize<R: BufRead + Seek>(raw: &mut Deserializer<R>) -> Result<Self, DeserializeError> {
+        (|| -> Result<_, DeserializeError> {
+            let len = raw.array()?;
+            let body =
+                (|| -> Result<_, DeserializeError> { Ok(TransactionBody::deserialize(raw)?) })()
+                    .map_err(|e| e.annotate("body"))?;
+            let witness_set = (|| -> Result<_, DeserializeError> {
+                Ok(TransactionWitnessSet::deserialize(raw)?)
+            })()
+            .map_err(|e| e.annotate("witness_set"))?;
+            let auxiliary_data = (|| -> Result<_, DeserializeError> {
+                Ok(match raw.cbor_type()? != CBORType::Special {
+                    true => Some(AuxiliaryData::deserialize(raw)?),
+                    false => {
+                        if raw.special()? != CBORSpecial::Null {
+                            return Err(DeserializeFailure::ExpectedNull.into());
+                        }
+                        None
+                    }
+                })
+            })()
+            .map_err(|e| e.annotate("auxiliary_data"))?;
+            let is_valid = (|| -> Result<_, DeserializeError> { Ok(bool::deserialize(raw)?) })()
+                .map_err(|e| e.annotate("is_valid"))?;
+            match len {
+                cbor_event::Len::Len(_) => {}
+                cbor_event::Len::Indefinite => match raw.special()? {
+                    CBORSpecial::Break => {}
+                    _ => return Err(DeserializeFailure::EndingBreakMissing.into()),
+                },
+            }
+            Ok(Self {
+                body,
+                witness_set,
+                auxiliary_data,
+                is_valid,
+            })
+        })()
+        .map_err(|e| e.annotate("BlockTransaction"))
+    }
+}
+```
+
+Leave `Transaction` in `rust/src/lib.rs` unchanged.
+
+---
+
+## [ ] 1.2.2.1 leios_signature
+
+Status: UNVERIFIED PROPOSAL
+
+CHANGES.md: [1.2.2.1 leios_signature](../CHANGES.md#1221-leios_signature).
+
+CDDL addition: `leios_signature = bytes .size 48`.
+
+New fixed-size byte string. Same library pattern as `KESSignature` (448 bytes).
+
+Folder: `rust/src/protocol_types/block/`. New module `leios_signature`. New files:
+
+- `rust/src/protocol_types/block/leios_signature.rs`
+- `rust/src/serialization/block/leios_signature.rs`
+
+Imports: `use crate::*;`. Relies on no other protocol type. Later user: `LeiosCertificate`.
+
+```rust
+// rust/src/protocol_types/block/leios_signature.rs
+use crate::*;
+
+#[wasm_bindgen]
+#[derive(Debug, Clone, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub struct LeiosSignature(pub(crate) Vec<u8>);
+
+#[wasm_bindgen]
+impl LeiosSignature {
+    pub fn to_bytes(&self) -> Vec<u8> {
+        self.0.clone()
+    }
+}
+
+impl LeiosSignature {
+    pub const BYTE_COUNT: usize = 48;
+}
+
+from_bytes!(LeiosSignature, bytes, {
+    match bytes.len() {
+        Self::BYTE_COUNT => Ok(LeiosSignature(bytes)),
+        other_len => {
+            let cbor_error = cbor_event::Error::WrongLen(
+                Self::BYTE_COUNT as u64,
+                cbor_event::Len::Len(other_len as u64),
+                "leios signature length",
+            );
+            Err(DeserializeError::new(
+                "LeiosSignature",
+                DeserializeFailure::CBOR(cbor_error),
+            ))
+        }
+    }
+});
+
+impl serde::Serialize for LeiosSignature {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        serializer.serialize_str(&hex::encode(self.to_bytes()))
+    }
+}
+
+impl<'de> serde::de::Deserialize<'de> for LeiosSignature {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::de::Deserializer<'de>,
+    {
+        let s = <String as serde::de::Deserialize>::deserialize(deserializer)?;
+        if let Ok(hex_bytes) = hex::decode(s.clone()) {
+            if let Ok(sig) = LeiosSignature::from_bytes(hex_bytes) {
+                return Ok(sig);
+            }
+        }
+        Err(serde::de::Error::invalid_value(
+            serde::de::Unexpected::Str(&s),
+            &"hex bytes for LeiosSignature",
+        ))
+    }
+}
+
+impl JsonSchema for LeiosSignature {
+    fn schema_name() -> String {
+        String::from("LeiosSignature")
+    }
+    fn json_schema(gen: &mut schemars::gen::SchemaGenerator) -> schemars::schema::Schema {
+        String::json_schema(gen)
+    }
+    fn is_referenceable() -> bool {
+        String::is_referenceable()
+    }
+}
+```
+
+```rust
+// rust/src/serialization/block/leios_signature.rs
+use cbor_event::de::Deserializer;
+use cbor_event::se::Serializer;
+use crate::{DeserializeError, DeserializeFailure, LeiosSignature};
+use crate::protocol_types::Deserialize;
+
+impl cbor_event::se::Serialize for LeiosSignature {
+    fn serialize<'se, W: std::io::Write>(
+        &self,
+        serializer: &'se mut Serializer<W>,
+    ) -> cbor_event::Result<&'se mut Serializer<W>> {
+        serializer.write_bytes(&self.0)
+    }
+}
+
+impl Deserialize for LeiosSignature {
+    fn deserialize<R: std::io::BufRead>(
+        raw: &mut Deserializer<R>,
+    ) -> Result<Self, DeserializeError> {
+        (|| -> Result<Self, DeserializeError> {
+            let bytes = raw.bytes()?;
+            if bytes.len() != Self::BYTE_COUNT {
+                return Err(DeserializeFailure::CBOR(cbor_event::Error::WrongLen(
+                    Self::BYTE_COUNT as u64,
+                    cbor_event::Len::Len(bytes.len() as u64),
+                    "leios signature length",
+                ))
+                .into());
+            }
+            Ok(LeiosSignature(bytes))
+        })()
+        .map_err(|e| e.annotate("LeiosSignature"))
+    }
+}
+```
+
+---
+
+## [ ] 1.2.2 leios_certificate
+
+Status: UNVERIFIED PROPOSAL
+
+CHANGES.md: [1.2.2 leios_certificate](../CHANGES.md#122-leios_certificate).
+
+CDDL addition:
+
+```
+leios_certificate =
+  [ signers   : bytes .size (0 .. 8192)
+  , signature : leios_signature
+  ]
+```
+
+New 2-tuple: signer bitfield and aggregate BLS signature. `BlockBody` later stores this or `nil`.
+
+Folder: `rust/src/protocol_types/block/`. New module `leios_certificate`. New files:
+
+- `rust/src/protocol_types/block/leios_certificate.rs`
+- `rust/src/serialization/block/leios_certificate.rs`
+
+Imports: `use crate::*;`. Relies on added `LeiosSignature`. Later user: `BlockBody`.
+
+```rust
+// rust/src/protocol_types/block/leios_certificate.rs
+use crate::*;
+
+#[wasm_bindgen]
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize, JsonSchema)]
+pub struct LeiosCertificate {
+    signers: Vec<u8>,
+    signature: LeiosSignature,
+}
+
+impl_to_from!(LeiosCertificate);
+
+#[wasm_bindgen]
+impl LeiosCertificate {
+    pub fn signers(&self) -> Vec<u8> {
+        self.signers.clone()
+    }
+
+    pub fn signature(&self) -> LeiosSignature {
+        self.signature.clone()
+    }
+
+    pub fn new(signers: Vec<u8>, signature: &LeiosSignature) -> Result<Self, JsError> {
+        if signers.len() > 8192 {
+            return Err(JsError::from_str("signers length must be 0..8192"));
+        }
+        Ok(Self {
+            signers,
+            signature: signature.clone(),
+        })
+    }
+}
+```
+
+```rust
+// rust/src/serialization/block/leios_certificate.rs
+use crate::*;
+
+impl cbor_event::se::Serialize for LeiosCertificate {
+    fn serialize<'se, W: Write>(
+        &self,
+        serializer: &'se mut Serializer<W>,
+    ) -> cbor_event::Result<&'se mut Serializer<W>> {
+        serializer.write_array(cbor_event::Len::Len(2))?;
+        serializer.write_bytes(&self.signers)?;
+        self.signature.serialize(serializer)?;
+        Ok(serializer)
+    }
+}
+
+impl Deserialize for LeiosCertificate {
+    fn deserialize<R: BufRead + Seek>(raw: &mut Deserializer<R>) -> Result<Self, DeserializeError> {
+        (|| -> Result<_, DeserializeError> {
+            let _len = raw.array()?;
+            let signers = (|| -> Result<_, DeserializeError> {
+                let bytes = raw.bytes()?;
+                if bytes.len() > 8192 {
+                    return Err(DeserializeFailure::CustomError(String::from(
+                        "signers length must be 0..8192",
+                    ))
+                    .into());
+                }
+                Ok(bytes)
+            })()
+            .map_err(|e| e.annotate("signers"))?;
+            let signature =
+                (|| -> Result<_, DeserializeError> { Ok(LeiosSignature::deserialize(raw)?) })()
+                    .map_err(|e| e.annotate("signature"))?;
+            Ok(Self { signers, signature })
+        })()
+        .map_err(|e| e.annotate("LeiosCertificate"))
+    }
+}
+```
+
+Land `LeiosSignature` first. Leave `Block` and `BlockBody` wiring of certificates until `BlockBody` exists; `BlockBody` itself is in this section.
+
+---
+
+## [ ] 1.2.3 peras_certificate
+
+Status: UNVERIFIED PROPOSAL
+
+CHANGES.md: [1.2.3 peras_certificate](../CHANGES.md#123-peras_certificate).
+
+CDDL addition: `peras_certificate = bytes`.
+
+New opaque byte string. Serializers pass the bytes through.
+
+Folder: `rust/src/protocol_types/block/`. New module `peras_certificate`. New files:
+
+- `rust/src/protocol_types/block/peras_certificate.rs`
+- `rust/src/serialization/block/peras_certificate.rs`
+
+Imports: `use crate::*;`. Relies on no other protocol type. Later user: `BlockBody`.
+
+```rust
+// rust/src/protocol_types/block/peras_certificate.rs
+use crate::*;
+
+#[wasm_bindgen]
+#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd, serde::Serialize, serde::Deserialize, JsonSchema)]
+pub struct PerasCertificate(pub(crate) Vec<u8>);
+
+to_from_bytes!(PerasCertificate);
+
+#[wasm_bindgen]
+impl PerasCertificate {
+    pub fn new(bytes: Vec<u8>) -> Self {
+        Self(bytes)
+    }
+
+    pub fn bytes(&self) -> Vec<u8> {
+        self.0.clone()
+    }
+}
+```
+
+```rust
+// rust/src/serialization/block/peras_certificate.rs
+use crate::*;
+
+impl cbor_event::se::Serialize for PerasCertificate {
+    fn serialize<'se, W: Write>(
+        &self,
+        serializer: &'se mut Serializer<W>,
+    ) -> cbor_event::Result<&'se mut Serializer<W>> {
+        serializer.write_bytes(&self.0)
+    }
+}
+
+impl Deserialize for PerasCertificate {
+    fn deserialize<R: BufRead + Seek>(raw: &mut Deserializer<R>) -> Result<Self, DeserializeError> {
+        Ok(Self(raw.bytes()?))
+    }
+}
+```
 
 ---
 
@@ -498,440 +937,27 @@ Leave `Block` unchanged. Land `BlockTransaction`, `LeiosCertificate`, and `Peras
 
 ---
 
-## [ ] 1.2.1 block_transaction
+## [ ] 1.3.1 nonempty_omap_sized16
 
 Status: UNVERIFIED PROPOSAL
 
-CHANGES.md: [1.2.1 block_transaction](../CHANGES.md#121-block_transaction).
+CHANGES.md: [1.3.1 nonempty_omap_sized16](../CHANGES.md#131-nonempty_omap_sized16).
 
 CDDL addition:
 
 ```
-block_transaction =
-  [transaction_body, transaction_witness_set, auxiliary_data/ nil, bool]
+nonempty_omap_sized16<a0, b0> = {1*65535 a0 => b0}
 ```
 
-New in-block 4-tuple. Field order is body, witnesses, optional aux data, then producer `is_valid`. Defining `BlockTransaction` is a new type. Parent CHANGES.md [1. block](../CHANGES.md#1-block) is CHANGING and [2. transaction](../CHANGES.md#2-transaction) is REPLACING, so those parent edits stay out of this section. Existing `Transaction` stays unchanged.
+New generic container: non-empty ordered map, 1 to 65535 entries, unique keys, insertion order kept.
 
-Folder: `rust/src/protocol_types/block/`. New module `block_transaction`. New files:
+`wasm_bindgen` cannot export a generic struct. The library already realises generic CDDL containers as concrete collections (`Certificates` for `nonempty_oset<certificate>`). Realise this container as `EbReferences`, the only Dijkstra use.
 
-- `rust/src/protocol_types/block/block_transaction.rs`
-- `rust/src/serialization/block/block_transaction.rs`
+No extra Rust type. The bounds live in `EbReferences::insert` and in `Deserialize for EbReferences` in [1.3](#--13-eb_references).
 
-Imports: `use crate::*;`. Relies on existing `TransactionBody`, `TransactionWitnessSet`, and `AuxiliaryData`. Later user: `BlockTransactions` / `BlockBody`. Nested body, witness, and aux encodings change in later CHANGES.md sections; this type still compiles against the current Conway structs.
+Imports: none beyond `EbReferences`. Relies on `EbReferences` as the concrete map. Later user: none besides `EbReferences`.
 
-```rust
-// rust/src/protocol_types/block/block_transaction.rs
-use crate::*;
-
-#[wasm_bindgen]
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, JsonSchema)]
-pub struct BlockTransaction {
-    body: TransactionBody,
-    witness_set: TransactionWitnessSet,
-    auxiliary_data: Option<AuxiliaryData>,
-    is_valid: bool,
-}
-
-impl_to_from!(BlockTransaction);
-
-#[wasm_bindgen]
-impl BlockTransaction {
-    pub fn body(&self) -> TransactionBody {
-        self.body.clone()
-    }
-
-    pub fn witness_set(&self) -> TransactionWitnessSet {
-        self.witness_set.clone()
-    }
-
-    pub fn auxiliary_data(&self) -> Option<AuxiliaryData> {
-        self.auxiliary_data.clone()
-    }
-
-    pub fn is_valid(&self) -> bool {
-        self.is_valid
-    }
-
-    pub fn new(
-        body: &TransactionBody,
-        witness_set: &TransactionWitnessSet,
-        auxiliary_data: Option<AuxiliaryData>,
-        is_valid: bool,
-    ) -> Self {
-        Self {
-            body: body.clone(),
-            witness_set: witness_set.clone(),
-            auxiliary_data,
-            is_valid,
-        }
-    }
-}
-```
-
-```rust
-// rust/src/serialization/block/block_transaction.rs
-use crate::*;
-
-impl cbor_event::se::Serialize for BlockTransaction {
-    fn serialize<'se, W: Write>(
-        &self,
-        serializer: &'se mut Serializer<W>,
-    ) -> cbor_event::Result<&'se mut Serializer<W>> {
-        serializer.write_array(cbor_event::Len::Len(4))?;
-        self.body.serialize(serializer)?;
-        self.witness_set.serialize(serializer)?;
-        match &self.auxiliary_data {
-            Some(x) => x.serialize(serializer),
-            None => serializer.write_special(CBORSpecial::Null),
-        }?;
-        serializer.write_special(CBORSpecial::Bool(self.is_valid))?;
-        Ok(serializer)
-    }
-}
-
-impl Deserialize for BlockTransaction {
-    fn deserialize<R: BufRead + Seek>(raw: &mut Deserializer<R>) -> Result<Self, DeserializeError> {
-        (|| -> Result<_, DeserializeError> {
-            let len = raw.array()?;
-            let body =
-                (|| -> Result<_, DeserializeError> { Ok(TransactionBody::deserialize(raw)?) })()
-                    .map_err(|e| e.annotate("body"))?;
-            let witness_set = (|| -> Result<_, DeserializeError> {
-                Ok(TransactionWitnessSet::deserialize(raw)?)
-            })()
-            .map_err(|e| e.annotate("witness_set"))?;
-            let auxiliary_data = (|| -> Result<_, DeserializeError> {
-                Ok(match raw.cbor_type()? != CBORType::Special {
-                    true => Some(AuxiliaryData::deserialize(raw)?),
-                    false => {
-                        if raw.special()? != CBORSpecial::Null {
-                            return Err(DeserializeFailure::ExpectedNull.into());
-                        }
-                        None
-                    }
-                })
-            })()
-            .map_err(|e| e.annotate("auxiliary_data"))?;
-            let is_valid = (|| -> Result<_, DeserializeError> { Ok(bool::deserialize(raw)?) })()
-                .map_err(|e| e.annotate("is_valid"))?;
-            match len {
-                cbor_event::Len::Len(_) => {}
-                cbor_event::Len::Indefinite => match raw.special()? {
-                    CBORSpecial::Break => {}
-                    _ => return Err(DeserializeFailure::EndingBreakMissing.into()),
-                },
-            }
-            Ok(Self {
-                body,
-                witness_set,
-                auxiliary_data,
-                is_valid,
-            })
-        })()
-        .map_err(|e| e.annotate("BlockTransaction"))
-    }
-}
-```
-
-Leave `Transaction` in `rust/src/lib.rs` unchanged.
-
----
-
-## [ ] 1.2.2 leios_certificate
-
-Status: UNVERIFIED PROPOSAL
-
-CHANGES.md: [1.2.2 leios_certificate](../CHANGES.md#122-leios_certificate).
-
-CDDL addition:
-
-```
-leios_certificate =
-  [ signers   : bytes .size (0 .. 8192)
-  , signature : leios_signature
-  ]
-```
-
-New 2-tuple: signer bitfield and aggregate BLS signature. `BlockBody` later stores this or `nil`.
-
-Folder: `rust/src/protocol_types/block/`. New module `leios_certificate`. New files:
-
-- `rust/src/protocol_types/block/leios_certificate.rs`
-- `rust/src/serialization/block/leios_certificate.rs`
-
-Imports: `use crate::*;`. Relies on added `LeiosSignature`. Later user: `BlockBody`.
-
-```rust
-// rust/src/protocol_types/block/leios_certificate.rs
-use crate::*;
-
-#[wasm_bindgen]
-#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize, JsonSchema)]
-pub struct LeiosCertificate {
-    signers: Vec<u8>,
-    signature: LeiosSignature,
-}
-
-impl_to_from!(LeiosCertificate);
-
-#[wasm_bindgen]
-impl LeiosCertificate {
-    pub fn signers(&self) -> Vec<u8> {
-        self.signers.clone()
-    }
-
-    pub fn signature(&self) -> LeiosSignature {
-        self.signature.clone()
-    }
-
-    pub fn new(signers: Vec<u8>, signature: &LeiosSignature) -> Result<Self, JsError> {
-        if signers.len() > 8192 {
-            return Err(JsError::from_str("signers length must be 0..8192"));
-        }
-        Ok(Self {
-            signers,
-            signature: signature.clone(),
-        })
-    }
-}
-```
-
-```rust
-// rust/src/serialization/block/leios_certificate.rs
-use crate::*;
-
-impl cbor_event::se::Serialize for LeiosCertificate {
-    fn serialize<'se, W: Write>(
-        &self,
-        serializer: &'se mut Serializer<W>,
-    ) -> cbor_event::Result<&'se mut Serializer<W>> {
-        serializer.write_array(cbor_event::Len::Len(2))?;
-        serializer.write_bytes(&self.signers)?;
-        self.signature.serialize(serializer)?;
-        Ok(serializer)
-    }
-}
-
-impl Deserialize for LeiosCertificate {
-    fn deserialize<R: BufRead + Seek>(raw: &mut Deserializer<R>) -> Result<Self, DeserializeError> {
-        (|| -> Result<_, DeserializeError> {
-            let _len = raw.array()?;
-            let signers = (|| -> Result<_, DeserializeError> {
-                let bytes = raw.bytes()?;
-                if bytes.len() > 8192 {
-                    return Err(DeserializeFailure::CustomError(String::from(
-                        "signers length must be 0..8192",
-                    ))
-                    .into());
-                }
-                Ok(bytes)
-            })()
-            .map_err(|e| e.annotate("signers"))?;
-            let signature =
-                (|| -> Result<_, DeserializeError> { Ok(LeiosSignature::deserialize(raw)?) })()
-                    .map_err(|e| e.annotate("signature"))?;
-            Ok(Self { signers, signature })
-        })()
-        .map_err(|e| e.annotate("LeiosCertificate"))
-    }
-}
-```
-
-Land `LeiosSignature` first. Leave `Block` and `BlockBody` wiring of certificates until `BlockBody` exists; `BlockBody` itself is in this section.
-
----
-
-## [ ] 1.2.2.1 leios_signature
-
-Status: UNVERIFIED PROPOSAL
-
-CHANGES.md: [1.2.2.1 leios_signature](../CHANGES.md#1221-leios_signature).
-
-CDDL addition: `leios_signature = bytes .size 48`.
-
-New fixed-size byte string. Same library pattern as `KESSignature` (448 bytes).
-
-Folder: `rust/src/protocol_types/block/`. New module `leios_signature`. New files:
-
-- `rust/src/protocol_types/block/leios_signature.rs`
-- `rust/src/serialization/block/leios_signature.rs`
-
-Imports: `use crate::*;`. Relies on no other protocol type. Later user: `LeiosCertificate`.
-
-```rust
-// rust/src/protocol_types/block/leios_signature.rs
-use crate::*;
-
-#[wasm_bindgen]
-#[derive(Debug, Clone, Eq, Hash, Ord, PartialEq, PartialOrd)]
-pub struct LeiosSignature(pub(crate) Vec<u8>);
-
-#[wasm_bindgen]
-impl LeiosSignature {
-    pub fn to_bytes(&self) -> Vec<u8> {
-        self.0.clone()
-    }
-}
-
-impl LeiosSignature {
-    pub const BYTE_COUNT: usize = 48;
-}
-
-from_bytes!(LeiosSignature, bytes, {
-    match bytes.len() {
-        Self::BYTE_COUNT => Ok(LeiosSignature(bytes)),
-        other_len => {
-            let cbor_error = cbor_event::Error::WrongLen(
-                Self::BYTE_COUNT as u64,
-                cbor_event::Len::Len(other_len as u64),
-                "leios signature length",
-            );
-            Err(DeserializeError::new(
-                "LeiosSignature",
-                DeserializeFailure::CBOR(cbor_error),
-            ))
-        }
-    }
-});
-
-impl serde::Serialize for LeiosSignature {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        serializer.serialize_str(&hex::encode(self.to_bytes()))
-    }
-}
-
-impl<'de> serde::de::Deserialize<'de> for LeiosSignature {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::de::Deserializer<'de>,
-    {
-        let s = <String as serde::de::Deserialize>::deserialize(deserializer)?;
-        if let Ok(hex_bytes) = hex::decode(s.clone()) {
-            if let Ok(sig) = LeiosSignature::from_bytes(hex_bytes) {
-                return Ok(sig);
-            }
-        }
-        Err(serde::de::Error::invalid_value(
-            serde::de::Unexpected::Str(&s),
-            &"hex bytes for LeiosSignature",
-        ))
-    }
-}
-
-impl JsonSchema for LeiosSignature {
-    fn schema_name() -> String {
-        String::from("LeiosSignature")
-    }
-    fn json_schema(gen: &mut schemars::gen::SchemaGenerator) -> schemars::schema::Schema {
-        String::json_schema(gen)
-    }
-    fn is_referenceable() -> bool {
-        String::is_referenceable()
-    }
-}
-```
-
-```rust
-// rust/src/serialization/block/leios_signature.rs
-use cbor_event::de::Deserializer;
-use cbor_event::se::Serializer;
-use crate::{DeserializeError, DeserializeFailure, LeiosSignature};
-use crate::protocol_types::Deserialize;
-
-impl cbor_event::se::Serialize for LeiosSignature {
-    fn serialize<'se, W: std::io::Write>(
-        &self,
-        serializer: &'se mut Serializer<W>,
-    ) -> cbor_event::Result<&'se mut Serializer<W>> {
-        serializer.write_bytes(&self.0)
-    }
-}
-
-impl Deserialize for LeiosSignature {
-    fn deserialize<R: std::io::BufRead>(
-        raw: &mut Deserializer<R>,
-    ) -> Result<Self, DeserializeError> {
-        (|| -> Result<Self, DeserializeError> {
-            let bytes = raw.bytes()?;
-            if bytes.len() != Self::BYTE_COUNT {
-                return Err(DeserializeFailure::CBOR(cbor_event::Error::WrongLen(
-                    Self::BYTE_COUNT as u64,
-                    cbor_event::Len::Len(bytes.len() as u64),
-                    "leios signature length",
-                ))
-                .into());
-            }
-            Ok(LeiosSignature(bytes))
-        })()
-        .map_err(|e| e.annotate("LeiosSignature"))
-    }
-}
-```
-
----
-
-## [ ] 1.2.3 peras_certificate
-
-Status: UNVERIFIED PROPOSAL
-
-CHANGES.md: [1.2.3 peras_certificate](../CHANGES.md#123-peras_certificate).
-
-CDDL addition: `peras_certificate = bytes`.
-
-New opaque byte string. Serializers pass the bytes through.
-
-Folder: `rust/src/protocol_types/block/`. New module `peras_certificate`. New files:
-
-- `rust/src/protocol_types/block/peras_certificate.rs`
-- `rust/src/serialization/block/peras_certificate.rs`
-
-Imports: `use crate::*;`. Relies on no other protocol type. Later user: `BlockBody`.
-
-```rust
-// rust/src/protocol_types/block/peras_certificate.rs
-use crate::*;
-
-#[wasm_bindgen]
-#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd, serde::Serialize, serde::Deserialize, JsonSchema)]
-pub struct PerasCertificate(pub(crate) Vec<u8>);
-
-to_from_bytes!(PerasCertificate);
-
-#[wasm_bindgen]
-impl PerasCertificate {
-    pub fn new(bytes: Vec<u8>) -> Self {
-        Self(bytes)
-    }
-
-    pub fn bytes(&self) -> Vec<u8> {
-        self.0.clone()
-    }
-}
-```
-
-```rust
-// rust/src/serialization/block/peras_certificate.rs
-use crate::*;
-
-impl cbor_event::se::Serialize for PerasCertificate {
-    fn serialize<'se, W: Write>(
-        &self,
-        serializer: &'se mut Serializer<W>,
-    ) -> cbor_event::Result<&'se mut Serializer<W>> {
-        serializer.write_bytes(&self.0)
-    }
-}
-
-impl Deserialize for PerasCertificate {
-    fn deserialize<R: BufRead + Seek>(raw: &mut Deserializer<R>) -> Result<Self, DeserializeError> {
-        Ok(Self(raw.bytes()?))
-    }
-}
-```
+If a second concrete map appears later, extract a crate-private helper then. That extraction would edit `eb_references.rs`, which is a new file from this migration.
 
 ---
 
@@ -1087,30 +1113,6 @@ impl Deserialize for EbReferences {
     }
 }
 ```
-
----
-
-## [ ] 1.3.1 nonempty_omap_sized16
-
-Status: UNVERIFIED PROPOSAL
-
-CHANGES.md: [1.3.1 nonempty_omap_sized16](../CHANGES.md#131-nonempty_omap_sized16).
-
-CDDL addition:
-
-```
-nonempty_omap_sized16<a0, b0> = {1*65535 a0 => b0}
-```
-
-New generic container: non-empty ordered map, 1 to 65535 entries, unique keys, insertion order kept.
-
-`wasm_bindgen` cannot export a generic struct. The library already realises generic CDDL containers as concrete collections (`Certificates` for `nonempty_oset<certificate>`). Realise this container as `EbReferences`, the only Dijkstra use.
-
-No extra Rust type. The bounds live in `EbReferences::insert` and in `Deserialize for EbReferences` in [1.3](#--13-eb_references).
-
-Imports: none beyond `EbReferences`. Relies on `EbReferences` as the concrete map. Later user: none besides `EbReferences`.
-
-If a second concrete map appears later, extract a crate-private helper then. That extraction would edit `eb_references.rs`, which is a new file from this migration.
 
 ---
 
@@ -1645,133 +1647,6 @@ Copy the `serde` impls from `Withdrawals` as well.
 
 ---
 
-## [ ] 2.2.6 account_balance_intervals
-
-Status: UNVERIFIED PROPOSAL
-
-CHANGES.md: [2.2.6 account_balance_intervals](../CHANGES.md#226-account_balance_intervals).
-
-CDDL addition: `account_balance_intervals = {+ reward_account => account_balance_interval}`.
-
-New non-empty map. Defining it is a new type. Parent CHANGES.md [2.2 transaction_body](../CHANGES.md#22-transaction_body) is CHANGING and EXPANDING, so adding body key 26 stays out of this section.
-
-Folder: `rust/src/protocol_types/`. New module `account_balance_intervals`. New files:
-
-- `rust/src/protocol_types/account_balance_intervals.rs`
-- `rust/src/serialization/account_balance_intervals.rs`
-
-Same collection style as `DirectDeposits`, with values of type `AccountBalanceInterval`.
-
-Imports: `use crate::*;` and `hashlink::LinkedHashMap`. Relies on existing `RewardAddress` and added `AccountBalanceInterval`. Later users: Dijkstra `TransactionBody` keys 26 and 27, `StartingAccountBalanceIntervals`, and later `SubTransactionBody` key 26 after nested-tx types land.
-
-```rust
-// rust/src/protocol_types/account_balance_intervals.rs
-use crate::*;
-use hashlink::LinkedHashMap;
-
-#[wasm_bindgen]
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub struct AccountBalanceIntervals(LinkedHashMap<RewardAddress, AccountBalanceInterval>);
-
-impl_to_from!(AccountBalanceIntervals);
-
-impl NoneOrEmpty for AccountBalanceIntervals {
-    fn is_none_or_empty(&self) -> bool {
-        self.0.is_empty()
-    }
-}
-
-#[wasm_bindgen]
-impl AccountBalanceIntervals {
-    pub fn new() -> Self {
-        Self(LinkedHashMap::new())
-    }
-
-    pub fn len(&self) -> usize {
-        self.0.len()
-    }
-
-    pub fn insert(
-        &mut self,
-        key: &RewardAddress,
-        value: &AccountBalanceInterval,
-    ) -> Option<AccountBalanceInterval> {
-        self.0.insert(key.clone(), value.clone())
-    }
-
-    pub fn get(&self, key: &RewardAddress) -> Option<AccountBalanceInterval> {
-        self.0.get(key).cloned()
-    }
-
-    pub fn keys(&self) -> RewardAddresses {
-        RewardAddresses(
-            self.0
-                .iter()
-                .map(|(k, _v)| k.clone())
-                .collect::<Vec<RewardAddress>>(),
-        )
-    }
-}
-```
-
-```rust
-// rust/src/serialization/account_balance_intervals.rs
-use crate::*;
-use hashlink::LinkedHashMap;
-
-impl cbor_event::se::Serialize for AccountBalanceIntervals {
-    fn serialize<'se, W: Write>(
-        &self,
-        serializer: &'se mut Serializer<W>,
-    ) -> cbor_event::Result<&'se mut Serializer<W>> {
-        serializer.write_map(cbor_event::Len::Len(self.0.len() as u64))?;
-        for (key, value) in &self.0 {
-            key.serialize(serializer)?;
-            value.serialize(serializer)?;
-        }
-        Ok(serializer)
-    }
-}
-
-impl Deserialize for AccountBalanceIntervals {
-    fn deserialize<R: BufRead + Seek>(raw: &mut Deserializer<R>) -> Result<Self, DeserializeError> {
-        let mut table = LinkedHashMap::new();
-        (|| -> Result<_, DeserializeError> {
-            let len = raw.map()?;
-            while match len {
-                cbor_event::Len::Len(n) => table.len() < n as usize,
-                cbor_event::Len::Indefinite => true,
-            } {
-                if crate::serialization::utils::is_break_tag(raw, "AccountBalanceIntervals")? {
-                    break;
-                }
-                let key = RewardAddress::deserialize(raw)?;
-                let value = AccountBalanceInterval::deserialize(raw)?;
-                if table.insert(key, value).is_some() {
-                    return Err(DeserializeFailure::DuplicateKey(Key::Str(String::from(
-                        "RewardAddress",
-                    )))
-                    .into());
-                }
-            }
-            if table.is_empty() {
-                return Err(DeserializeFailure::CustomError(String::from(
-                    "account_balance_intervals must be nonempty",
-                ))
-                .into());
-            }
-            Ok(())
-        })()
-        .map_err(|e| e.annotate("AccountBalanceIntervals"))?;
-        Ok(Self(table))
-    }
-}
-```
-
-Land `AccountBalanceInterval` first.
-
----
-
 ## [ ] 2.2.6.1 account_balance_interval
 
 Status: UNVERIFIED PROPOSAL
@@ -1929,6 +1804,133 @@ impl Deserialize for AccountBalanceInterval {
 
 ---
 
+## [ ] 2.2.6 account_balance_intervals
+
+Status: UNVERIFIED PROPOSAL
+
+CHANGES.md: [2.2.6 account_balance_intervals](../CHANGES.md#226-account_balance_intervals).
+
+CDDL addition: `account_balance_intervals = {+ reward_account => account_balance_interval}`.
+
+New non-empty map. Defining it is a new type. Parent CHANGES.md [2.2 transaction_body](../CHANGES.md#22-transaction_body) is CHANGING and EXPANDING, so adding body key 26 stays out of this section.
+
+Folder: `rust/src/protocol_types/`. New module `account_balance_intervals`. New files:
+
+- `rust/src/protocol_types/account_balance_intervals.rs`
+- `rust/src/serialization/account_balance_intervals.rs`
+
+Same collection style as `DirectDeposits`, with values of type `AccountBalanceInterval`.
+
+Imports: `use crate::*;` and `hashlink::LinkedHashMap`. Relies on existing `RewardAddress` and added `AccountBalanceInterval`. Later users: Dijkstra `TransactionBody` keys 26 and 27, `StartingAccountBalanceIntervals`, and later `SubTransactionBody` key 26 after nested-tx types land.
+
+```rust
+// rust/src/protocol_types/account_balance_intervals.rs
+use crate::*;
+use hashlink::LinkedHashMap;
+
+#[wasm_bindgen]
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct AccountBalanceIntervals(LinkedHashMap<RewardAddress, AccountBalanceInterval>);
+
+impl_to_from!(AccountBalanceIntervals);
+
+impl NoneOrEmpty for AccountBalanceIntervals {
+    fn is_none_or_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+}
+
+#[wasm_bindgen]
+impl AccountBalanceIntervals {
+    pub fn new() -> Self {
+        Self(LinkedHashMap::new())
+    }
+
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    pub fn insert(
+        &mut self,
+        key: &RewardAddress,
+        value: &AccountBalanceInterval,
+    ) -> Option<AccountBalanceInterval> {
+        self.0.insert(key.clone(), value.clone())
+    }
+
+    pub fn get(&self, key: &RewardAddress) -> Option<AccountBalanceInterval> {
+        self.0.get(key).cloned()
+    }
+
+    pub fn keys(&self) -> RewardAddresses {
+        RewardAddresses(
+            self.0
+                .iter()
+                .map(|(k, _v)| k.clone())
+                .collect::<Vec<RewardAddress>>(),
+        )
+    }
+}
+```
+
+```rust
+// rust/src/serialization/account_balance_intervals.rs
+use crate::*;
+use hashlink::LinkedHashMap;
+
+impl cbor_event::se::Serialize for AccountBalanceIntervals {
+    fn serialize<'se, W: Write>(
+        &self,
+        serializer: &'se mut Serializer<W>,
+    ) -> cbor_event::Result<&'se mut Serializer<W>> {
+        serializer.write_map(cbor_event::Len::Len(self.0.len() as u64))?;
+        for (key, value) in &self.0 {
+            key.serialize(serializer)?;
+            value.serialize(serializer)?;
+        }
+        Ok(serializer)
+    }
+}
+
+impl Deserialize for AccountBalanceIntervals {
+    fn deserialize<R: BufRead + Seek>(raw: &mut Deserializer<R>) -> Result<Self, DeserializeError> {
+        let mut table = LinkedHashMap::new();
+        (|| -> Result<_, DeserializeError> {
+            let len = raw.map()?;
+            while match len {
+                cbor_event::Len::Len(n) => table.len() < n as usize,
+                cbor_event::Len::Indefinite => true,
+            } {
+                if crate::serialization::utils::is_break_tag(raw, "AccountBalanceIntervals")? {
+                    break;
+                }
+                let key = RewardAddress::deserialize(raw)?;
+                let value = AccountBalanceInterval::deserialize(raw)?;
+                if table.insert(key, value).is_some() {
+                    return Err(DeserializeFailure::DuplicateKey(Key::Str(String::from(
+                        "RewardAddress",
+                    )))
+                    .into());
+                }
+            }
+            if table.is_empty() {
+                return Err(DeserializeFailure::CustomError(String::from(
+                    "account_balance_intervals must be nonempty",
+                ))
+                .into());
+            }
+            Ok(())
+        })()
+        .map_err(|e| e.annotate("AccountBalanceIntervals"))?;
+        Ok(Self(table))
+    }
+}
+```
+
+Land `AccountBalanceInterval` first.
+
+---
+
 ## [ ] 2.2.7 starting_account_balance_intervals
 
 Status: UNVERIFIED PROPOSAL
@@ -1953,6 +1955,27 @@ pub type StartingAccountBalanceIntervals = AccountBalanceIntervals;
 Re-export happens through `account_balance_intervals`.
 
 Imports: none beyond `AccountBalanceIntervals`. Relies on added `AccountBalanceIntervals`. Later user: Dijkstra `TransactionBody` key 27. CHANGES.md [2.2](../CHANGES.md#22-transaction_body) is CHANGING and EXPANDING, so that parent edit stays out of this section.
+
+---
+
+## [ ] 2.2.8.1.3 max_word32
+
+Status: UNVERIFIED PROPOSAL
+
+CHANGES.md: [2.2.8.1.3 max_word32](../CHANGES.md#22813-max_word32).
+
+CDDL addition: `max_word32 = 4294967295`.
+
+New named constant. The library already uses `u32` for `uint .size 4`. This constant names the CDDL bound. Parent CHANGES.md [2.2.8.1 protocol_param_update](../CHANGES.md#2281-protocol_param_update) is EXPANDING, so using the constant on that map stays out of this section.
+
+Folder: `rust/src/protocol_types/numeric/`. New module `max_word32`. New file `rust/src/protocol_types/numeric/max_word32.rs`. No codec file.
+
+```rust
+// rust/src/protocol_types/numeric/max_word32.rs
+pub const MAX_WORD32: u32 = 4294967295;
+```
+
+Imports: none. Relies on no other type. Later user: `PositiveWord32`.
 
 ---
 
@@ -2040,27 +2063,6 @@ impl Deserialize for PositiveWord32 {
 ```
 
 Land `MAX_WORD32` first. Leave `ProtocolParamUpdate` unchanged.
-
----
-
-## [ ] 2.2.8.1.3 max_word32
-
-Status: UNVERIFIED PROPOSAL
-
-CHANGES.md: [2.2.8.1.3 max_word32](../CHANGES.md#22813-max_word32).
-
-CDDL addition: `max_word32 = 4294967295`.
-
-New named constant. The library already uses `u32` for `uint .size 4`. This constant names the CDDL bound. Parent CHANGES.md [2.2.8.1 protocol_param_update](../CHANGES.md#2281-protocol_param_update) is EXPANDING, so using the constant on that map stays out of this section.
-
-Folder: `rust/src/protocol_types/numeric/`. New module `max_word32`. New file `rust/src/protocol_types/numeric/max_word32.rs`. No codec file.
-
-```rust
-// rust/src/protocol_types/numeric/max_word32.rs
-pub const MAX_WORD32: u32 = 4294967295;
-```
-
-Imports: none. Relies on no other type. Later user: `PositiveWord32`.
 
 ---
 
