@@ -106,6 +106,8 @@ Dijkstra: `vrf_cert = [bytes .size 64, bytes .size 80]`
 
 #### 1.1.1.2 header_version_info
 
+Verified proposal in [00_no_change](migration/00_NO_CHANGE.md#--1112-header_version_info)
+
 **ADDING.** Replaces `protocol_version` in the header.
 
 **CIP:** [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164)
@@ -120,6 +122,8 @@ header_version_info =
 ```
 
 #### 1.1.1.3 eb_references_announcement
+
+Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--1113-eb_references_announcement)
 
 **ADDING.**
 
@@ -139,6 +143,8 @@ eb_references_announcement =
 The header carries this announcement pair. It does not embed the `eb_references` map. See [1.3](#13-eb_references).
 
 ## 1.2 block_body
+
+Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--12-block_body)
 
 **ADDING.** Replaces Conway `transaction_bodies`, `transaction_witness_sets`, `auxiliary_data_set`, and `invalid_transactions`.
 
@@ -160,6 +166,8 @@ block_body =
 
 ### 1.2.1 block_transaction
 
+Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--121-block_transaction)
+
 **ADDING.** In-block transaction. `is_valid` sits at the end and is set by the block producer. Conway stored bodies, witnesses, aux data, and invalid indexes in separate block fields.
 
 **CIP:** [CIP-0176](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0176). Related: [CIP-0167](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0167).
@@ -176,6 +184,8 @@ block_transaction =
 See [2. transaction](#2-transaction) for body, witness, and aux-data changes.
 
 ### 1.2.2 leios_certificate
+
+Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--122-leios_certificate)
 
 **ADDING.**
 
@@ -194,6 +204,8 @@ leios_certificate =
 
 #### 1.2.2.1 leios_signature
 
+Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--1221-leios_signature)
+
 **ADDING.** `leios_signature = bytes .size 48`
 
 **CIP:** [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164)
@@ -204,6 +216,8 @@ leios_certificate =
 
 ### 1.2.3 peras_certificate
 
+Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--123-peras_certificate)
+
 **ADDING.** `peras_certificate = bytes`
 
 **CIP:** [CIP-0140](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0140)
@@ -213,6 +227,8 @@ leios_certificate =
 **Motivation:** CIP-0140 adds a certificate to the block so a quorum of votes can boost that block's weight and sharply cut rollback odds. Praos settlement is only probabilistic, and uses such as exchanges, partner chains, and bridges need high certainty in a short wait. CIP-0140 leaves the certificate format to a separate voting CIP; Dijkstra stores the bytes as opaque.
 
 ## 1.3 eb_references
+
+Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--13-eb_references)
 
 **ADDING.** Ordered map from transaction hash to transaction size in bytes. The size is the transaction as encoded in a block body, including the trailing `is_valid` flag. That size is one byte more than the size the transaction fee is based on. Entry order is significant and must be preserved. Duplicate transaction hashes are forbidden.
 
@@ -229,6 +245,8 @@ eb_references = nonempty_omap_sized16<hash32, uint .size 4>
 No other Dijkstra rule references `eb_references`. The header carries `eb_references_announcement`: `[eb_hash, eb_size]`.
 
 ### 1.3.1 nonempty_omap_sized16
+
+Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--131-nonempty_omap_sized16)
 
 **ADDING.** Non-empty ordered map, `1*65535` entries, duplicate keys forbidden. Entry order is significant.
 
@@ -259,6 +277,8 @@ transaction =
 
 ## 2.1 mempool_transaction
 
+Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--21-mempool_transaction)
+
 **ADDING.** Replaces Conway `transaction`.
 
 **CIP:** [CIP-0167](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0167)
@@ -282,6 +302,8 @@ Aux-before-`bool` is the in-block `block_transaction` rule. See [1.2.1](#121-blo
 
 ## 2.2 transaction_body
 
+Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--22-transaction_body) for keys 24–27
+
 **CHANGING** and **EXPANDING**. Map keys 0–13 and 15–22 keep Conway key numbers and roles. Nested encodings on some of those keys still change: outputs / `multiasset` ([2.2.9](#229-transaction_output)), certificates ([2.2.2](#222-certificates)), and `proposal_procedures` ([2.2.8](#228-proposal_procedures)). Key 14 is **REPLACING**. Keys 23–27 are **ADDING**.
 
 **CIP:** [CIP-0112](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0112), [CIP-0118](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0118), [CIP-0159](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0159)
@@ -300,6 +322,8 @@ Aux-before-`bool` is the in-block `block_transaction` rule. See [1.2.1](#121-blo
 | 27 | — | `starting_account_balance_intervals` | **ADDING** | [CIP-0159](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0159) |
 
 ### 2.2.1 guards
+
+Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--221-guards)
 
 **REPLACING** `required_signers`.
 
@@ -359,6 +383,8 @@ A Conway keyhash set remains a valid `guards` encoding. The credential ordered-s
 
 ##### 2.2.2.3.1 pool_params
 
+Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--22231-pool_params)
+
 **EXPANDING.** Optional `bls_key` is inserted after `vrf_keyhash`. Later fields shift by one when the new field is present.
 
 **CIP:** [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164)
@@ -374,6 +400,8 @@ Dijkstra tuple: `operator, vrf_keyhash, ? bls_key, pledge, cost, margin, reward_
 `bls_key` type: `bls_key/ nil`. Three encodings are valid: omit the field, encode `nil`, or encode the BLS pair. A Conway 9-tuple remains valid.
 
 ###### 2.2.2.3.1.1 bls_key
+
+Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--222311-bls_key)
 
 **ADDING.**
 
@@ -428,6 +456,8 @@ Absent vs top-level body: fee (2), collateral (13), collateral return (16), tota
 
 ### 2.2.4 required_top_level_guards
 
+Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--224-required_top_level_guards)
+
 **ADDING.** `{+ credential => plutus_data/ nil}`
 
 **CIP:** [CIP-0118](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0118). Related: [CIP-0112](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0112).
@@ -437,6 +467,8 @@ Absent vs top-level body: fee (2), collateral (13), collateral return (16), tota
 **Motivation:** CIP-0118 says a sub-transaction builder may not see the full batch, so the sub-transaction names scripts that must run at the top level and may supply the argument those scripts receive. CIP-0112 supplies the guard scripts those names refer to; only top-level guard scripts see every sub-transaction.
 
 ### 2.2.5 direct_deposits
+
+Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--225-direct_deposits)
 
 **ADDING.** `{+ reward_account => coin}`. Same map shape as `withdrawals`.
 
@@ -448,6 +480,8 @@ Absent vs top-level body: fee (2), collateral (13), collateral return (16), tota
 
 ### 2.2.6 account_balance_intervals
 
+Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--226-account_balance_intervals)
+
 **ADDING.** `{+ reward_account => account_balance_interval}`
 
 **CIP:** [CIP-0159](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0159)
@@ -457,6 +491,8 @@ Absent vs top-level body: fee (2), collateral (13), collateral return (16), tota
 **Motivation:** CIP-0159 proposes balance intervals so a transaction can depend on an account balance without requiring global exact-balance state. Checking an interval is cheap in Phase 1, like a slot interval, and needs no witness from that credential. Incrementing the balance does not invalidate other transactions until an interval bound is met.
 
 #### 2.2.6.1 account_balance_interval
+
+Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--2261-account_balance_interval)
 
 **ADDING.**
 
@@ -474,6 +510,8 @@ account_balance_interval =
 ```
 
 ### 2.2.7 starting_account_balance_intervals
+
+Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--227-starting_account_balance_intervals)
 
 **ADDING.** Same map type as `account_balance_intervals`. Top-level body only.
 
@@ -494,6 +532,8 @@ Governance actions keep Conway tags. Nested `protocol_param_update` and `protoco
 **Confidence:** HIGH
 
 #### 2.2.8.1 protocol_param_update
+
+Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--2281-protocol_param_update)
 
 **EXPANDING.** Keys 0–33 stay. Keys 34–56 are **ADDING**.
 
@@ -569,6 +609,8 @@ Keys 55–56 usage: fees on reference-input multi-asset and datum bytes. Dijkstr
 
 ##### 2.2.8.1.2 positive_word32
 
+Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--22812-positive_word32)
+
 **ADDING.** `1 .. max_word32`
 
 **Why:** Key 36, refScript cost stride, is `NonZero Word32`. CDDL writes that bound as `1 .. max_word32`. The fee function requires a positive stride. No separate design note names this CDDL type.
@@ -578,6 +620,8 @@ Keys 55–56 usage: fees on reference-input multi-asset and datum bytes. Dijkstr
 **Confidence:** MEDIUM. The bound matches `NonZero Word32`. No prose names the CDDL type as the goal.
 
 ##### 2.2.8.1.3 max_word32
+
+Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--22813-max_word32)
 
 **ADDING.** `4294967295`
 
@@ -589,6 +633,8 @@ Keys 55–56 usage: fees on reference-input multi-asset and datum bytes. Dijkstr
 
 ##### 2.2.8.1.4 positive_interval
 
+Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--22814-positive_interval)
+
 **ADDING.** `#6.30([positive_int, positive_int])`
 
 **Why:** Key 37, refScript cost multiplier, is `PositiveInterval`, a rational strictly above 0. Conway CDDL named only `nonnegative_interval`, whose numerator may be 0. The same type is also key 50, Peras healing factor, already tagged CIP-0140. No source separately motivates the new CDDL name.
@@ -599,6 +645,8 @@ Keys 55–56 usage: fees on reference-input multi-asset and datum bytes. Dijkstr
 
 ##### 2.2.8.1.5 max_pledge_leverage
 
+Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--22815-max_pledge_leverage)
+
 **ADDING.** `nonnegative_interval/ nil`
 
 **CIP:** [CIP-0050](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0050)
@@ -608,6 +656,8 @@ Keys 55–56 usage: fees on reference-input multi-asset and datum bytes. Dijkstr
 **Motivation:** CIP-0050 adds maximum pledge leverage `L` because `k` limits stake per pool but not how many pools one entity runs, and `a₀` is too weak to force meaningful pledge. `L` caps reward-eligible stake by pledge so severely under-pledged pools stop earning full rewards, while well-pledged or small pools stay largely unaffected.
 
 ##### 2.2.8.1.6 slot_interval
+
+Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--22816-slot_interval)
 
 **ADDING.** `uint .size 4`. Same encoding as `epoch_interval`.
 
@@ -666,6 +716,8 @@ Output formats stay. Nested `value` / `multiasset` tighten. Nested `script_ref` 
 **Confidence:** HIGH. The PV 12 decoder and the CDDL match. No source states a further harm of an empty map.
 
 ## 2.3 transaction_witness_set
+
+Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--23-transaction_witness_set) for key 8
 
 **CHANGING** and **EXPANDING**.
 
@@ -739,6 +791,8 @@ Dijkstra: map form only.
 
 #### 2.3.2.2 redeemer_tag
 
+Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--2322-redeemer_tag)
+
 **EXPANDING.** Adds `6 ; guarding`. Conway was `0 .. 5`.
 
 **CIP:** [CIP-0112](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0112). Related: [CIP-0118](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0118).
@@ -758,6 +812,8 @@ Dijkstra: map form only.
 **Confidence:** HIGH
 
 ### 2.4.1 auxiliary_data_map
+
+Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--241-auxiliary_data_map)
 
 **EXPANDING.** Adds `? 5 : [* plutus_v4_script]`.
 
@@ -779,6 +835,8 @@ Dijkstra: map form only.
 
 ## 2.5 script
 
+Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--25-script)
+
 **EXPANDING.** Adds `(4, plutus_v4_script)`. Native scripts also expand. Used in witness sets, `script_ref` on outputs, and auxiliary data.
 
 **CIP:** [CIP-0112](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0112), [CIP-0118](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0118)
@@ -791,6 +849,8 @@ Dijkstra adds the script arm and `plutus_v4_script`. The hash-tag comment `"\x04
 
 ### 2.5.1 native_script
 
+Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--251-native_script)
+
 **EXPANDING.** Adds `script_require_guard`. Variants 0–5 stay.
 
 **CIP:** [CIP-0112](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0112)
@@ -800,6 +860,8 @@ Dijkstra adds the script arm and `plutus_v4_script`. The hash-tag comment `"\x04
 **Motivation:** CIP-0112 adds a native-script assertion that a script hash is among the required observers/guards, so that script must run successfully. The CIP says this lets UTxOs share one spending condition through a native script instead of re-running the same spending checks.
 
 #### 2.5.1.1 script_require_guard
+
+Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--2511-script_require_guard)
 
 **ADDING.** `(6, credential)`
 
@@ -811,6 +873,8 @@ Dijkstra adds the script arm and `plutus_v4_script`. The hash-tag comment `"\x04
 
 ### 2.5.2 plutus_v4_script
 
+Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--252-plutus_v4_script)
+
 **ADDING.** `plutus_v4_script = bytes`
 
 **CIP:** [CIP-0112](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0112), [CIP-0118](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0118)
@@ -820,6 +884,8 @@ Dijkstra adds the script arm and `plutus_v4_script`. The hash-tag comment `"\x04
 **Motivation:** CIP-0112 requires a new Plutus version for the new script context. CIP-0118 requires PlutusV4 for nested transactions and top-level guards. The new script type holds those Plutus v4 bytes.
 
 ## 2.6 language
+
+Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--26-language)
 
 **EXPANDING.** `0 .. 3` (Conway: `0 .. 2`). Language id 3 is Plutus v4. Used with scripts and cost models.
 

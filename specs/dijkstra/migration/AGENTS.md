@@ -17,3 +17,5 @@ Keep the two statuses from `README.md` on every spec entry: review (`UNVERIFIED`
 Change an entry to `DONE` when the code is applied.
 
 Change an entry to `VERIFIED` only when a human explicitly asks.
+
+When an entry's status changes, or an entry moves between specs, update the matching reference in `../CHANGES.md`. Keep the current spec and the status wording already used there, for example `Verified proposal in [00_no_change](...)` or `Unverified proposal in [01_zero_conflict](...)`. A moved entry MUST point at the new file and section. A status change MUST change the wording in `CHANGES.md` as well.
