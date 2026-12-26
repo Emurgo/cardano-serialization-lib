@@ -26,6 +26,8 @@ New done entries are added at the top with the next number, written as literal t
 
 ## done
 
+23\. Specs were re-audited against CHANGES. Parent and summary headings now have spec references
+
 22\. CHANGES were re-audited against the Conway and Dijkstra CDDLs. The audit findings were fixed
 
 21\. All explainers were audited and fixed

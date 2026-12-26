@@ -64,6 +64,8 @@ Conway comments required equal `transaction_bodies` / `transaction_witness_sets`
 
 ## 1.1 header
 
+Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE.md#--111-header_body)
+
 **CHANGING** through `header_body`. The `header` tuple itself stays `[header_body, body_signature]`.
 
 **CIP:** [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164)
@@ -272,6 +274,8 @@ Verified proposal in [00_no_change](migration/00_NO_CHANGE.md#--131-nonempty_oma
 
 # 2. transaction
 
+Unverified proposal in [03_serialization_variance](migration/03_SERIALIZATION_VARIANCE.md#--121-block_transaction-and-21-mempool_transaction)
+
 **REPLACING.** Conway `transaction` is gone. Submitted transactions use `mempool_transaction`. In-block transactions use `block_transaction` ([1.2.1](#121-block_transaction)).
 
 **CIP:** [CIP-0167](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0167), [CIP-0176](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0176)
@@ -392,6 +396,8 @@ Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE
 **Confidence:** HIGH
 
 #### 2.2.2.3 pool_registration_cert
+
+Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--22231-pool_params)
 
 **EXPANDING** through `pool_params`. Cert tag 3 stays.
 
@@ -629,6 +635,8 @@ Keys 55–56 usage: fees on reference-input multi-asset and datum bytes. Dijkstr
 
 ##### 2.2.8.1.1 cost_models
 
+Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--26-language)
+
 **EXPANDING.** Conway already accepted key 3 through the catch-all `* 3 .. 255 => [* int64]`. Dijkstra names Plutus v4 as `? 3 : [* int64]` and shrinks the catch-all to `* 4 .. 255`. Old encodings stay valid. CDDL comment: Plutus v4 cost-model integer count is TBD.
 
 **CIP:** [CIP-0112](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0112), [CIP-0118](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0118)
@@ -719,6 +727,8 @@ Verified proposal in [00_no_change](migration/00_NO_CHANGE.md#--22821-major_prot
 
 ### 2.2.9 transaction_output
 
+Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE.md#--22911-multiasset)
+
 Output formats stay. Nested `value` / `multiasset` tighten. Nested `script_ref` follows [2.5 script](#25-script).
 
 **Why:** Output formats stay. Nested `value` / `multiasset` tighten. Nested `script_ref` follows [2.5 script](#25-script), already tagged CIP-0112 and CIP-0118.
@@ -728,6 +738,8 @@ Output formats stay. Nested `value` / `multiasset` tighten. Nested `script_ref` 
 **Confidence:** HIGH
 
 #### 2.2.9.1 value
+
+Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE.md#--22911-multiasset)
 
 **CHANGING** through `multiasset`.
 
@@ -845,6 +857,8 @@ Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#
 
 ## 2.4 auxiliary_data
 
+Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--241-auxiliary_data_map)
+
 **EXPANDING** through `auxiliary_data_map`. The three outer formats stay.
 
 **Why:** The outer three formats stay. This section expands only through `auxiliary_data_map`, which adds key 5. That child is already tagged CIP-0112 and CIP-0118. The array child is already tagged CIP-0112. No other untagged auxiliary-data change was found.
@@ -866,6 +880,8 @@ Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#
 **Motivation:** CIP-0112 requires a new Plutus language version for the new script context. CIP-0118 requires PlutusV4 for nested transactions. Both CIPs need a place to carry those Plutus v4 scripts, including auxiliary data.
 
 ### 2.4.2 auxiliary_data_array
+
+Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--251-native_script)
 
 **EXPANDING** through nested `native_script`. See [2.5.1](#251-native_script). The array shape itself stays. Old encodings stay valid.
 
@@ -952,6 +968,8 @@ No CDDL change. Key 5 stays `withdrawals = {+ reward_account => coin}`.
 ---
 
 # 3. Removed types
+
+Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE.md#--1-block)
 
 These Conway types have no Dijkstra rule:
 
