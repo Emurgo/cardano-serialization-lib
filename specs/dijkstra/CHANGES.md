@@ -320,7 +320,7 @@ Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE
 
 **CIP:** [CIP-0112](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0112), [CIP-0118](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0118), [CIP-0159](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0159)
 
-**Usage:** Tx builders gain guards, nested txs, direct deposits, and account-balance checks. Old bodies that omit keys 23–27 still encode if they use the new `guards` field rules. See [guard scripts and required top-level guards](explainers/guard-scripts-and-required-top-level-guards.md).
+**Usage:** Tx builders gain guards, nested txs, direct deposits, and account-balance checks. Old bodies that omit keys 23–27 still encode if they use the new `guards` field rules. See [guard scripts and required top-level guards](explainers/guard-scripts-and-required-top-level-guards.md) and [account balance intervals](explainers/account-balance-interval.md).
 
 **Motivation:** CIP-0112 replaces key 14 so a transaction can require a script with no matching spend, mint, or withdrawal, instead of dummy spends or withdraw-zero. CIP-0118 adds nested transactions so unbalanced or fee-less sub-transactions can settle swaps, Babel fees, and fee sponsorship with one-way communication. CIP-0159 adds direct deposits and balance intervals so account addresses can receive small ADA credits and transactions can check balances without a witness.
 
@@ -474,7 +474,7 @@ Absent vs top-level body: fee (2), collateral (13), collateral return (16), tota
 
 **CIP:** [CIP-0118](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0118). Related: [CIP-0159](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0159).
 
-**Usage:** A sub-tx cannot nest, pay its own fee, or carry collateral. The top-level tx pays the batch fee. Sub-txs may carry deposits and balance intervals.
+**Usage:** A sub-tx cannot nest, pay its own fee, or carry collateral. The top-level tx pays the batch fee. Sub-txs may carry deposits and balance intervals. See [account balance intervals](explainers/account-balance-interval.md).
 
 **Motivation:** CIP-0118 forbids a sub-transaction from nesting, carrying collateral, or naming a fee, because the top-level transaction must supply collateral for every script in the batch and the final fee depends on the complete batch. CIP-0159 allows deposits and balance intervals on sub-transactions so those fields can sit beside older scripts on the top level.
 
@@ -510,7 +510,7 @@ Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--226-ac
 
 **CIP:** [CIP-0159](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0159)
 
-**Usage:** A tx is valid only if each named account’s ADA balance falls in the given interval. No witness from that credential is required.
+**Usage:** A tx is valid only if each named account’s ADA balance falls in the given interval. No witness from that credential is required. See [account balance intervals](explainers/account-balance-interval.md).
 
 **Motivation:** CIP-0159 proposes balance intervals so a transaction can depend on an account balance without requiring global exact-balance state. Checking an interval is cheap in Phase 1, like a slot interval, and needs no witness from that credential. Incrementing the balance does not invalidate other transactions until an interval bound is met.
 
@@ -522,7 +522,7 @@ Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--2261-a
 
 **CIP:** [CIP-0159](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0159)
 
-**Usage:** Builders encode a half-open range, or a bare `coin` for an exact balance. A bare `coin` is not rewritten to `[n, n+1)`.
+**Usage:** Builders encode a half-open range, or a bare `coin` for an exact balance. A bare `coin` is not rewritten to `[n, n+1)`. See [account balance intervals](explainers/account-balance-interval.md).
 
 **Motivation:** CIP-0159 uses half-open bounds so a transaction can require a balance range. For ADA, a bare `coin` is a first-class exact assertion, kept distinct from `[n, n+1)` so a Plutus script can tell them apart.
 
@@ -541,7 +541,7 @@ Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--227-st
 
 **CIP:** [CIP-0159](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0159). Related: [CIP-0118](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0118).
 
-**Usage:** Nested txs run sub-txs first, so top-level intervals see later balances. This field asserts balances at the start of the whole tx. Scripts do not see it.
+**Usage:** Nested txs run sub-txs first, so top-level intervals see later balances. This field asserts balances at the start of the whole tx. Current Plutus V4 exposes them on the top transaction info. See [account balance intervals](explainers/account-balance-interval.md).
 
 **Motivation:** CIP-0159 says nested transactions process sub-transactions before the top level, so a top-level `account_balance_intervals` map sees balances those sub-transactions already moved. `account_balance_intervals` cannot assert the balances at the start of the whole transaction, so this top-level field fills that gap. CIP-0118 supplies the nested-transaction processing order this gap comes from.
 
