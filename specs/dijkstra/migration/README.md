@@ -32,3 +32,14 @@ After a human has reviewed the entry, mark it `VERIFIED`.
 Execution stays `PROPOSAL` until the code change is applied. Then check the box and mark the entry `DONE`.
 
 The four combinations are `UNVERIFIED PROPOSAL`, `VERIFIED PROPOSAL`, `UNVERIFIED DONE`, and `VERIFIED DONE`.
+
+# Progress
+
+| Spec | Verified | Done |
+| --- | --- | --- |
+| 00 | 5/5 | 0/5 |
+| 01 | 11/20 | 0/20 |
+| 02 | 0/10 | 0/10 |
+| 03 | 0/1 | 0/1 |
+| 04 | 0/14 | 0/14 |
+| TOTAL | 16/50 | 0/50 |

@@ -504,7 +504,7 @@ Verified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--225-dire
 
 ### 2.2.6 account_balance_intervals
 
-Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--226-account_balance_intervals)
+Verified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--226-account_balance_intervals)
 
 **ADDING.** `{+ reward_account => account_balance_interval}`
 
