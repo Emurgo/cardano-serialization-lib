@@ -15,10 +15,12 @@ New done entries are added at the top with the next number, written as literal t
 ## next
 
 - specs for next steps to be added (e.g. non-compatible expand, deletions, type replacements, builder changes, new builders required, etc)
-- [WIP] specs review on high level yet, e.g. zero_conflict clearly suggests creating new types for stuff like mempool transaction, but these should in reality be serialization variances on existing transaction, so must be moved as a different proposal into breaking changes spec
+- [WIP] specs review on high level yet. mempool_transaction and block_transaction moved into [03_SERIALIZATION_VARIANCE.md](migration/03_SERIALIZATION_VARIANCE.md) as serialization variances on existing Transaction
 - [WIP] CHANGES.md human review, potential more small explainers added for better context (both humans and agents) on purpose of changes.
 
 ## done
+
+13\. Added new migration spec 03_serialization_variance with block_tx and mempool_tx moved there as a unified update on existing Transaction
 
 12\. Added status tracking to migration spec entries: unverified/verified (means human been on it) + proposal/done (if applied)
 

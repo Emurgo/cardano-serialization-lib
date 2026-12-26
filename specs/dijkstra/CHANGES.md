@@ -166,7 +166,7 @@ block_body =
 
 ### 1.2.1 block_transaction
 
-Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--121-block_transaction)
+Unverified proposal in [03_serialization_variance](migration/03_SERIALIZATION_VARIANCE.md#--121-block_transaction-and-21-mempool_transaction)
 
 **ADDING.** In-block transaction. `is_valid` sits at the end and is set by the block producer. Conway stored bodies, witnesses, aux data, and invalid indexes in separate block fields.
 
@@ -277,7 +277,7 @@ transaction =
 
 ## 2.1 mempool_transaction
 
-Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--21-mempool_transaction)
+Unverified proposal in [03_serialization_variance](migration/03_SERIALIZATION_VARIANCE.md#--121-block_transaction-and-21-mempool_transaction)
 
 **ADDING.** Replaces Conway `transaction`.
 

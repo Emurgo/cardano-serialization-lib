@@ -1,4 +1,4 @@
-# Zero conflict changes (1/22 verified ; 0/22 done)
+# Zero conflict changes (1/20 verified ; 0/20 done)
 
 A change belongs here only when implementing it adds new files, new types, and new codec impls, and leaves every existing protocol type, field, constructor, and function unchanged.
 
@@ -39,9 +39,6 @@ pub use leios_certificate::*;
 mod peras_certificate;
 pub use peras_certificate::*;
 
-mod block_transaction;
-pub use block_transaction::*;
-
 mod block_transactions;
 pub use block_transactions::*;
 
@@ -59,7 +56,6 @@ mod eb_references_announcement;
 mod leios_signature;
 mod leios_certificate;
 mod peras_certificate;
-mod block_transaction;
 mod block_transactions;
 mod block_body;
 mod eb_references;
@@ -68,9 +64,6 @@ mod eb_references;
 `rust/src/protocol_types/mod.rs`, after `mod block; pub use block::*;`:
 
 ```rust
-mod mempool_transaction;
-pub use mempool_transaction::*;
-
 mod required_top_level_guards;
 pub use required_top_level_guards::*;
 
@@ -90,7 +83,6 @@ pub use script_require_guard::*;
 `rust/src/serialization/mod.rs`, after `mod block;`:
 
 ```rust
-mod mempool_transaction;
 mod required_top_level_guards;
 mod direct_deposits;
 mod account_balance_interval;
@@ -153,7 +145,7 @@ mod plutus_v4_script;
 
 `slot_interval` and `max_word32` are aliases or constants. They need no codec file.
 
-See previous decisions: [DIJK-0002](99_DECISIONS.md#dijk-0002).
+See previous decisions: [DIJK-0002](99_DECISIONS.md#dijk-0002), [DIJK-0003](99_DECISIONS.md#dijk-0003).
 
 ---
 
@@ -270,146 +262,6 @@ impl DeserializeEmbeddedGroup for EbReferencesAnnouncement {
 ```
 
 Leave `HeaderBody` unchanged.
-
----
-
-## [ ] 1.2.1 block_transaction
-
-Status: UNVERIFIED PROPOSAL
-
-CHANGES.md: [1.2.1 block_transaction](../CHANGES.md#121-block_transaction).
-
-CDDL addition:
-
-```
-block_transaction =
-  [transaction_body, transaction_witness_set, auxiliary_data/ nil, bool]
-```
-
-New in-block 4-tuple. Field order is body, witnesses, optional aux data, then producer `is_valid`. Defining `BlockTransaction` is a new type. Parent CHANGES.md [1. block](../CHANGES.md#1-block) is CHANGING and [2. transaction](../CHANGES.md#2-transaction) is REPLACING, so those parent edits stay out of this section. Existing `Transaction` stays unchanged.
-
-Folder: `rust/src/protocol_types/block/`. New module `block_transaction`. New files:
-
-- `rust/src/protocol_types/block/block_transaction.rs`
-- `rust/src/serialization/block/block_transaction.rs`
-
-Imports: `use crate::*;`. Relies on existing `TransactionBody`, `TransactionWitnessSet`, and `AuxiliaryData`. Later user: `BlockTransactions` / `BlockBody`. Nested body, witness, and aux encodings change in later CHANGES.md sections; this type still compiles against the current Conway structs.
-
-```rust
-// rust/src/protocol_types/block/block_transaction.rs
-use crate::*;
-
-#[wasm_bindgen]
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, JsonSchema)]
-pub struct BlockTransaction {
-    body: TransactionBody,
-    witness_set: TransactionWitnessSet,
-    auxiliary_data: Option<AuxiliaryData>,
-    is_valid: bool,
-}
-
-impl_to_from!(BlockTransaction);
-
-#[wasm_bindgen]
-impl BlockTransaction {
-    pub fn body(&self) -> TransactionBody {
-        self.body.clone()
-    }
-
-    pub fn witness_set(&self) -> TransactionWitnessSet {
-        self.witness_set.clone()
-    }
-
-    pub fn auxiliary_data(&self) -> Option<AuxiliaryData> {
-        self.auxiliary_data.clone()
-    }
-
-    pub fn is_valid(&self) -> bool {
-        self.is_valid
-    }
-
-    pub fn new(
-        body: &TransactionBody,
-        witness_set: &TransactionWitnessSet,
-        auxiliary_data: Option<AuxiliaryData>,
-        is_valid: bool,
-    ) -> Self {
-        Self {
-            body: body.clone(),
-            witness_set: witness_set.clone(),
-            auxiliary_data,
-            is_valid,
-        }
-    }
-}
-```
-
-```rust
-// rust/src/serialization/block/block_transaction.rs
-use crate::*;
-
-impl cbor_event::se::Serialize for BlockTransaction {
-    fn serialize<'se, W: Write>(
-        &self,
-        serializer: &'se mut Serializer<W>,
-    ) -> cbor_event::Result<&'se mut Serializer<W>> {
-        serializer.write_array(cbor_event::Len::Len(4))?;
-        self.body.serialize(serializer)?;
-        self.witness_set.serialize(serializer)?;
-        match &self.auxiliary_data {
-            Some(x) => x.serialize(serializer),
-            None => serializer.write_special(CBORSpecial::Null),
-        }?;
-        serializer.write_special(CBORSpecial::Bool(self.is_valid))?;
-        Ok(serializer)
-    }
-}
-
-impl Deserialize for BlockTransaction {
-    fn deserialize<R: BufRead + Seek>(raw: &mut Deserializer<R>) -> Result<Self, DeserializeError> {
-        (|| -> Result<_, DeserializeError> {
-            let len = raw.array()?;
-            let body =
-                (|| -> Result<_, DeserializeError> { Ok(TransactionBody::deserialize(raw)?) })()
-                    .map_err(|e| e.annotate("body"))?;
-            let witness_set = (|| -> Result<_, DeserializeError> {
-                Ok(TransactionWitnessSet::deserialize(raw)?)
-            })()
-            .map_err(|e| e.annotate("witness_set"))?;
-            let auxiliary_data = (|| -> Result<_, DeserializeError> {
-                Ok(match raw.cbor_type()? != CBORType::Special {
-                    true => Some(AuxiliaryData::deserialize(raw)?),
-                    false => {
-                        if raw.special()? != CBORSpecial::Null {
-                            return Err(DeserializeFailure::ExpectedNull.into());
-                        }
-                        None
-                    }
-                })
-            })()
-            .map_err(|e| e.annotate("auxiliary_data"))?;
-            let is_valid = (|| -> Result<_, DeserializeError> { Ok(bool::deserialize(raw)?) })()
-                .map_err(|e| e.annotate("is_valid"))?;
-            match len {
-                cbor_event::Len::Len(_) => {}
-                cbor_event::Len::Indefinite => match raw.special()? {
-                    CBORSpecial::Break => {}
-                    _ => return Err(DeserializeFailure::EndingBreakMissing.into()),
-                },
-            }
-            Ok(Self {
-                body,
-                witness_set,
-                auxiliary_data,
-                is_valid,
-            })
-        })()
-        .map_err(|e| e.annotate("BlockTransaction"))
-    }
-}
-```
-
-Leave `Transaction` in `rust/src/lib.rs` unchanged.
 
 ---
 
@@ -737,7 +589,7 @@ Folder: `rust/src/protocol_types/block/`. New modules `block_transactions` and `
 
 `BlockTransactions` is the `[0*65535 block_transaction]` container, same collection style as `TransactionBodies`.
 
-Imports: `use crate::*;`. Relies on added `BlockTransaction`, `LeiosCertificate`, and `PerasCertificate`. Later user: Dijkstra `Block` second field.
+Imports: `use crate::*;`. Relies on existing `Transaction` with recorded format `BlockTx` from [03](03_SERIALIZATION_VARIANCE.md#--121-block_transaction-and-21-mempool_transaction), plus added `LeiosCertificate` and `PerasCertificate`. Later user: Dijkstra `Block` second field.
 
 ```rust
 // rust/src/protocol_types/block/block_transactions.rs
@@ -745,7 +597,7 @@ use crate::*;
 
 #[wasm_bindgen]
 #[derive(Clone, Eq, Debug, PartialEq, serde::Serialize, serde::Deserialize, JsonSchema)]
-pub struct BlockTransactions(pub(crate) Vec<BlockTransaction>);
+pub struct BlockTransactions(pub(crate) Vec<Transaction>);
 
 impl_to_from!(BlockTransactions);
 
@@ -759,16 +611,16 @@ impl BlockTransactions {
         self.0.len()
     }
 
-    pub fn get(&self, index: usize) -> BlockTransaction {
+    pub fn get(&self, index: usize) -> Transaction {
         self.0[index].clone()
     }
 
-    pub fn add(&mut self, elem: &BlockTransaction) {
+    pub fn add(&mut self, elem: &Transaction) {
         self.0.push(elem.clone());
     }
 }
 
-impl_vec_wrapper!(BlockTransactions, BlockTransaction);
+impl_vec_wrapper!(BlockTransactions, Transaction);
 ```
 
 ```rust
@@ -845,7 +697,7 @@ impl Deserialize for BlockTransactions {
                 if crate::serialization::utils::is_break_tag(raw, "BlockTransactions")? {
                     break;
                 }
-                arr.push(BlockTransaction::deserialize(raw)?);
+                arr.push(Transaction::deserialize(raw)?);
             }
             if arr.len() > 65535 {
                 return Err(DeserializeFailure::CustomError(String::from(
@@ -933,7 +785,7 @@ impl Deserialize for BlockBody {
 }
 ```
 
-Leave `Block` unchanged. Land `BlockTransaction`, `LeiosCertificate`, and `PerasCertificate` first.
+Leave `Block` unchanged. Land the `Transaction` codec update in [03](03_SERIALIZATION_VARIANCE.md#--121-block_transaction-and-21-mempool_transaction), plus `LeiosCertificate` and `PerasCertificate`, first.
 
 ---
 
@@ -1113,153 +965,6 @@ impl Deserialize for EbReferences {
     }
 }
 ```
-
----
-
-## [ ] 2.1 mempool_transaction
-
-Status: UNVERIFIED PROPOSAL
-
-CHANGES.md: [2.1 mempool_transaction](../CHANGES.md#21-mempool_transaction).
-
-CDDL addition:
-
-```
-mempool_transaction =
-  [ transaction_body, transaction_witness_set, auxiliary_data/ nil
-  ]
-  / [transaction_body, transaction_witness_set, true, auxiliary_data/ nil]
-```
-
-New submitted-transaction encoding. Preferred form is the 3-tuple with aux data last. The legacy 4-tuple may still appear, and only with `true` in Conway field order. Defining `MempoolTransaction` is a new type. Parent CHANGES.md [2. transaction](../CHANGES.md#2-transaction) is REPLACING, so replacing existing `Transaction` stays out of this section.
-
-Folder: `rust/src/protocol_types/`. New module `mempool_transaction`. New files:
-
-- `rust/src/protocol_types/mempool_transaction.rs`
-- `rust/src/serialization/mempool_transaction.rs`
-
-Imports: `use crate::*;`. Relies on existing `TransactionBody`, `TransactionWitnessSet`, and `AuxiliaryData`. Later user: submit path and builders, after `Transaction` is replaced. Nested body and witness changes land later; this type still compiles against current structs.
-
-```rust
-// rust/src/protocol_types/mempool_transaction.rs
-use crate::*;
-
-#[wasm_bindgen]
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, JsonSchema)]
-pub struct MempoolTransaction {
-    body: TransactionBody,
-    witness_set: TransactionWitnessSet,
-    auxiliary_data: Option<AuxiliaryData>,
-}
-
-impl_to_from!(MempoolTransaction);
-
-#[wasm_bindgen]
-impl MempoolTransaction {
-    pub fn body(&self) -> TransactionBody {
-        self.body.clone()
-    }
-
-    pub fn witness_set(&self) -> TransactionWitnessSet {
-        self.witness_set.clone()
-    }
-
-    pub fn auxiliary_data(&self) -> Option<AuxiliaryData> {
-        self.auxiliary_data.clone()
-    }
-
-    pub fn new(
-        body: &TransactionBody,
-        witness_set: &TransactionWitnessSet,
-        auxiliary_data: Option<AuxiliaryData>,
-    ) -> Self {
-        Self {
-            body: body.clone(),
-            witness_set: witness_set.clone(),
-            auxiliary_data,
-        }
-    }
-}
-```
-
-```rust
-// rust/src/serialization/mempool_transaction.rs
-use crate::*;
-
-impl cbor_event::se::Serialize for MempoolTransaction {
-    fn serialize<'se, W: Write>(
-        &self,
-        serializer: &'se mut Serializer<W>,
-    ) -> cbor_event::Result<&'se mut Serializer<W>> {
-        serializer.write_array(cbor_event::Len::Len(3))?;
-        self.body.serialize(serializer)?;
-        self.witness_set.serialize(serializer)?;
-        match &self.auxiliary_data {
-            Some(x) => x.serialize(serializer),
-            None => serializer.write_special(CBORSpecial::Null),
-        }?;
-        Ok(serializer)
-    }
-}
-
-impl Deserialize for MempoolTransaction {
-    fn deserialize<R: BufRead + Seek>(raw: &mut Deserializer<R>) -> Result<Self, DeserializeError> {
-        (|| -> Result<_, DeserializeError> {
-            let len = raw.array()?;
-            let body =
-                (|| -> Result<_, DeserializeError> { Ok(TransactionBody::deserialize(raw)?) })()
-                    .map_err(|e| e.annotate("body"))?;
-            let witness_set = (|| -> Result<_, DeserializeError> {
-                Ok(TransactionWitnessSet::deserialize(raw)?)
-            })()
-            .map_err(|e| e.annotate("witness_set"))?;
-            let auxiliary_data = if raw.cbor_type()? == CBORType::Special {
-                match raw.special()? {
-                    CBORSpecial::Bool(true) => match raw.cbor_type()? != CBORType::Special {
-                        true => Some(AuxiliaryData::deserialize(raw)?),
-                        false => {
-                            if raw.special()? != CBORSpecial::Null {
-                                return Err(DeserializeFailure::ExpectedNull.into());
-                            }
-                            None
-                        }
-                    },
-                    CBORSpecial::Bool(false) => {
-                        return Err(DeserializeFailure::CustomError(String::from(
-                            "mempool_transaction legacy is_valid may only be true",
-                        ))
-                        .into());
-                    }
-                    CBORSpecial::Null => None,
-                    _ => {
-                        return Err(DeserializeFailure::CustomError(String::from(
-                            "expected auxiliary_data, nil, or legacy true",
-                        ))
-                        .into());
-                    }
-                }
-            } else {
-                Some(AuxiliaryData::deserialize(raw)?)
-            };
-            match len {
-                cbor_event::Len::Len(_) => {}
-                cbor_event::Len::Indefinite => match raw.special()? {
-                    CBORSpecial::Break => {}
-                    _ => return Err(DeserializeFailure::EndingBreakMissing.into()),
-                },
-            }
-            Ok(Self {
-                body,
-                witness_set,
-                auxiliary_data,
-            })
-        })()
-        .map_err(|e| e.annotate("MempoolTransaction"))
-    }
-}
-```
-
-Leave `Transaction` unchanged.
 
 ---
 

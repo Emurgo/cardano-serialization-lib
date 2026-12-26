@@ -1,0 +1,209 @@
+# Serialization variance (0/1 verified ; 0/1 done)
+
+This spec is for entries where existing code already matches the format, but the encoding and decoding approach must be updated for compatibility.
+
+The logical fields stay. The wire shape may already parse in part, or the same type already stores every field. What must change is how the codec reads the bytes, records which encoding it saw, and writes that encoding back.
+
+A change belongs here only when the existing type already covers the format, and implementing the change updates an existing codec, a service field on that type, or a builder default. Declaring a new protocol type for the same fields stays out.
+
+Each subsection below:
+
+- names the CHANGES.md section
+- states the CDDL change
+- shows the existing Rust type that already covers the format
+- names the folder, module, and file
+- gives the Rust declaration and the codec or builder change
+- states imports and type dependencies in both directions
+
+New entries start as `UNVERIFIED PROPOSAL`.
+
+See previous decisions: [DIJK-0003](99_DECISIONS.md#dijk-0003).
+
+---
+
+## [ ] 1.2.1 block_transaction and 2.1 mempool_transaction
+
+Status: UNVERIFIED PROPOSAL
+
+CHANGES.md: [1.2.1 block_transaction](../CHANGES.md#121-block_transaction), [2.1 mempool_transaction](../CHANGES.md#21-mempool_transaction).
+
+See previous decisions: [DIJK-0003](99_DECISIONS.md#dijk-0003).
+
+CDDL explanation. Conway `transaction` order in `specs/conway.cddl`:
+
+```
+transaction =
+  [transaction_body, transaction_witness_set, bool, auxiliary_data/ nil]
+```
+
+Dijkstra in-block form, CHANGES.md [1.2.1](../CHANGES.md#121-block_transaction) and `specs/dijkstra/dijkstra.cddl`:
+
+```
+block_transaction =
+  [transaction_body, transaction_witness_set, auxiliary_data/ nil, bool]
+```
+
+Dijkstra submitted form, CHANGES.md [2.1](../CHANGES.md#21-mempool_transaction) and `specs/dijkstra/dijkstra.cddl`:
+
+```
+mempool_transaction =
+  [ transaction_body, transaction_witness_set, auxiliary_data/ nil
+  ]
+  / [transaction_body, transaction_witness_set, true, auxiliary_data/ nil]
+```
+
+The three encodings this library must tell apart:
+
+1. Legacy / Conway: flag before aux. Current `Transaction` codec writes and reads this 4-tuple.
+2. Mempool: no flag. 3-tuple, aux last. The same mempool rule still allows the legacy 4-tuple with `true`.
+3. Block: flag after aux. 4-tuple, producer `is_valid` last.
+
+Existing `Transaction` in `rust/src/lib.rs` already covers the format entirely. The struct already stores body, witness set, `is_valid`, and optional aux data:
+
+```rust
+#[wasm_bindgen]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, JsonSchema)]
+pub struct Transaction {
+    body: TransactionBody,
+    witness_set: TransactionWitnessSet,
+    is_valid: bool,
+    auxiliary_data: Option<AuxiliaryData>,
+}
+```
+
+`Transaction::new` already sets `is_valid: true`. `set_is_valid` already writes the flag. No new protocol type is required. Drop the old proposal to declare `BlockTransaction` or `MempoolTransaction`.
+
+Add a service field like the one already on `TransactionOutput`:
+
+```rust
+#[serde(skip)]
+serialization_format: Option<CborTransactionType>,
+```
+
+`CborTransactionType` options:
+
+- `LegacyTx` — flag before aux
+- `MempoolTx` — no flag
+- `BlockTx` — flag after aux
+
+Place `CborTransactionType` beside `CborContainerType` in `rust/src/serialization/ser_info/types.rs`. Edit `Transaction` in `rust/src/lib.rs`. Edit the codec in `rust/src/serialization/general.rs`. Edit the default in `rust/src/builders/tx_builder.rs`.
+
+Current `Transaction` serialize in `rust/src/serialization/general.rs` always writes Conway order: array length 4, body, witnesses, `is_valid`, then aux or `nil`.
+
+```rust
+impl cbor_event::se::Serialize for Transaction {
+    fn serialize<'se, W: Write>(
+        &self,
+        serializer: &'se mut Serializer<W>,
+    ) -> cbor_event::Result<&'se mut Serializer<W>> {
+        serializer.write_array(cbor_event::Len::Len(4))?;
+        self.body.serialize(serializer)?;
+        self.witness_set.serialize(serializer)?;
+        serializer.write_special(CBORSpecial::Bool(self.is_valid))?;
+        match &self.auxiliary_data {
+            Some(x) => x.serialize(serializer),
+            None => serializer.write_special(CBORSpecial::Null),
+        }?;
+        Ok(serializer)
+    }
+}
+```
+
+Current deserialize already accepts the Conway 4-tuple and the 3-tuple with no flag. A third special item that is a bool is the legacy flag; then aux or `nil` follows. A third item that is `nil` or aux forces `is_valid = true` and does not read a fourth item. That path already matches mempool with no flag. It does not record format. It misreads a block 4-tuple: slot 3 is taken as aux or `nil`, `is_valid` is forced true, and the trailing bool is left unread. Finite array length is unchecked (`/* TODO: check finite len somewhere */`).
+
+Default format in the transaction builder for now is `LegacyTx`, with the valid flag always set to true by default. `TransactionBuilder::build_tx_unsafe` already builds `is_valid: true`. After this change it also sets `serialization_format: Some(CborTransactionType::LegacyTx)`. Later, when Dijkstra is on mainnet, the default becomes `MempoolTx`.
+
+The parser must detect and record the format. After body and witnesses:
+
+- third item is a bool: `LegacyTx`. Read the bool into `is_valid`, including `false`. Then read aux or `nil`. Array must end.
+- third item is aux or `nil`, and the array then ends: `MempoolTx`. Store `is_valid = true`.
+- third item is aux or `nil`, and the next item is a bool: `BlockTx`. Store that bool as `is_valid`. Array must end.
+
+The serializer must output according to the recorded format:
+
+- `LegacyTx`: 4-tuple, body, witnesses, `is_valid`, aux or `nil`.
+- `MempoolTx`: 3-tuple, body, witnesses, aux or `nil`. No flag.
+- `BlockTx`: 4-tuple, body, witnesses, aux or `nil`, `is_valid`.
+
+If the format is `LegacyTx` and the valid flag is false, the serializer must still output that legacy form truthfully. Do not enforce a true flag at the serialization level. A separate later validation may live on the builder.
+
+When `serialization_format` is `None`, serialize as `LegacyTx` so a value built without an explicit format keeps today’s emit until the builder default changes.
+
+Imports: `use crate::*;`. Relies on existing `TransactionBody`, `TransactionWitnessSet`, and `AuxiliaryData`. Nested body, witness, and aux encodings change in later CHANGES.md sections; this codec still compiles against the current Conway nested structs. Later users: submit path, block body decode, and `BlockTransactions` once `block_body` lands. Parent CHANGES.md [1. block](../CHANGES.md#1-block) is CHANGING and [2. transaction](../CHANGES.md#2-transaction) is REPLACING; those parent edits stay out of this section.
+
+```rust
+// rust/src/serialization/ser_info/types.rs
+#[wasm_bindgen]
+#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
+pub enum CborTransactionType {
+    LegacyTx = 0,
+    MempoolTx = 1,
+    BlockTx = 2,
+}
+```
+
+```rust
+// rust/src/lib.rs — add on Transaction, after auxiliary_data
+    #[serde(skip)]
+    serialization_format: Option<CborTransactionType>,
+```
+
+Leave the public getters `body`, `witness_set`, `is_valid`, and `auxiliary_data` as they are. `PartialEq` should ignore `serialization_format`, same pattern as `TransactionOutput`.
+
+```rust
+// rust/src/serialization/general.rs — serialize follows the recorded format
+impl cbor_event::se::Serialize for Transaction {
+    fn serialize<'se, W: Write>(
+        &self,
+        serializer: &'se mut Serializer<W>,
+    ) -> cbor_event::Result<&'se mut Serializer<W>> {
+        match self.serialization_format.unwrap_or(CborTransactionType::LegacyTx) {
+            CborTransactionType::LegacyTx => {
+                serializer.write_array(cbor_event::Len::Len(4))?;
+                self.body.serialize(serializer)?;
+                self.witness_set.serialize(serializer)?;
+                serializer.write_special(CBORSpecial::Bool(self.is_valid))?;
+                match &self.auxiliary_data {
+                    Some(x) => x.serialize(serializer),
+                    None => serializer.write_special(CBORSpecial::Null),
+                }?;
+            }
+            CborTransactionType::MempoolTx => {
+                serializer.write_array(cbor_event::Len::Len(3))?;
+                self.body.serialize(serializer)?;
+                self.witness_set.serialize(serializer)?;
+                match &self.auxiliary_data {
+                    Some(x) => x.serialize(serializer),
+                    None => serializer.write_special(CBORSpecial::Null),
+                }?;
+            }
+            CborTransactionType::BlockTx => {
+                serializer.write_array(cbor_event::Len::Len(4))?;
+                self.body.serialize(serializer)?;
+                self.witness_set.serialize(serializer)?;
+                match &self.auxiliary_data {
+                    Some(x) => x.serialize(serializer),
+                    None => serializer.write_special(CBORSpecial::Null),
+                }?;
+                serializer.write_special(CBORSpecial::Bool(self.is_valid))?;
+            }
+        }
+        Ok(serializer)
+    }
+}
+```
+
+Update `DeserializeEmbeddedGroup for Transaction` so it records `LegacyTx`, `MempoolTx`, or `BlockTx` from the rules above. Require the array to end after the last field of that format. Set `serialization_format` to `Some` of the detected variant.
+
+```rust
+// rust/src/builders/tx_builder.rs — build_tx_unsafe
+        Ok(Transaction {
+            body: self.build()?,
+            witness_set: self.get_witness_set(),
+            is_valid: true,
+            auxiliary_data: self.auxiliary_data.clone(),
+            serialization_format: Some(CborTransactionType::LegacyTx),
+        })
+```
+
+`Transaction::new` sets the same default format and `is_valid: true`. When Dijkstra is on mainnet, change both defaults to `CborTransactionType::MempoolTx`.

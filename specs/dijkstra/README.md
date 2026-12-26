@@ -12,5 +12,6 @@ This folder is about the new protocol version.
   - [migration/00_NO_CHANGE.md](migration/00_NO_CHANGE.md) lists protocol CDDL changes that need no implementation change.
   - [migration/01_ZERO_CONFLICT.md](migration/01_ZERO_CONFLICT.md) lists additions that can land as new code without editing existing protocol entities.
   - [migration/02_COMPATIBLE_EXPAND.md](migration/02_COMPATIBLE_EXPAND.md) lists backward-compatible expansions of existing entities.
+  - [migration/03_SERIALIZATION_VARIANCE.md](migration/03_SERIALIZATION_VARIANCE.md) lists entries where existing code already matches the format, but encoding and decoding must be updated.
   - [migration/99_DECISIONS.md](migration/99_DECISIONS.md) is the append-only decision log.
 - [log.md](log.md) tracks human attention and effort through the migration.
