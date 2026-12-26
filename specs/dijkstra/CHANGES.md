@@ -238,7 +238,7 @@ Verified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--123-pera
 
 ## 1.3 eb_references
 
-Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--13-eb_references)
+Verified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--13-eb_references)
 
 **ADDING.** Ordered map from transaction hash to transaction size in bytes. The size is the transaction as encoded in a block body, including the trailing `is_valid` flag. That size is one byte more than the size the transaction fee is based on. Entry order is significant and must be preserved. Duplicate transaction hashes are forbidden.
 
@@ -256,7 +256,7 @@ No other Dijkstra rule references `eb_references`. The header carries `eb_refere
 
 ### 1.3.1 nonempty_omap_sized16
 
-Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--131-nonempty_omap_sized16)
+Verified proposal in [00_no_change](migration/00_NO_CHANGE.md#--131-nonempty_omap_sized16)
 
 **ADDING.** Non-empty ordered map, `1*65535` entries, duplicate keys forbidden. Entry order is significant.
 

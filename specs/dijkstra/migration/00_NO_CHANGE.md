@@ -1,4 +1,4 @@
-# No change (4/4 verified ; 0/4 done)
+# No change (5/5 verified ; 0/5 done)
 
 This spec lists protocol CDDL changes deemed compatible with the existing library implementation and requiring no implementation change.
 
@@ -8,6 +8,32 @@ Each subsection below:
 - states the CDDL change
 - shows the existing Rust type and codec that already cover it
 - states why those bytes already parse and serialize with no update
+
+---
+
+## [ ] 1.3.1 nonempty_omap_sized16
+
+Status: VERIFIED PROPOSAL
+
+CHANGES.md: [1.3.1 nonempty_omap_sized16](../CHANGES.md#131-nonempty_omap_sized16).
+
+See previous decisions: [DIJK-0006](99_DECISIONS.md#dijk-0006).
+
+CDDL addition:
+
+```
+nonempty_omap_sized16<a0, b0> = {1*65535 a0 => b0}
+```
+
+New generic container: non-empty ordered map, 1 to 65535 entries, unique keys, insertion order kept.
+
+`wasm_bindgen` cannot export a generic struct. The library already realises generic CDDL containers as concrete collections (`Certificates` for `nonempty_oset<certificate>`). Realise this container as `EbReferences`, the only Dijkstra use.
+
+No extra Rust type. The bounds live in `EbReferences::insert` and in `Deserialize for EbReferences` in [1.3](01_ZERO_CONFLICT.md#--13-eb_references).
+
+Imports: none beyond `EbReferences`. Relies on `EbReferences` as the concrete map. Later user: none besides `EbReferences`.
+
+If a second concrete map appears later, extract a crate-private helper then. That extraction would edit `eb_references.rs`, which is a new file from this migration.
 
 ---
 

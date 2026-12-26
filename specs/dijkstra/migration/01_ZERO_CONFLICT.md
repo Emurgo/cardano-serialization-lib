@@ -1,4 +1,4 @@
-# Zero conflict changes (6/21 verified ; 0/21 done)
+# Zero conflict changes (7/20 verified ; 0/20 done)
 
 A change belongs here only when implementing it adds new files, new types, and new codec impls, and leaves every existing protocol type, field, constructor, and function unchanged.
 
@@ -939,33 +939,9 @@ Leave `Block` unchanged. Land the `Transaction` codec update in [03](03_SERIALIZ
 
 ---
 
-## [ ] 1.3.1 nonempty_omap_sized16
-
-Status: UNVERIFIED PROPOSAL
-
-CHANGES.md: [1.3.1 nonempty_omap_sized16](../CHANGES.md#131-nonempty_omap_sized16).
-
-CDDL addition:
-
-```
-nonempty_omap_sized16<a0, b0> = {1*65535 a0 => b0}
-```
-
-New generic container: non-empty ordered map, 1 to 65535 entries, unique keys, insertion order kept.
-
-`wasm_bindgen` cannot export a generic struct. The library already realises generic CDDL containers as concrete collections (`Certificates` for `nonempty_oset<certificate>`). Realise this container as `EbReferences`, the only Dijkstra use.
-
-No extra Rust type. The bounds live in `EbReferences::insert` and in `Deserialize for EbReferences` in [1.3](#--13-eb_references).
-
-Imports: none beyond `EbReferences`. Relies on `EbReferences` as the concrete map. Later user: none besides `EbReferences`.
-
-If a second concrete map appears later, extract a crate-private helper then. That extraction would edit `eb_references.rs`, which is a new file from this migration.
-
----
-
 ## [ ] 1.3 eb_references
 
-Status: UNVERIFIED PROPOSAL
+Status: VERIFIED PROPOSAL
 
 CHANGES.md: [1.3 eb_references](../CHANGES.md#13-eb_references).
 
@@ -984,7 +960,7 @@ Folder: `rust/src/protocol_types/block/`. New module `eb_references`. New files:
 
 Use `LinkedHashMap<TransactionHash, u32>`, same ordered-map style as `Withdrawals`. `TransactionHash` is existing `hash32`.
 
-Imports: `use crate::*;` and `hashlink::LinkedHashMap`. Relies on existing `TransactionHash` and added `nonempty_omap_sized16` bounds. Later users: Leios fetch codecs. No existing protocol struct holds this map.
+Imports: `use crate::*;` and `hashlink::LinkedHashMap`. Relies on existing `TransactionHash` and the `nonempty_omap_sized16` bounds in [00](00_NO_CHANGE.md#--131-nonempty_omap_sized16). Later users: Leios fetch codecs. No existing protocol struct holds this map.
 
 ```rust
 // rust/src/protocol_types/block/eb_references.rs

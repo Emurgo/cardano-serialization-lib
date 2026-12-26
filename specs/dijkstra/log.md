@@ -14,6 +14,7 @@ New done entries are added at the top with the next number, written as literal t
 
 ## next
 
+- [WIP] review the [1.3.1 nonempty_omap_sized16](CHANGES.md#131-nonempty_omap_sized16) move to [00_NO_CHANGE.md](migration/00_NO_CHANGE.md#--131-nonempty_omap_sized16). The user decided this CDDL container is not a standalone library type
 - [WIP] review the [1.1.1.2 header_version_info](CHANGES.md#1112-header_version_info) move back to [01_ZERO_CONFLICT.md](migration/01_ZERO_CONFLICT.md#--1112-header_version_info). The user decided the code must reflect the existing header-slot meaning with a new type
 - [04_INCOMPATIBLE_CHANGE.md](migration/04_INCOMPATIBLE_CHANGE.md) created
 - specs for next steps to be added (e.g. builder changes, new builders required, nested transactions, etc)
@@ -21,6 +22,8 @@ New done entries are added at the top with the next number, written as literal t
 - [WIP] CHANGES.md human review, potential more small explainers added for better context (both humans and agents) on purpose of changes.
 
 ## done
+
+17\. Moved 1.3.1 nonempty_omap_sized16 from 01 to 00. The container is not a standalone protocol entity. EbReferences covers the map. See DIJK-0006
 
 16\. Decided header_version_info: Conway already used that slot for the same semantics. Dijkstra only renames. New type HeaderVersionInfo moves back to 01. See DIJK-0005
 
