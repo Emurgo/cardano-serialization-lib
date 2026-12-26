@@ -10,7 +10,7 @@ The generator this library came from, `cddl-codegen`, names the same rule. An ar
 
 Commit [`c06b7fa`](https://github.com/Emurgo/cardano-serialization-lib/commit/c06b7fa) (2020) already recorded the WASM limit while the library was being generated: nested `Vec` values cannot go to WASM through `wasm_bindgen`, so the generator emits wrapper types.
 
-[Issue 276](https://github.com/Emurgo/cardano-serialization-lib/issues/276) states the same split in 2021. Templated types cannot go to WASM as themselves. The listed exception is `Vec<T>` when `T` is a primitive WASM can send, such as `u32`. `ScriptHashes` is named there as a wrapper around `Vec<T>`.
+[Issue 276](https://github.com/Emurgo/cardano-serialization-lib/issues/276) asks in 2021 for a more idiomatic Rust API. A comment on that issue says templated types cannot go to WASM as themselves. The listed exception is `Vec<T>` when `T` is a primitive WASM can send, such as `u32`. Another comment names `ScriptHashes` as a wrapper around `Vec<T>`.
 
 [Issue 743](https://github.com/Emurgo/cardano-serialization-lib/issues/743) records the later constraint on this API. Maintainers treated the WASM/JS surface as the hard requirement. Rust later gained iterator traits on the same Vec wrappers. The JS class methods stayed.
 
@@ -29,7 +29,7 @@ The methods JavaScript uses are `new`, `len`, `get`, and `add`. `get` returns a 
 
 `TransactionBodies` is the existing peer on a Conway `Block`. `Block::transaction_bodies()` returns `TransactionBodies`. JavaScript reads `len` and `get`. Other array wrappers follow the same shape: `TransactionOutputs`, `TransactionWitnessSets`, `ScriptHashes`, `GenesisHashes`, and the rest of the homogeneous lists of custom types.
 
-Map wrappers use the same idea with `new`, `len`, `insert`, `get`, and `keys`. Examples are `Withdrawals` and `AuxiliaryDataSet`.
+Map wrappers use the same idea with `new`, `len`, `insert`, and `get`. `Withdrawals` also has `keys()`. `AuxiliaryDataSet` has `indices()`, and it has no `keys` method. `Withdrawals::insert` takes the key by reference. `AuxiliaryDataSet::insert` takes `TransactionIndex` by value.
 
 ## Primitive vectors
 
@@ -45,4 +45,4 @@ Tag 258 and dedup are extra set behavior on top of the collection type. The WASM
 
 ## `BlockTransactions`
 
-`Transaction` is a `#[wasm_bindgen]` class. A Dijkstra body list of full transactions is the same case as a Conway body list of `TransactionBody` values. `BlockTransactions(Vec<Transaction>)` follows the `TransactionBodies` pattern: a named wrapper with `new`, `len`, `get`, and `add`. The CDDL for that field is an array, so this type is the array form. Tag 258 and dedup do not belong on it.
+`Transaction` is a `#[wasm_bindgen]` class. A Dijkstra body list of full transactions is the same case as a Conway body list of `TransactionBody` values. The migration proposal `BlockTransactions(Vec<Transaction>)` follows the `TransactionBodies` pattern: a named wrapper with `new`, `len`, `get`, and `add`. Current Rust has no `BlockTransactions`. The CDDL for that field is an array, so the proposed type is the array form. Tag 258 and dedup do not belong on it.

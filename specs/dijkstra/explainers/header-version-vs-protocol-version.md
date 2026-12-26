@@ -1,8 +1,8 @@
 # Header version vs protocol version
 
-Conway and earlier eras already used this header slot for the same semantics Dijkstra names. Dijkstra does not change the meaning. Dijkstra only reflects the already existing meaning in the naming.
+Conway and earlier eras already used this header slot for producer capability. The first number was already the highest major the producer supports. The second was already a self-reported software tag. Dijkstra names that existing meaning in the header CDDL.
 
-The main source is [ledger issue 5763](https://github.com/IntersectMBO/cardano-ledger/issues/5763).
+The main source is [ledger issue 5763](https://github.com/IntersectMBO/cardano-ledger/issues/5763). The issue is titled "Change semantics of protocol version in BlockHeader". The body says the major was already set to the highest major the node can understand, and the minor was already a self-reported software tag. The same body proposes to officially change the semantics and the decoder type.
 
 ## Same slot, same meaning
 
@@ -33,11 +33,11 @@ Hard-fork actions still use the real `protocol_version`. That pair is the ledger
 
 ## Last Conway headers and first Dijkstra headers
 
-Last Conway headers are not forced to `[12, ...]`. Conway headers today are usually major 11. Conway CDDL already allows 12, so a producer can advertise Dijkstra while the chain is still Conway.
+Last Conway headers are not forced to `[12, ...]`. Conway era high is 11. Issue 5763's comment says Conway BBODY currently allows 11 or 12. Conway CDDL already allows 12, so a producer can advertise Dijkstra while the chain is still Conway.
 
 Dijkstra era major is 12. First Dijkstra headers must be at least 12. They are not `[13, ...]`. A producer that already understands 13 may write 13. Major 13 is not required.
 
-Some local notes still say Dijkstra is major 13. That does not match the ledger. Ledger `Era.hs` sets Dijkstra `ProtVerLow` and `ProtVerHigh` to 12. Intersect hard-fork planning names Phase 1 as protocol version 12.
+Some local notes still say Dijkstra is major 13. That does not match the ledger. Ledger `Cardano.Ledger.Internal.Definition.Era` sets Dijkstra `ProtVerLow` and `ProtVerHigh` to 12. Dijkstra `Era.hs` re-exports the era and does not set those bounds. Intersect hard-fork planning names Phase 1 as protocol version 12.
 
 ## Why the names change
 
@@ -53,4 +53,4 @@ Issue 5763 is the main source. The header slot used `ProtVer` even though the pr
 
 ## CSL type
 
-The bytes still match two `u32`s. CSL `ProtocolVersion` can still decode those bytes, with getters `major` and `minor`, and with no era check. Reuse hides the names that now match the existing meaning. Hard-fork actions still need the real `protocol_version`, so that type stays for governance. The header slot gets its own type, `HeaderVersionInfo`, with the Dijkstra field names.
+The bytes still match two `u32`s. CSL `ProtocolVersion` can still decode those bytes, with getters `major` and `minor`, and with no era check. Current `HeaderBody` still stores `protocol_version: ProtocolVersion`. That reuse hides the names that now match the existing meaning. Hard-fork actions still need the real `protocol_version`, so that type stays for governance. The migration proposal names a header-slot type, `HeaderVersionInfo`, with the Dijkstra field names. Current Rust has no `HeaderVersionInfo`.

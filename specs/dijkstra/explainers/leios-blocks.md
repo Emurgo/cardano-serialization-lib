@@ -2,7 +2,7 @@
 
 **Ouroboros Linear Leios** is a throughput layer on top of Praos. Slot leaders still make ordinary Praos blocks. When those blocks cannot carry the waiting txs, the same producer can also make a second, larger block of extra txs. A stake committee votes on that extra block. If enough stake votes yes, a later Praos block certifies it and those txs enter the ledger.
 
-“Linear” here is the V1 design in [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164): one endorser block per ranking block, announced by that ranking block, certified by a later ranking block. The chain of ranking blocks stays the chain that fork choice follows.
+“Linear” here is the design in [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164), titled Ouroboros Linear Leios: one endorser block per ranking block, announced by that ranking block, certified by a later ranking block. The chain of ranking blocks stays the chain that fork choice follows.
 
 ## Ranking block vs endorser block
 
@@ -26,7 +26,7 @@ See [1.3 eb_references](../CHANGES.md#13-eb_references).
 2. Nodes fetch the EB map, then any referenced txs they lack.
 3. After an announcement window, the epoch committee (top `N_c` pools by stake) validates the EB against the ledger state of the announcing RB and votes.
 4. If votes cover at least quorum `τ` of active stake (CIP example: 75%), the EB is certified. Votes aggregate into one bitfield plus one BLS signature.
-5. A later RB in the same epoch, after `3·L_hdr + L_vote + L_diff`, may include that certificate. A certifying RB carries the certificate and no extra txs. If the next RB comes too soon, the EB is dropped. An EB announced by the last RB of an epoch is never certified.
+5. A later RB in the same epoch may include that certificate only if it is at least `ceil((3·L_hdr + L_vote + L_diff) / slotLength)` slots after the announcing RB. CIP Step 5 says a certifying RB contains either a certificate or its own transactions, and that when a certificate is included, no further transactions are allowed. The Clients section says a cert block's on-chain body is empty by convention. The State Transitions section says RBs can include both certificates and their own transactions. If the next RB comes too soon, the EB is dropped. An EB announced by the last RB of an epoch is never certified.
 
 Inclusion is opportunistic. Some EBs die because the next RB arrives before certification finishes. An RB with no certificate may still carry txs itself.
 
@@ -64,7 +64,7 @@ CIP-0164 CDDL uses compressed MinSig sizes: 96-byte G2 key, 48-byte proof. This 
 
 See [1.1.1.2 header_version_info](../CHANGES.md#1112-header_version_info).
 
-CIP-0164 swaps `protocol_version` for this pair in the header CDDL. Ledger meaning: field 0 is the producer’s highest supported major; field 1 is a self-reported software tag. Hard-fork votes still use `protocol_version`. CIP-0164 requires a new major because Leios changes consensus; CHANGES.md notes major 13 for Dijkstra.
+CIP-0164 swaps `protocol_version` for this pair in the header CDDL. Ledger meaning: field 0 is the producer’s highest supported major; field 1 is a self-reported software tag. Hard-fork votes still use `protocol_version`. CIP-0164 requires a new major because Leios changes consensus. CHANGES.md notes that hard-fork initiation may name major 13 for the Dijkstra era. Ledger era bounds set Dijkstra `ProtVerLow` and `ProtVerHigh` to 12. Intersect hard-fork planning names Phase 1 as protocol version 12.
 
 ### Protocol params 40–48
 

@@ -62,4 +62,4 @@ If several sub-transactions list the same script with different datums, the scri
 
 Plutus V4 exposes those datums on the top transaction info, keyed by the transaction that supplied each one.
 
-CIP-0118 says the field is sub-transaction only. Current CDDL, Haskell, and Agda put it on both levels.
+CIP-0118 says the field is sub-transaction only. Current CDDL and Haskell put key 24 on both bodies. The Agda record `TxBody` has `txRequiredTopLevelGuards` with no `InSubLevel`, and later Agda prose says the field is required by top- or sub-level transactions. Opening Agda prose still says only sub-level transactions can include required top-level guards.

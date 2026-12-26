@@ -17,7 +17,7 @@ Plutus V4 can see the asserted interval in the script context. It sees the live 
 
 CIP-0159 gives one reason a transaction would want the check. The minting example says the transaction that mints another token is valid only if the account balance is less than 1 million. Intervals avoid exact global balance state: an increment does not invalidate other transactions until an upper bound is met, and an exact live balance would change script inputs and fees between the mempool and inclusion. The minting example uses a native count token, which the CIP places in a later phase. Dijkstra phase 1 is ADA only.
 
-Current Plutus V4 exposes `starting_account_balance_intervals` on the top transaction info.
+Current Plutus V4 carries `starting_account_balance_intervals` on the guarding top-transaction info. CIP-0159 phase 1 says that field is not exposed.
 
 # Starting account balance intervals
 

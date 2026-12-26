@@ -26,6 +26,8 @@ New done entries are added at the top with the next number, written as literal t
 
 ## done
 
+21\. All explainers were audited and fixed
+
 20\. Moved 2.2.8.1.4 positive_interval from 01 to 00 and marked it verified. UnitInterval covers these interval types. Positive is a decoder constraint. See DIJK-0009
 
 19\. Moved 2.2.8.1.3 max_word32 and 2.2.8.1.2 positive_word32 from 01 to 00. A u32 already covers the bound. Positive is a decoder constraint. See DIJK-0008
