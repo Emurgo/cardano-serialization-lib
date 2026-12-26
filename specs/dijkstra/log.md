@@ -14,17 +14,14 @@ New done entries are added at the top with the next number, written as literal t
 
 ## next
 
-- [WIP] review the [2.2.8.1.4 positive_interval](CHANGES.md#22814-positive_interval) move to [00_NO_CHANGE.md](migration/00_NO_CHANGE.md#--22814-positive_interval). The user decided `UnitInterval` covers these interval types, and positive is a decoder constraint
-- [WIP] review the [2.2.8.1.3 max_word32](CHANGES.md#22813-max_word32) and [2.2.8.1.2 positive_word32](CHANGES.md#22812-positive_word32) move to [00_NO_CHANGE.md](migration/00_NO_CHANGE.md#--22813-max_word32). The user decided a `u32` already covers the bound, and positive is a decoder constraint
 - [WIP] review the [2.2.6.1 account_balance_interval](CHANGES.md#2261-account_balance_interval) accessors in [01_ZERO_CONFLICT.md](migration/01_ZERO_CONFLICT.md#--2261-account_balance_interval). The user asked for `get_*` readers and exact/range tests
-- [WIP] review the [1.3.1 nonempty_omap_sized16](CHANGES.md#131-nonempty_omap_sized16) move to [00_NO_CHANGE.md](migration/00_NO_CHANGE.md#--131-nonempty_omap_sized16). The user decided this CDDL container is not a standalone library type
-- [WIP] review the [1.1.1.2 header_version_info](CHANGES.md#1112-header_version_info) move back to [01_ZERO_CONFLICT.md](migration/01_ZERO_CONFLICT.md#--1112-header_version_info). The user decided the code must reflect the existing header-slot meaning with a new type
-- [04_INCOMPATIBLE_CHANGE.md](migration/04_INCOMPATIBLE_CHANGE.md) created
 - specs for next steps to be added (e.g. builder changes, new builders required, nested transactions, etc)
 - [WIP] specs review on high level yet. mempool_transaction and block_transaction moved into [03_SERIALIZATION_VARIANCE.md](migration/03_SERIALIZATION_VARIANCE.md) as serialization variances on existing Transaction
 - [WIP] CHANGES.md human review, potential more small explainers added for better context (both humans and agents) on purpose of changes.
 
 ## done
+
+24\. The log was audited and the next section was cleaned of already finished things: review the 2.2.8.1.4 positive_interval move to 00_NO_CHANGE.md; review the 2.2.8.1.3 max_word32 and 2.2.8.1.2 positive_word32 move to 00_NO_CHANGE.md; review the 1.3.1 nonempty_omap_sized16 move to 00_NO_CHANGE.md; review the 1.1.1.2 header_version_info move back to 01_ZERO_CONFLICT.md; 04_INCOMPATIBLE_CHANGE.md created
 
 23\. Specs were re-audited against CHANGES. Parent and summary headings now have spec references
 
