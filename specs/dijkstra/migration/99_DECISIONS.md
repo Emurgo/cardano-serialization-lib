@@ -50,3 +50,15 @@ REASON: `nonempty_omap_sized16` is not to be implemented as a standalone protoco
 CHANGE: `2.2.6.1 account_balance_interval` keeps `new_exact` and `new_range`. The proposed wasm API replaces `as_exact` with `get_exact`, and adds `is_exact`, `is_range`, `get_inclusive_lower_bound`, and `get_exclusive_upper_bound`. Each `get_*` returns `Option`. Status stays `UNVERIFIED PROPOSAL`.
 
 REASON: `as` does not make sense here. In scripts the entity itself was returned as one thing or another. Here the method reads a content field. Callers also need to tell an exact assertion from a range, and to read either bound. A range bound may be absent, so the bound getters return `Option`.
+
+## DIJK-0008
+
+CHANGE: `2.2.8.1.3 max_word32` and `2.2.8.1.2 positive_word32` move from `01_ZERO_CONFLICT.md` to `00_NO_CHANGE.md`. The proposals no longer add `MAX_WORD32` or `PositiveWord32`. Status stays `UNVERIFIED PROPOSAL`. The 02 `protocol_param_update` entry no longer depends on `PositiveWord32` for key 36.
+
+REASON: `max_word32` is `u32::MAX`, so a `u32` already complies. Positive is a decoder constraint, or built-in `NonZeroU32` can be used. These CDDL changes are no-change and belong in 00.
+
+## DIJK-0009
+
+CHANGE: `2.2.8.1.4 positive_interval` moves from `01_ZERO_CONFLICT.md` to `00_NO_CHANGE.md`. The proposal no longer adds `PositiveInterval`. Status becomes `VERIFIED PROPOSAL`. The 02 `protocol_param_update` entry stores keys 37 and 50 as `UnitInterval`.
+
+REASON: `UnitInterval` is to be used for all these interval types. Positive is just a decoder constraint. This CDDL change is no-change and belongs in 00.

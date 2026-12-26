@@ -635,7 +635,7 @@ Keys 55–56 usage: fees on reference-input multi-asset and datum bytes. Dijkstr
 
 ##### 2.2.8.1.2 positive_word32
 
-Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--22812-positive_word32)
+Verified proposal in [00_no_change](migration/00_NO_CHANGE.md#--22812-positive_word32)
 
 **ADDING.** `1 .. max_word32`
 
@@ -647,7 +647,7 @@ Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--22812-
 
 ##### 2.2.8.1.3 max_word32
 
-Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--22813-max_word32)
+Verified proposal in [00_no_change](migration/00_NO_CHANGE.md#--22813-max_word32)
 
 **ADDING.** `4294967295`
 
@@ -659,7 +659,7 @@ Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--22813-
 
 ##### 2.2.8.1.4 positive_interval
 
-Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--22814-positive_interval)
+Verified proposal in [00_no_change](migration/00_NO_CHANGE.md#--22814-positive_interval)
 
 **ADDING.** `#6.30([positive_int, positive_int])`
 
@@ -671,7 +671,7 @@ Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--22814-
 
 ##### 2.2.8.1.5 max_pledge_leverage
 
-Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--22815-max_pledge_leverage)
+Verified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--22815-max_pledge_leverage)
 
 **ADDING.** `nonnegative_interval/ nil`
 

@@ -1,4 +1,4 @@
-# Zero conflict changes (12/20 verified ; 0/20 done)
+# Zero conflict changes (13/17 verified ; 0/17 done)
 
 A change belongs here only when implementing it adds new files, new types, and new codec impls, and leaves every existing protocol type, field, constructor, and function unchanged.
 
@@ -110,15 +110,6 @@ mod bls_key;
 `rust/src/protocol_types/numeric/mod.rs`, after `mod big_num; pub use big_num::*;`:
 
 ```rust
-mod max_word32;
-pub use max_word32::*;
-
-mod positive_word32;
-pub use positive_word32::*;
-
-mod positive_interval;
-pub use positive_interval::*;
-
 mod max_pledge_leverage;
 pub use max_pledge_leverage::*;
 
@@ -129,8 +120,6 @@ pub use slot_interval::*;
 `rust/src/serialization/numeric/mod.rs`, after `mod big_num;`:
 
 ```rust
-mod positive_word32;
-mod positive_interval;
 mod max_pledge_leverage;
 ```
 
@@ -147,7 +136,7 @@ pub use plutus_v4_script::*;
 mod plutus_v4_script;
 ```
 
-`slot_interval` and `max_word32` are aliases or constants. They need no codec file.
+`slot_interval` is an alias. It needs no codec file.
 
 See previous decisions: [DIJK-0002](99_DECISIONS.md#dijk-0002), [DIJK-0003](99_DECISIONS.md#dijk-0003).
 
@@ -1825,237 +1814,9 @@ Imports: none beyond `AccountBalanceIntervals`. Relies on added `AccountBalanceI
 
 ---
 
-## [ ] 2.2.8.1.3 max_word32
-
-Status: UNVERIFIED PROPOSAL
-
-CHANGES.md: [2.2.8.1.3 max_word32](../CHANGES.md#22813-max_word32).
-
-CDDL addition: `max_word32 = 4294967295`.
-
-New named constant. The library already uses `u32` for `uint .size 4`. This constant names the CDDL bound. Parent CHANGES.md [2.2.8.1 protocol_param_update](../CHANGES.md#2281-protocol_param_update) is EXPANDING, so using the constant on that map stays out of this section.
-
-Folder: `rust/src/protocol_types/numeric/`. New module `max_word32`. New file `rust/src/protocol_types/numeric/max_word32.rs`. No codec file.
-
-```rust
-// rust/src/protocol_types/numeric/max_word32.rs
-pub const MAX_WORD32: u32 = 4294967295;
-```
-
-Imports: none. Relies on no other type. Later user: `PositiveWord32`.
-
----
-
-## [ ] 2.2.8.1.2 positive_word32
-
-Status: UNVERIFIED PROPOSAL
-
-CHANGES.md: [2.2.8.1.2 positive_word32](../CHANGES.md#22812-positive_word32).
-
-CDDL addition: `positive_word32 = 1 .. max_word32`.
-
-New constrained integer. Defining it is a new type. Parent CHANGES.md [2.2.8.1 protocol_param_update](../CHANGES.md#2281-protocol_param_update) is EXPANDING, so adding key 36 stays out of this section.
-
-Folder: `rust/src/protocol_types/numeric/`. New module `positive_word32`. New files:
-
-- `rust/src/protocol_types/numeric/positive_word32.rs`
-- `rust/src/serialization/numeric/positive_word32.rs`
-
-Imports: `use crate::*;`. Relies on added `MAX_WORD32`. Later user: Dijkstra `ProtocolParamUpdate` key 36.
-
-```rust
-// rust/src/protocol_types/numeric/positive_word32.rs
-use crate::*;
-
-#[wasm_bindgen]
-#[derive(
-    Clone,
-    Copy,
-    Debug,
-    Hash,
-    Eq,
-    Ord,
-    PartialEq,
-    PartialOrd,
-    serde::Serialize,
-    serde::Deserialize,
-    JsonSchema,
-)]
-pub struct PositiveWord32(u32);
-
-impl_to_from!(PositiveWord32);
-
-#[wasm_bindgen]
-impl PositiveWord32 {
-    pub fn new(value: u32) -> Result<Self, JsError> {
-        if value == 0 || value > MAX_WORD32 {
-            return Err(JsError::from_str("positive_word32 must be 1 .. max_word32"));
-        }
-        Ok(Self(value))
-    }
-
-    pub fn value(&self) -> u32 {
-        self.0
-    }
-}
-```
-
-```rust
-// rust/src/serialization/numeric/positive_word32.rs
-use crate::*;
-
-impl cbor_event::se::Serialize for PositiveWord32 {
-    fn serialize<'se, W: Write>(
-        &self,
-        serializer: &'se mut Serializer<W>,
-    ) -> cbor_event::Result<&'se mut Serializer<W>> {
-        self.0.serialize(serializer)
-    }
-}
-
-impl Deserialize for PositiveWord32 {
-    fn deserialize<R: BufRead + Seek>(raw: &mut Deserializer<R>) -> Result<Self, DeserializeError> {
-        let value = u32::deserialize(raw)?;
-        if value == 0 {
-            return Err(DeserializeError::new(
-                "PositiveWord32",
-                DeserializeFailure::CustomError(String::from(
-                    "positive_word32 must be 1 .. max_word32",
-                )),
-            ));
-        }
-        Ok(PositiveWord32(value))
-    }
-}
-```
-
-Land `MAX_WORD32` first. Leave `ProtocolParamUpdate` unchanged.
-
----
-
-## [ ] 2.2.8.1.4 positive_interval
-
-Status: UNVERIFIED PROPOSAL
-
-CHANGES.md: [2.2.8.1.4 positive_interval](../CHANGES.md#22814-positive_interval).
-
-CDDL addition: `positive_interval = #6.30([positive_int, positive_int])`.
-
-New tag-30 rational whose numerator and denominator are both at least 1. Conway CDDL already has `nonnegative_interval = #6.30([uint, positive_int])`. The library encodes both `unit_interval` and `nonnegative_interval` as `UnitInterval`, which allows a zero numerator. `PositiveInterval` is a new type with both parts positive.
-
-Defining it is a new type. Parent CHANGES.md [2.2.8.1 protocol_param_update](../CHANGES.md#2281-protocol_param_update) is EXPANDING, so adding keys 37 and 50 stays out of this section.
-
-Folder: `rust/src/protocol_types/numeric/`. New module `positive_interval`. New files:
-
-- `rust/src/protocol_types/numeric/positive_interval.rs`
-- `rust/src/serialization/numeric/positive_interval.rs`
-
-Imports: `use crate::*;`. Relies on existing `BigNum`. Later user: Dijkstra `ProtocolParamUpdate` keys 37 and 50.
-
-```rust
-// rust/src/protocol_types/numeric/positive_interval.rs
-use crate::*;
-
-#[wasm_bindgen]
-#[derive(
-    Clone,
-    Debug,
-    Hash,
-    Eq,
-    Ord,
-    PartialEq,
-    PartialOrd,
-    serde::Serialize,
-    serde::Deserialize,
-    JsonSchema,
-)]
-pub struct PositiveInterval {
-    numerator: BigNum,
-    denominator: BigNum,
-}
-
-impl_to_from!(PositiveInterval);
-
-#[wasm_bindgen]
-impl PositiveInterval {
-    pub fn numerator(&self) -> BigNum {
-        self.numerator.clone()
-    }
-
-    pub fn denominator(&self) -> BigNum {
-        self.denominator.clone()
-    }
-
-    pub fn new(numerator: &BigNum, denominator: &BigNum) -> Result<Self, JsError> {
-        if numerator.is_zero() || denominator.is_zero() {
-            return Err(JsError::from_str(
-                "positive_interval requires positive numerator and denominator",
-            ));
-        }
-        Ok(Self {
-            numerator: numerator.clone(),
-            denominator: denominator.clone(),
-        })
-    }
-}
-```
-
-```rust
-// rust/src/serialization/numeric/positive_interval.rs
-use crate::*;
-
-impl cbor_event::se::Serialize for PositiveInterval {
-    fn serialize<'se, W: Write>(
-        &self,
-        serializer: &'se mut Serializer<W>,
-    ) -> cbor_event::Result<&'se mut Serializer<W>> {
-        serializer.write_tag(30u64)?;
-        serializer.write_array(cbor_event::Len::Len(2))?;
-        self.numerator.serialize(serializer)?;
-        self.denominator.serialize(serializer)?;
-        Ok(serializer)
-    }
-}
-
-impl Deserialize for PositiveInterval {
-    fn deserialize<R: BufRead + Seek>(raw: &mut Deserializer<R>) -> Result<Self, DeserializeError> {
-        (|| -> Result<_, DeserializeError> {
-            let tag = raw.tag()?;
-            if tag != 30 {
-                return Err(DeserializeError::new(
-                    "PositiveInterval",
-                    DeserializeFailure::TagMismatch {
-                        found: tag,
-                        expected: 30,
-                    },
-                ));
-            }
-            let _len = raw.array()?;
-            let numerator = BigNum::deserialize(raw)?;
-            let denominator = BigNum::deserialize(raw)?;
-            if numerator.is_zero() || denominator.is_zero() {
-                return Err(DeserializeFailure::CustomError(String::from(
-                    "positive_interval requires positive numerator and denominator",
-                ))
-                .into());
-            }
-            Ok(PositiveInterval {
-                numerator,
-                denominator,
-            })
-        })()
-        .map_err(|e| e.annotate("PositiveInterval"))
-    }
-}
-```
-
-Leave `UnitInterval` unchanged.
-
----
-
 ## [ ] 2.2.8.1.5 max_pledge_leverage
 
-Status: UNVERIFIED PROPOSAL
+Status: VERIFIED PROPOSAL
 
 CHANGES.md: [2.2.8.1.5 max_pledge_leverage](../CHANGES.md#22815-max_pledge_leverage).
 

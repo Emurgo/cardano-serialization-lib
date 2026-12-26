@@ -1,4 +1,4 @@
-# No change (5/5 verified ; 0/5 done)
+# No change (8/8 verified ; 0/8 done)
 
 This spec lists protocol CDDL changes deemed compatible with the existing library implementation and requiring no implementation change.
 
@@ -34,6 +34,67 @@ No extra Rust type. The bounds live in `EbReferences::insert` and in `Deserializ
 Imports: none beyond `EbReferences`. Relies on `EbReferences` as the concrete map. Later user: none besides `EbReferences`.
 
 If a second concrete map appears later, extract a crate-private helper then. That extraction would edit `eb_references.rs`, which is a new file from this migration.
+
+---
+
+## [ ] 2.2.8.1.3 max_word32
+
+Status: VERIFIED PROPOSAL
+
+CHANGES.md: [2.2.8.1.3 max_word32](../CHANGES.md#22813-max_word32).
+
+See previous decisions: [DIJK-0008](99_DECISIONS.md#dijk-0008).
+
+CDDL addition: `max_word32 = 4294967295`.
+
+`max_word32` is `u32::MAX`. A `u32` already complies. The library already uses `u32` for `uint .size 4`. No new constant. No codec update. Leave existing `u32` fields unchanged.
+
+Parent CHANGES.md [2.2.8.1 protocol_param_update](../CHANGES.md#2281-protocol_param_update) is EXPANDING. Using this bound on that map stays out of this section. Later user: [2.2.8.1.2](#--22812-positive_word32).
+
+---
+
+## [ ] 2.2.8.1.2 positive_word32
+
+Status: VERIFIED PROPOSAL
+
+CHANGES.md: [2.2.8.1.2 positive_word32](../CHANGES.md#22812-positive_word32).
+
+See previous decisions: [DIJK-0008](99_DECISIONS.md#dijk-0008).
+
+CDDL addition: `positive_word32 = 1 .. max_word32`.
+
+A `u32` already holds every value in `1 .. max_word32`, because [max_word32](#--22813-max_word32) is `u32::MAX`. The only extra `u32` value is `0`. Positive is a decoder constraint: decode `u32` and reject `0`. Built-in `NonZeroU32` can be used instead. No new `PositiveWord32` type. No separate codec file for a new type.
+
+Parent CHANGES.md [2.2.8.1 protocol_param_update](../CHANGES.md#2281-protocol_param_update) is EXPANDING. Adding key 36 stays out of this section. The 02 expand can store key 36 as `u32` and reject `0` on decode, or store `NonZeroU32`.
+
+Land [2.2.8.1.3](#--22813-max_word32) first. Leave `ProtocolParamUpdate` unchanged here.
+
+---
+
+## [ ] 2.2.8.1.4 positive_interval
+
+Status: VERIFIED PROPOSAL
+
+CHANGES.md: [2.2.8.1.4 positive_interval](../CHANGES.md#22814-positive_interval).
+
+See previous decisions: [DIJK-0009](99_DECISIONS.md#dijk-0009).
+
+CDDL addition: `positive_interval = #6.30([positive_int, positive_int])`.
+
+Use `UnitInterval` for these interval types: `unit_interval`, `nonnegative_interval`, and `positive_interval`. All three are tag 30 with a 2-array of unsigned integers. The existing type is `UnitInterval` in `rust/src/lib.rs`. Serialize writes tag 30, the array, numerator, and denominator. Deserialize reads that same shape. `UnitInterval::new` stores any `BigNum` pair.
+
+Positive is a decoder constraint: after `UnitInterval` decode, reject a zero numerator or a zero denominator. No new `PositiveInterval` type. No separate codec file for a new type.
+
+```rust
+pub struct UnitInterval {
+    numerator: BigNum,
+    denominator: BigNum,
+}
+```
+
+Parent CHANGES.md [2.2.8.1 protocol_param_update](../CHANGES.md#2281-protocol_param_update) is EXPANDING. Adding keys 37 and 50 stays out of this section. The 02 expand can store those keys as `UnitInterval` and reject zero parts on decode.
+
+Leave `UnitInterval` unchanged here. Leave `ProtocolParamUpdate` unchanged here.
 
 ---
 
