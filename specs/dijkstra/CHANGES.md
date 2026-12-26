@@ -112,7 +112,7 @@ Dijkstra: `vrf_cert = [bytes .size 64, bytes .size 80]`
 
 #### 1.1.1.2 header_version_info
 
-Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--1112-header_version_info)
+Verified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--1112-header_version_info)
 
 **ADDING.** Replaces `protocol_version` in the header.
 

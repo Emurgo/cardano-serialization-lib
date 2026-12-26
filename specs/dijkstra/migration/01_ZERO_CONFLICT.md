@@ -1,4 +1,4 @@
-# Zero conflict changes (1/21 verified ; 0/21 done)
+# Zero conflict changes (2/21 verified ; 0/21 done)
 
 A change belongs here only when implementing it adds new files, new types, and new codec impls, and leaves every existing protocol type, field, constructor, and function unchanged.
 
@@ -155,7 +155,7 @@ See previous decisions: [DIJK-0002](99_DECISIONS.md#dijk-0002), [DIJK-0003](99_D
 
 ## [ ] 1.1.1.2 header_version_info
 
-Status: UNVERIFIED PROPOSAL
+Status: VERIFIED PROPOSAL
 
 CHANGES.md: [1.1.1.2 header_version_info](../CHANGES.md#1112-header_version_info).
 
