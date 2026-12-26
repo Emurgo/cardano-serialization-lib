@@ -18,7 +18,7 @@ Each subsection below:
 
 Land order follows dependencies: a type or tighten appears above the entry that uses it.
 
-Land [01](01_ZERO_CONFLICT.md) `EbReferencesAnnouncement` and `BlockBody`, [03](03_SERIALIZATION_VARIANCE.md) `Transaction` formats, and [00](00_NO_CHANGE.md) `header_version_info` reuse of `ProtocolVersion` before the header and block entries in this file. Land [02 `guards`](02_COMPATIBLE_EXPAND.md#--221-guards) before [2.2.3.2 sub_transaction_body](#--2232-sub_transaction_body). Land 01 `RequiredTopLevelGuards`, `DirectDeposits`, and `AccountBalanceIntervals` before that body as well. Nested body, certificate, output, witness, and redeemer entries can land on their own.
+Land [01](01_ZERO_CONFLICT.md) `HeaderVersionInfo`, `EbReferencesAnnouncement`, and `BlockBody`, and [03](03_SERIALIZATION_VARIANCE.md) `Transaction` formats, before the header and block entries in this file. Land [02 `guards`](02_COMPATIBLE_EXPAND.md#--221-guards) before [2.2.3.2 sub_transaction_body](#--2232-sub_transaction_body). Land 01 `RequiredTopLevelGuards`, `DirectDeposits`, and `AccountBalanceIntervals` before that body as well. Nested body, certificate, output, witness, and redeemer entries can land on their own.
 
 New entries start as `UNVERIFIED PROPOSAL`.
 
@@ -149,7 +149,7 @@ header_body =
   ]
 ```
 
-Keep this entry. Field 9 stays a 2-tuple of `uint .size 4`. [00](00_NO_CHANGE.md#--1112-header_version_info) already reuses `ProtocolVersion` for `header_version_info`. The incompatible part is the two trailing fields. A Conway header ends after field 9. A Dijkstra decoder that requires fields 10 and 11 rejects that header. A Conway decoder that stops after field 9 rejects a Dijkstra header, or leaves the extra items unread.
+Keep this entry. Field 9 stays a 2-tuple of `uint .size 4`. The slot changes to a binary-compatible but different type: [01 `HeaderVersionInfo`](01_ZERO_CONFLICT.md#--1112-header_version_info). See [DIJK-0005](99_DECISIONS.md#dijk-0005). The incompatible part is the two trailing fields. A Conway header ends after field 9. A Dijkstra decoder that requires fields 10 and 11 rejects that header. A Conway decoder that stops after field 9 rejects a Dijkstra header, or leaves the extra items unread.
 
 `Header` itself stays `[header_body, body_signature]`. CHANGES.md [1.1 header](../CHANGES.md#11-header) is a parent whose own tuple did not change.
 
@@ -158,30 +158,47 @@ Folder: existing modules. Edit:
 - `rust/src/protocol_types/block/header_body.rs`
 - `rust/src/serialization/block/header_body.rs`
 
-Current `HeaderBody` stores `protocol_version: ProtocolVersion`. Constructors `new` and `new_headerbody` take that value. Serialize writes array length 15 and embeds `protocol_version` as two integers. Deserialize reads `protocol_version` after `operational_cert` and stops.
+Current `HeaderBody` stores `protocol_version: ProtocolVersion`. Constructors `new` and `new_headerbody` take that value. Getter `protocol_version` returns it. Serialize writes array length 15 and embeds `protocol_version` as two integers. Deserialize reads `protocol_version` after `operational_cert` and stops.
 
-Keep the field name `protocol_version` and the getters, matching [DIJK-0001](99_DECISIONS.md#dijk-0001). Add:
+See previous decisions: [DIJK-0005](99_DECISIONS.md#dijk-0005). On the Dijkstra `HeaderBody`, store `header_version_info: HeaderVersionInfo`. Add getter `header_version_info` that returns that type. Keep getter `protocol_version`, marked deprecated. It converts the stored `header_version_info` into `ProtocolVersion`: major from `highest_supported_major_version`, minor from `self_reported_software_tag`. Dijkstra constructors take `HeaderVersionInfo`. Conway-era `HeaderBody` can keep `ProtocolVersion`.
+
+Also add:
 
 - `block_body_contains_leios_cert: bool`
 - `eb_references_announcement: Option<EbReferencesAnnouncement>`
 
-Add getters and a Dijkstra constructor, or extend `new_headerbody`. After `protocol_version`, serialize the bool, then the announcement or `nil`. Deserialize those two fields. Require the array to end.
+After `header_version_info`, serialize the bool, then the announcement or `nil`. Deserialize those two fields. Require the array to end.
 
 Current serialize always writes length 15. That count matches the older two-VRF header: seven items through the second VRF, then size, hash, four operational-cert items, two version items. Deserialize already accepts a single `vrf_result`. Keep that dual-VRF read path for historical headers. For a Dijkstra header the CDDL has one `vrf_result`. Write the Dijkstra array length from the fields actually emitted: single VRF, embedded operational cert, embedded version pair, bool, announcement.
 
 `HeaderLeaderCertEnum::NonceAndLeader` stays for old headers. A Dijkstra header uses `VrfResult`.
 
-Imports: none beyond `crate::*`. Relies on [1.1.1.1](#--1111-vrf_cert), [00 `header_version_info`](00_NO_CHANGE.md#--1112-header_version_info), and 01 `EbReferencesAnnouncement`. Later user: Dijkstra `Header`, then [1. block](#--1-block).
+Imports: none beyond `crate::*`. Relies on [1.1.1.1](#--1111-vrf_cert), [01 `HeaderVersionInfo`](01_ZERO_CONFLICT.md#--1112-header_version_info), and 01 `EbReferencesAnnouncement`. Later user: Dijkstra `Header`, then [1. block](#--1-block).
 
 ```rust
 // rust/src/protocol_types/block/header_body.rs
-    pub(crate) protocol_version: ProtocolVersion,
+    pub(crate) header_version_info: HeaderVersionInfo,
     pub(crate) block_body_contains_leios_cert: bool,
     pub(crate) eb_references_announcement: Option<EbReferencesAnnouncement>,
 ```
 
 ```rust
 // rust/src/protocol_types/block/header_body.rs
+    pub fn header_version_info(&self) -> HeaderVersionInfo {
+        self.header_version_info.clone()
+    }
+
+    /// !!! DEPRECATED !!!
+    /// Converts header_version_info into ProtocolVersion.
+    /// Use header_version_info instead.
+    #[deprecated(note = "Use header_version_info instead")]
+    pub fn protocol_version(&self) -> ProtocolVersion {
+        ProtocolVersion::new(
+            self.header_version_info.highest_supported_major_version(),
+            self.header_version_info.self_reported_software_tag(),
+        )
+    }
+
     pub fn block_body_contains_leios_cert(&self) -> bool {
         self.block_body_contains_leios_cert
     }
@@ -193,7 +210,7 @@ Imports: none beyond `crate::*`. Relies on [1.1.1.1](#--1111-vrf_cert), [00 `hea
 
 ```rust
 // rust/src/serialization/block/header_body.rs
-        self.protocol_version
+        self.header_version_info
             .serialize_as_embedded_group(serializer)?;
         serializer.write_special(CBORSpecial::Bool(
             self.block_body_contains_leios_cert,
@@ -207,14 +224,14 @@ Imports: none beyond `crate::*`. Relies on [1.1.1.1](#--1111-vrf_cert), [00 `hea
 
 ```rust
 // rust/src/serialization/block/header_body.rs
-        let protocol_version = (|| -> Result<_, DeserializeError> {
+        let header_version_info = (|| -> Result<_, DeserializeError> {
             if raw.cbor_type()? == CBORType::Array {
-                Ok(ProtocolVersion::deserialize(raw)?)
+                Ok(HeaderVersionInfo::deserialize(raw)?)
             } else {
-                Ok(ProtocolVersion::deserialize_as_embedded_group(raw, len)?)
+                Ok(HeaderVersionInfo::deserialize_as_embedded_group(raw, len)?)
             }
         })()
-            .map_err(|e| e.annotate("protocol_version"))?;
+            .map_err(|e| e.annotate("header_version_info"))?;
         let block_body_contains_leios_cert =
             (|| -> Result<_, DeserializeError> { Ok(bool::deserialize(raw)?) })()
                 .map_err(|e| e.annotate("block_body_contains_leios_cert"))?;
@@ -232,9 +249,9 @@ Imports: none beyond `crate::*`. Relies on [1.1.1.1](#--1111-vrf_cert), [00 `hea
             .map_err(|e| e.annotate("eb_references_announcement"))?;
 ```
 
-Historical Conway headers need the current decoder, which stops after `protocol_version`. Keep that path for pre-Dijkstra eras. `VersionedBlock` already carries `era_code`. Era 7 is Conway. Add a Dijkstra era arm that uses this header codec. Do not make one `HeaderBody` decoder guess the era from leftover bytes alone: a Conway header ends after field 9, and a Dijkstra header always carries fields 10 and 11.
+Historical Conway headers need the current decoder, which stops after `protocol_version`. Keep that path for pre-Dijkstra eras. That Conway path can keep `ProtocolVersion`. `VersionedBlock` already carries `era_code`. Era 7 is Conway. Add a Dijkstra era arm that uses this header codec. Do not make one `HeaderBody` decoder guess the era from leftover bytes alone: a Conway header ends after field 9, and a Dijkstra header always carries fields 10 and 11.
 
-Land [1.1.1.1](#--1111-vrf_cert) and 01 `EbReferencesAnnouncement` first.
+Land [1.1.1.1](#--1111-vrf_cert), 01 `HeaderVersionInfo`, and 01 `EbReferencesAnnouncement` first.
 
 ---
 

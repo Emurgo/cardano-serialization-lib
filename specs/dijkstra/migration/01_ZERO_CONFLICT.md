@@ -1,4 +1,4 @@
-# Zero conflict changes (1/20 verified ; 0/20 done)
+# Zero conflict changes (1/21 verified ; 0/21 done)
 
 A change belongs here only when implementing it adds new files, new types, and new codec impls, and leaves every existing protocol type, field, constructor, and function unchanged.
 
@@ -27,6 +27,9 @@ Registration to add when the new modules land:
 `rust/src/protocol_types/block/mod.rs`, after `mod header_body; pub use header_body::*;`:
 
 ```rust
+mod header_version_info;
+pub use header_version_info::*;
+
 mod eb_references_announcement;
 pub use eb_references_announcement::*;
 
@@ -52,6 +55,7 @@ pub use eb_references::*;
 `rust/src/serialization/block/mod.rs`, after `mod header_body;`:
 
 ```rust
+mod header_version_info;
 mod eb_references_announcement;
 mod leios_signature;
 mod leios_certificate;
@@ -146,6 +150,152 @@ mod plutus_v4_script;
 `slot_interval` and `max_word32` are aliases or constants. They need no codec file.
 
 See previous decisions: [DIJK-0002](99_DECISIONS.md#dijk-0002), [DIJK-0003](99_DECISIONS.md#dijk-0003).
+
+---
+
+## [ ] 1.1.1.2 header_version_info
+
+Status: UNVERIFIED PROPOSAL
+
+CHANGES.md: [1.1.1.2 header_version_info](../CHANGES.md#1112-header_version_info).
+
+See previous decisions: [DIJK-0005](99_DECISIONS.md#dijk-0005).
+
+CDDL addition:
+
+```
+header_version_info =
+  [ highest_supported_major_version : uint .size 4
+  , self_reported_software_tag : uint .size 4
+  ]
+```
+
+Conway header field 9 is `protocol_version = [major_protocol_version, uint .size 4]`. Dijkstra puts `header_version_info` in that same slot. Both encodings are a 2-tuple of `uint .size 4`. The bytes match. The names do not.
+
+Conway and earlier eras already used this slot for the same semantics. The first number was already the highest major the producer supports. Conway named the pair `protocol_version`. Dijkstra does not change the meaning. Dijkstra only reflects that existing meaning in the naming. See [header version vs protocol version](../explainers/header-version-vs-protocol-version.md) and [ledger issue 5763](https://github.com/IntersectMBO/cardano-ledger/issues/5763).
+
+Defining the pair is a new type. Do not reuse `ProtocolVersion`. `ProtocolVersion` stays on hard-fork actions. Parent CHANGES.md [1.1.1 header_body](../CHANGES.md#111-header_body) is CHANGING, so storing the new type on `HeaderBody` stays out of this section. That wiring is [04 `header_body`](04_INCOMPATIBLE_CHANGE.md#--1111-header_body).
+
+Folder: `rust/src/protocol_types/block/`. New module `header_version_info`. New files:
+
+- `rust/src/protocol_types/block/header_version_info.rs`
+- `rust/src/serialization/block/header_version_info.rs`
+
+Copy `ProtocolVersion` from `rust/src/lib.rs` and its codec from `rust/src/serialization/general.rs`. Rename the type and the methods. Leave `ProtocolVersion` unchanged.
+
+The `HeaderVersionInfo` declaration must include comments and docs. Those comments must say how this type is semantically different from `ProtocolVersion`. Conway and earlier eras already used this slot for the same meaning. Dijkstra only reflects that existing meaning in the type and method names. `ProtocolVersion` remains the era protocol version used by hard-fork actions. Link [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164), [CIP-0203](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0203), and especially [ledger issue 5763](https://github.com/IntersectMBO/cardano-ledger/issues/5763).
+
+Imports: `use crate::*;`. Relies on existing `u32`. Later user: Dijkstra `HeaderBody` field 9.
+
+```rust
+// rust/src/protocol_types/block/header_version_info.rs
+use crate::*;
+
+#[wasm_bindgen]
+#[derive(
+    Clone,
+    Debug,
+    Hash,
+    Eq,
+    Ord,
+    PartialEq,
+    PartialOrd,
+    serde::Serialize,
+    serde::Deserialize,
+    JsonSchema,
+)]
+pub struct HeaderVersionInfo {
+    highest_supported_major_version: u32,
+    self_reported_software_tag: u32,
+}
+
+impl_to_from!(HeaderVersionInfo);
+
+#[wasm_bindgen]
+impl HeaderVersionInfo {
+    pub fn highest_supported_major_version(&self) -> u32 {
+        self.highest_supported_major_version
+    }
+
+    pub fn self_reported_software_tag(&self) -> u32 {
+        self.self_reported_software_tag
+    }
+
+    pub fn new(
+        highest_supported_major_version: u32,
+        self_reported_software_tag: u32,
+    ) -> Self {
+        Self {
+            highest_supported_major_version,
+            self_reported_software_tag,
+        }
+    }
+}
+```
+
+```rust
+// rust/src/serialization/block/header_version_info.rs
+use crate::*;
+
+impl cbor_event::se::Serialize for HeaderVersionInfo {
+    fn serialize<'se, W: Write>(
+        &self,
+        serializer: &'se mut Serializer<W>,
+    ) -> cbor_event::Result<&'se mut Serializer<W>> {
+        serializer.write_array(cbor_event::Len::Len(2))?;
+        self.serialize_as_embedded_group(serializer)
+    }
+}
+
+impl SerializeEmbeddedGroup for HeaderVersionInfo {
+    fn serialize_as_embedded_group<'se, W: Write>(
+        &self,
+        serializer: &'se mut Serializer<W>,
+    ) -> cbor_event::Result<&'se mut Serializer<W>> {
+        self.highest_supported_major_version.serialize(serializer)?;
+        self.self_reported_software_tag.serialize(serializer)?;
+        Ok(serializer)
+    }
+}
+
+impl Deserialize for HeaderVersionInfo {
+    fn deserialize<R: BufRead + Seek>(raw: &mut Deserializer<R>) -> Result<Self, DeserializeError> {
+        (|| -> Result<_, DeserializeError> {
+            let len = raw.array()?;
+            let ret = Self::deserialize_as_embedded_group(raw, len);
+            match len {
+                cbor_event::Len::Len(_) => {}
+                cbor_event::Len::Indefinite => match raw.special()? {
+                    CBORSpecial::Break => {}
+                    _ => return Err(DeserializeFailure::EndingBreakMissing.into()),
+                },
+            }
+            ret
+        })()
+        .map_err(|e| e.annotate("HeaderVersionInfo"))
+    }
+}
+
+impl DeserializeEmbeddedGroup for HeaderVersionInfo {
+    fn deserialize_as_embedded_group<R: BufRead + Seek>(
+        raw: &mut Deserializer<R>,
+        _: cbor_event::Len,
+    ) -> Result<Self, DeserializeError> {
+        let highest_supported_major_version =
+            (|| -> Result<_, DeserializeError> { Ok(u32::deserialize(raw)?) })()
+                .map_err(|e| e.annotate("highest_supported_major_version"))?;
+        let self_reported_software_tag =
+            (|| -> Result<_, DeserializeError> { Ok(u32::deserialize(raw)?) })()
+                .map_err(|e| e.annotate("self_reported_software_tag"))?;
+        Ok(HeaderVersionInfo {
+            highest_supported_major_version,
+            self_reported_software_tag,
+        })
+    }
+}
+```
+
+The new codec accepts the same two-`u32` bytes `ProtocolVersion` already accepts. No era check. No major cap.
 
 ---
 

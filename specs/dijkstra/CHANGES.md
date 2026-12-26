@@ -112,13 +112,15 @@ Dijkstra: `vrf_cert = [bytes .size 64, bytes .size 80]`
 
 #### 1.1.1.2 header_version_info
 
-Unverified proposal in [00_no_change](migration/00_NO_CHANGE.md#--1112-header_version_info)
+Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--1112-header_version_info)
 
 **ADDING.** Replaces `protocol_version` in the header.
 
 **CIP:** [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164). Related: [CIP-0203](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0203). See [header version vs protocol version](explainers/header-version-vs-protocol-version.md).
 
 **Usage:** Header parsers stop reading `[major, minor]` from the header. Field 0 is the producer’s highest supported major. Field 1 is a self-reported software tag. Hard-fork votes still use `protocol_version`. See [header version vs protocol version](explainers/header-version-vs-protocol-version.md).
+
+Conway and earlier eras already used this header slot for the same semantics. The first number was already the highest major the producer supports. Conway named the pair `protocol_version`. Dijkstra does not change the meaning. Dijkstra only reflects that existing meaning in the naming. Main source: [ledger issue 5763](https://github.com/IntersectMBO/cardano-ledger/issues/5763).
 
 **Motivation:** CIP-0203 says ledger rules only depend on the major version, and the minor version has no impact on block validity, hard-fork initiation, or era selection. In the Dijkstra era, the ledger makes this explicit. The header carries `header_version_info` instead of `protocol_version`, with the second field being renamed to `self_reported_software_tag`. CIP-0203 also writes the first field as `highest_supported_major_version`. The CIP says the signalling value is a self-reported value, and there is no way to validate the block was actually produced by the software that it is claiming. See [header version vs protocol version](explainers/header-version-vs-protocol-version.md).
 
