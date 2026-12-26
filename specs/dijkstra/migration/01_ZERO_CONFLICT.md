@@ -1,4 +1,4 @@
-# Zero conflict changes (2/21 verified ; 0/21 done)
+# Zero conflict changes (5/21 verified ; 0/21 done)
 
 A change belongs here only when implementing it adds new files, new types, and new codec impls, and leaves every existing protocol type, field, constructor, and function unchanged.
 
@@ -417,7 +417,7 @@ Leave `HeaderBody` unchanged.
 
 ## [ ] 1.2.2.1 leios_signature
 
-Status: UNVERIFIED PROPOSAL
+Status: VERIFIED PROPOSAL
 
 CHANGES.md: [1.2.2.1 leios_signature](../CHANGES.md#1221-leios_signature).
 
@@ -549,7 +549,7 @@ impl Deserialize for LeiosSignature {
 
 ## [ ] 1.2.2 leios_certificate
 
-Status: UNVERIFIED PROPOSAL
+Status: VERIFIED PROPOSAL
 
 CHANGES.md: [1.2.2 leios_certificate](../CHANGES.md#122-leios_certificate).
 
@@ -653,7 +653,7 @@ Land `LeiosSignature` first. Leave `Block` and `BlockBody` wiring of certificate
 
 ## [ ] 1.2.3 peras_certificate
 
-Status: UNVERIFIED PROPOSAL
+Status: VERIFIED PROPOSAL
 
 CHANGES.md: [1.2.3 peras_certificate](../CHANGES.md#123-peras_certificate).
 

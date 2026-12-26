@@ -195,7 +195,7 @@ See [2. transaction](#2-transaction) for body, witness, and aux-data changes.
 
 ### 1.2.2 leios_certificate
 
-Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--122-leios_certificate)
+Verified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--122-leios_certificate)
 
 **ADDING.**
 
@@ -214,7 +214,7 @@ leios_certificate =
 
 #### 1.2.2.1 leios_signature
 
-Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--1221-leios_signature)
+Verified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--1221-leios_signature)
 
 **ADDING.** `leios_signature = bytes .size 48`
 
@@ -226,7 +226,7 @@ Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--1221-l
 
 ### 1.2.3 peras_certificate
 
-Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--123-peras_certificate)
+Verified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--123-peras_certificate)
 
 **ADDING.** `peras_certificate = bytes`
 
