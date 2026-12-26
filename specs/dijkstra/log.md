@@ -14,12 +14,15 @@ New done entries are added at the top with the next number, written as literal t
 
 ## next
 
+- [WIP] [1.1.1.2 header_version_info](CHANGES.md#1112-header_version_info) meaning change still needs consideration, including whether code must reflect it
 - [04_INCOMPATIBLE_CHANGE.md](migration/04_INCOMPATIBLE_CHANGE.md) created
 - specs for next steps to be added (e.g. builder changes, new builders required, nested transactions, etc)
 - [WIP] specs review on high level yet. mempool_transaction and block_transaction moved into [03_SERIALIZATION_VARIANCE.md](migration/03_SERIALIZATION_VARIANCE.md) as serialization variances on existing Transaction
 - [WIP] CHANGES.md human review, potential more small explainers added for better context (both humans and agents) on purpose of changes.
 
 ## done
+
+15\. Marked 1.1.1.2 header_version_info unverified again. The meaning change still needs consideration, including whether code must reflect it
 
 14\. Added migration spec 04_incompatible_change for remaining CHANGES.md sections that old bytes cannot keep, or that remove old types
 

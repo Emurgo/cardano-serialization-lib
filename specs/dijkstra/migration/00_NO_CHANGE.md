@@ -1,4 +1,4 @@
-# No change (1/5 verified ; 0/5 done)
+# No change (4/5 verified ; 0/5 done)
 
 This spec lists protocol CDDL changes deemed compatible with the existing library implementation and requiring no implementation change.
 
@@ -13,7 +13,7 @@ Each subsection below:
 
 ## [ ] 1.1.1.2 header_version_info
 
-Status: VERIFIED PROPOSAL
+Status: UNVERIFIED PROPOSAL
 
 CHANGES.md: [1.1.1.2 header_version_info](../CHANGES.md#1112-header_version_info).
 
@@ -146,7 +146,7 @@ Hard-fork votes still use `protocol_version`. `ProtocolVersion` already serves t
 
 ## [ ] 2.2.8.2.1 major_protocol_version
 
-Status: UNVERIFIED PROPOSAL
+Status: VERIFIED PROPOSAL
 
 CHANGES.md: [2.2.8.2.1 major_protocol_version](../CHANGES.md#22821-major_protocol_version).
 
@@ -183,7 +183,7 @@ Parent CHANGES.md [2.2.8.2 protocol_version](../CHANGES.md#2282-protocol_version
 
 ## [ ] 2.2.8.2 protocol_version
 
-Status: UNVERIFIED PROPOSAL
+Status: VERIFIED PROPOSAL
 
 CHANGES.md: [2.2.8.2 protocol_version](../CHANGES.md#2282-protocol_version).
 
@@ -224,7 +224,7 @@ Re-read against the current files: both this section and [2.2.8.2.1](../CHANGES.
 
 ## [ ] 2.2.8 proposal_procedures
 
-Status: UNVERIFIED PROPOSAL
+Status: VERIFIED PROPOSAL
 
 CHANGES.md: [2.2.8 proposal_procedures](../CHANGES.md#228-proposal_procedures).
 
@@ -279,7 +279,7 @@ Land [2.2.8.2](#--2282-protocol_version) first. The 02 expand of `protocol_param
 
 ## [ ] 2.7 withdrawals
 
-Status: UNVERIFIED PROPOSAL
+Status: VERIFIED PROPOSAL
 
 CHANGES.md: [2.7 withdrawals](../CHANGES.md#27-withdrawals).
 

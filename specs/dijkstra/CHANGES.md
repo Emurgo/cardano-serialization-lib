@@ -112,13 +112,15 @@ Dijkstra: `vrf_cert = [bytes .size 64, bytes .size 80]`
 
 #### 1.1.1.2 header_version_info
 
-Verified proposal in [00_no_change](migration/00_NO_CHANGE.md#--1112-header_version_info)
+Unverified proposal in [00_no_change](migration/00_NO_CHANGE.md#--1112-header_version_info)
 
 **ADDING.** Replaces `protocol_version` in the header.
 
-**CIP:** [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164)
+**CIP:** [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164). Related: [CIP-0203](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0203). See [header version vs protocol version](explainers/header-version-vs-protocol-version.md).
 
-**Usage:** Header parsers stop reading `[major, minor]` from the header. Field 0 is the producer’s highest supported major. Field 1 is a self-reported software tag. Hard-fork votes still use `protocol_version`. See [Leios blocks](explainers/leios-blocks.md).
+**Usage:** Header parsers stop reading `[major, minor]` from the header. Field 0 is the producer’s highest supported major. Field 1 is a self-reported software tag. Hard-fork votes still use `protocol_version`. See [header version vs protocol version](explainers/header-version-vs-protocol-version.md).
+
+**Motivation:** CIP-0203 says ledger rules only depend on the major version, and the minor version has no impact on block validity, hard-fork initiation, or era selection. In the Dijkstra era, the ledger makes this explicit. The header carries `header_version_info` instead of `protocol_version`, with the second field being renamed to `self_reported_software_tag`. CIP-0203 also writes the first field as `highest_supported_major_version`. The CIP says the signalling value is a self-reported value, and there is no way to validate the block was actually produced by the software that it is claiming. See [header version vs protocol version](explainers/header-version-vs-protocol-version.md).
 
 ```
 header_version_info =
@@ -543,7 +545,7 @@ Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--227-st
 
 ### 2.2.8 proposal_procedures
 
-Unverified proposal in [00_no_change](migration/00_NO_CHANGE.md#--228-proposal_procedures)
+Verified proposal in [00_no_change](migration/00_NO_CHANGE.md#--228-proposal_procedures)
 
 Governance actions keep Conway tags. Nested `protocol_param_update` and `protocol_version` change.
 
@@ -689,7 +691,7 @@ Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--22816-
 
 #### 2.2.8.2 protocol_version
 
-Unverified proposal in [00_no_change](migration/00_NO_CHANGE.md#--2282-protocol_version)
+Verified proposal in [00_no_change](migration/00_NO_CHANGE.md#--2282-protocol_version)
 
 **EXPANDING.** Still `[major_protocol_version, uint .size 4]`. Used by `hard_fork_initiation_action`. Removed from the block header ([1.1.1](#111-header_body)).
 
@@ -701,7 +703,7 @@ Unverified proposal in [00_no_change](migration/00_NO_CHANGE.md#--2282-protocol_
 
 ##### 2.2.8.2.1 major_protocol_version
 
-Unverified proposal in [00_no_change](migration/00_NO_CHANGE.md#--22821-major_protocol_version)
+Verified proposal in [00_no_change](migration/00_NO_CHANGE.md#--22821-major_protocol_version)
 
 **EXPANDING.** `0 .. 13` (Conway: `0 .. 12`).
 
@@ -933,7 +935,7 @@ Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#
 
 ## 2.7 withdrawals
 
-Unverified proposal in [00_no_change](migration/00_NO_CHANGE.md#--27-withdrawals)
+Verified proposal in [00_no_change](migration/00_NO_CHANGE.md#--27-withdrawals)
 
 No CDDL change. Key 5 stays `withdrawals = {+ reward_account => coin}`.
 
