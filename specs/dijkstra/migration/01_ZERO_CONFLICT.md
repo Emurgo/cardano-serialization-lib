@@ -1,4 +1,4 @@
-# Zero conflict changes (7/20 verified ; 0/20 done)
+# Zero conflict changes (8/20 verified ; 0/20 done)
 
 A change belongs here only when implementing it adds new files, new types, and new codec impls, and leaves every existing protocol type, field, constructor, and function unchanged.
 
@@ -1096,7 +1096,7 @@ impl Deserialize for EbReferences {
 
 ## [ ] 2.2.2.3.1.1 bls_key
 
-Status: UNVERIFIED PROPOSAL
+Status: VERIFIED PROPOSAL
 
 CHANGES.md: [2.2.2.3.1.1 bls_key](../CHANGES.md#222311-bls_key).
 

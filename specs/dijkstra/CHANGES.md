@@ -419,7 +419,7 @@ Dijkstra tuple: `operator, vrf_keyhash, ? bls_key, pledge, cost, margin, reward_
 
 ###### 2.2.2.3.1.1 bls_key
 
-Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--222311-bls_key)
+Verified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--222311-bls_key)
 
 **ADDING.**
 
