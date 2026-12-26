@@ -154,7 +154,7 @@ The header carries this announcement pair. It does not embed the `eb_references`
 
 ## 1.2 block_body
 
-Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--12-block_body)
+Verified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--12-block_body)
 
 **ADDING.** Replaces Conway `transaction_bodies`, `transaction_witness_sets`, `auxiliary_data_set`, and `invalid_transactions`.
 

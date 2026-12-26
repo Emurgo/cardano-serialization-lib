@@ -1,4 +1,4 @@
-# Zero conflict changes (5/21 verified ; 0/21 done)
+# Zero conflict changes (6/21 verified ; 0/21 done)
 
 A change belongs here only when implementing it adds new files, new types, and new codec impls, and leaves every existing protocol type, field, constructor, and function unchanged.
 
@@ -714,7 +714,7 @@ impl Deserialize for PerasCertificate {
 
 ## [ ] 1.2 block_body
 
-Status: UNVERIFIED PROPOSAL
+Status: VERIFIED PROPOSAL
 
 CHANGES.md: [1.2 block_body](../CHANGES.md#12-block_body).
 
