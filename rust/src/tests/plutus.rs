@@ -110,6 +110,31 @@ pub fn plutus_datum_from_json_basic() {
     assert_eq!(datum, datum2);
 }
 
+#[cfg(feature = "arbitrary-precision-json")]
+#[test]
+pub fn plutus_datum_json_big_integer_roundtrip() {
+    for digits in [
+        "123456789012345678901234567890",
+        "-123456789012345678901234567890",
+    ] {
+        let datum = PlutusData::new_integer(&BigInt::from_str(digits).unwrap());
+
+        let basic =
+            decode_plutus_datum_to_json_str(&datum, PlutusDatumSchema::BasicConversions).unwrap();
+        assert_eq!(basic, digits);
+        let basic_datum =
+            encode_json_str_to_plutus_datum(&basic, PlutusDatumSchema::BasicConversions).unwrap();
+        assert_eq!(basic_datum, datum);
+
+        let detailed =
+            decode_plutus_datum_to_json_str(&datum, PlutusDatumSchema::DetailedSchema).unwrap();
+        assert_eq!(detailed, format!("{{\"int\":{}}}", digits));
+        let detailed_datum =
+            encode_json_str_to_plutus_datum(&detailed, PlutusDatumSchema::DetailedSchema).unwrap();
+        assert_eq!(detailed_datum, datum);
+    }
+}
+
 #[test]
 pub fn plutus_datum_from_json_detailed_duplicated_keys() {
     let json = "{\"list\": [
