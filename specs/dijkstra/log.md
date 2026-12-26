@@ -14,11 +14,14 @@ New done entries are added at the top with the next number, written as literal t
 
 ## next
 
-- specs for next steps to be added (e.g. non-compatible expand, deletions, type replacements, builder changes, new builders required, etc)
+- [04_INCOMPATIBLE_CHANGE.md](migration/04_INCOMPATIBLE_CHANGE.md) created
+- specs for next steps to be added (e.g. builder changes, new builders required, nested transactions, etc)
 - [WIP] specs review on high level yet. mempool_transaction and block_transaction moved into [03_SERIALIZATION_VARIANCE.md](migration/03_SERIALIZATION_VARIANCE.md) as serialization variances on existing Transaction
 - [WIP] CHANGES.md human review, potential more small explainers added for better context (both humans and agents) on purpose of changes.
 
 ## done
+
+14\. Added migration spec 04_incompatible_change for remaining CHANGES.md sections that old bytes cannot keep, or that remove old types
 
 13\. Added new migration spec 03_serialization_variance with block_tx and mempool_tx moved there as a unified update on existing Transaction
 

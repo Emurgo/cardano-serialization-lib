@@ -30,6 +30,8 @@ Sections with no CIP tag are Dijkstra CDDL changes that none of the CIPs above s
 
 # 1. block
 
+Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE.md#--1-block)
+
 **CHANGING.** Conway `block` is a 5-tuple. Dijkstra `block` is a 2-tuple.
 
 **CIP:** [CIP-0176](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0176). Related: [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164), [CIP-0140](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0140).
@@ -72,6 +74,8 @@ Conway comments required equal `transaction_bodies` / `transaction_witness_sets`
 
 ### 1.1.1 header_body
 
+Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE.md#--111-header_body)
+
 **CHANGING.** Conway ends with `protocol_version`. Dijkstra replaces that field and appends two more.
 
 **CIP:** [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164)
@@ -91,6 +95,8 @@ Conway comments required equal `transaction_bodies` / `transaction_witness_sets`
 `protocol_version` still exists. It moves out of the header. See [2.2.8](#228-proposal_procedures).
 
 #### 1.1.1.1 vrf_cert
+
+Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE.md#--1111-vrf_cert)
 
 **CHANGING.** First element was unconstrained `bytes`. Dijkstra requires `bytes .size 64`.
 
@@ -304,6 +310,8 @@ Aux-before-`bool` is the in-block `block_transaction` rule. See [1.2.1](#121-blo
 
 Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--22-transaction_body) for keys 24–27
 
+Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE.md#--223-sub_transactions) for key 23
+
 **CHANGING** and **EXPANDING**. Map keys 0–13 and 15–22 keep Conway key numbers and roles. Nested encodings on some of those keys still change: outputs / `multiasset` ([2.2.9](#229-transaction_output)), certificates ([2.2.2](#222-certificates)), and `proposal_procedures` ([2.2.8](#228-proposal_procedures)). Key 14 is **REPLACING**. Keys 23–27 are **ADDING**.
 
 **CIP:** [CIP-0112](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0112), [CIP-0118](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0118), [CIP-0159](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0159)
@@ -343,6 +351,8 @@ A Conway keyhash set remains a valid `guards` encoding. The credential ordered-s
 
 ### 2.2.2 certificates
 
+Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE.md#--222-certificates)
+
 **CHANGING.** The `certificate` union drops two variants. Remaining tags 2–4 and 7–18 stay.
 
 **Why:** Dijkstra drops Shelley-style certificates that carry no deposit or refund. Tags 0 and 1 are those certificates. Conway CDDL already marked both “will be deprecated in a future era”. Tag 3 still expands through CIP-0164; see [2.2.2.3](#2223-pool_registration_cert).
@@ -353,6 +363,8 @@ A Conway keyhash set remains a valid `guards` encoding. The credential ordered-s
 
 #### 2.2.2.1 account_registration_cert
 
+Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE.md#--2221-account_registration_cert)
+
 **REMOVING.** Conway `(0, stake_credential)`.
 
 **Why:** Tag 0 is the deposit-less Shelley registration certificate. Dijkstra keeps only certificates with a deposit.
@@ -362,6 +374,8 @@ A Conway keyhash set remains a valid `guards` encoding. The credential ordered-s
 **Confidence:** HIGH
 
 #### 2.2.2.2 account_unregistration_cert
+
+Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE.md#--2222-account_unregistration_cert)
 
 **REMOVING.** Conway `(1, stake_credential)`.
 
@@ -417,6 +431,8 @@ bls_key = [bls_pubkey : bytes .size 192, bls_possession_proof : bytes .size 96]
 
 ### 2.2.3 sub_transactions
 
+Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE.md#--223-sub_transactions)
+
 **ADDING.** `sub_transactions = nonempty_oset<sub_transaction>`
 
 **CIP:** [CIP-0118](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0118). Related: [CIP-0159](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0159).
@@ -426,6 +442,8 @@ bls_key = [bls_pubkey : bytes .size 192, bls_possession_proof : bytes .size 96]
 **Motivation:** CIP-0118 lets a batch contain one top-level transaction and several sub-transactions that need not balance or pay fees on their own, so swaps, Babel fees, and DApp sponsorship can settle with one-way communication. CIP-0159 and CIP-0118 both use this isolation so older Plutus scripts can sit on the top level while a sub-transaction uses new account fields.
 
 #### 2.2.3.1 sub_transaction
+
+Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE.md#--2231-sub_transaction)
 
 **ADDING.** Nested transaction. No `is_valid` flag.
 
@@ -443,6 +461,8 @@ sub_transaction =
 Witness set and aux data follow the same Dijkstra rules as a top-level transaction.
 
 #### 2.2.3.2 sub_transaction_body
+
+Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE.md#--2232-sub_transaction_body)
 
 **ADDING.** Subset of `transaction_body`. Required keys: 0 (`set<transaction_input>`), 1 (`[* transaction_output]`). Optional keys: 3, 4, 5, 7, 8, 9, 11, 14 (`guards`), 15, 18, 19, 20, 21, 22, 24, 25, 26.
 
@@ -522,6 +542,8 @@ Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--227-st
 **Motivation:** CIP-0159 says nested transactions process sub-transactions before the top level, so a top-level `account_balance_intervals` map sees balances those sub-transactions already moved. `account_balance_intervals` cannot assert the balances at the start of the whole transaction, so this top-level field fills that gap. CIP-0118 supplies the nested-transaction processing order this gap comes from.
 
 ### 2.2.8 proposal_procedures
+
+Unverified proposal in [00_no_change](migration/00_NO_CHANGE.md#--228-proposal_procedures)
 
 Governance actions keep Conway tags. Nested `protocol_param_update` and `protocol_version` change.
 
@@ -667,6 +689,8 @@ Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--22816-
 
 #### 2.2.8.2 protocol_version
 
+Unverified proposal in [00_no_change](migration/00_NO_CHANGE.md#--2282-protocol_version)
+
 **EXPANDING.** Still `[major_protocol_version, uint .size 4]`. Used by `hard_fork_initiation_action`. Removed from the block header ([1.1.1](#111-header_body)).
 
 **CIP:** [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164)
@@ -676,6 +700,8 @@ Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--22816-
 **Motivation:** CIP-0164 says Leios changes consensus, requires a hard-fork event, and needs a new ledger era because the block format changes. Hard-fork actions still carry protocol version for that reason.
 
 ##### 2.2.8.2.1 major_protocol_version
+
+Unverified proposal in [00_no_change](migration/00_NO_CHANGE.md#--22821-major_protocol_version)
 
 **EXPANDING.** `0 .. 13` (Conway: `0 .. 12`).
 
@@ -707,6 +733,8 @@ Output formats stay. Nested `value` / `multiasset` tighten. Nested `script_ref` 
 
 ##### 2.2.9.1.1 multiasset
 
+Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE.md#--22911-multiasset)
+
 **CHANGING.** Outer map was `{* policy_id => ...}`. Dijkstra requires `{+ policy_id => ...}`. Empty policy maps are invalid. Inner asset maps were already `{+ ...}`.
 
 **Why:** Conway forbade an empty multiasset map in mint, but TxOut values could still deserialize an empty outer map. From protocol version 12 the decoder rejects empty multiassets everywhere. Dijkstra CDDL outer map became `{+ …}` to match. The issue says this is what the multiasset spec should have been all along.
@@ -718,6 +746,8 @@ Output formats stay. Nested `value` / `multiasset` tighten. Nested `script_ref` 
 ## 2.3 transaction_witness_set
 
 Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--23-transaction_witness_set) for key 8
+
+Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE.md#--23-transaction_witness_set) for the list-to-set rename and duplicate rejection
 
 **CHANGING** and **EXPANDING**.
 
@@ -750,6 +780,8 @@ Key 8:
 
 ### 2.3.1 bootstrap_witness
 
+Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE.md#--231-bootstrap_witness)
+
 **CHANGING.** `chain_code` was unconstrained `bytes`. Dijkstra requires `bytes .size 32`.
 
 **Why:** A Byron chain code is 32 bytes, and those 32 bytes are part of the address root hash. Before protocol version 12 the decoder accepted any length. From version 12 it fails unless the length is 32. Dijkstra CDDL then writes `bytes .size 32`.
@@ -759,6 +791,8 @@ Key 8:
 **Confidence:** HIGH that 32 is the Byron length and Dijkstra CDDL follows the PV 12 decoder. MEDIUM on why enforcement waits until PV 12.
 
 ### 2.3.2 redeemers
+
+Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE.md#--232-redeemers)
 
 **CHANGING.** Map format only. Conway array form is **REMOVING**.
 
@@ -780,6 +814,8 @@ Dijkstra: map form only.
 **Confidence:** HIGH
 
 #### 2.3.2.1 redeemer
+
+Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE.md#--2321-redeemer)
 
 **REMOVING.** Conway 4-tuple `[tag, index, data, ex_units]` existed for the array form.
 
@@ -896,6 +932,8 @@ Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#
 **Motivation:** CIP-0112 says the new observer/guard context needs a new Plutus language version. CIP-0118 requires PlutusV4 because nested transactions change validity and transaction structure. Language id 3 names that version.
 
 ## 2.7 withdrawals
+
+Unverified proposal in [00_no_change](migration/00_NO_CHANGE.md#--27-withdrawals)
 
 No CDDL change. Key 5 stays `withdrawals = {+ reward_account => coin}`.
 

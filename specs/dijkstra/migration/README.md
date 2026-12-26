@@ -16,6 +16,7 @@ Later sub-specs will cover changes that edit existing protocol entities. The fir
 - [01_ZERO_CONFLICT.md](01_ZERO_CONFLICT.md) - zero conflict additions to protocol entities
 - [02_COMPATIBLE_EXPAND.md](02_COMPATIBLE_EXPAND.md) — backward-compatible expansions of existing entities
 - [03_SERIALIZATION_VARIANCE.md](03_SERIALIZATION_VARIANCE.md) - existing types whose format already matches, but whose encoding and decoding must be updated
+- [04_INCOMPATIBLE_CHANGE.md](04_INCOMPATIBLE_CHANGE.md) - remaining changes where old bytes fail, or where old types are removed
 - [99_DECISIONS.md](99_DECISIONS.md) — append-only decision log
 
 Agent rules for editing these proposal specs, including the mandatory decision record: [AGENTS.md](AGENTS.md).
