@@ -1,4 +1,4 @@
-# Zero conflict changes (11/20 verified ; 0/20 done)
+# Zero conflict changes (12/20 verified ; 0/20 done)
 
 A change belongs here only when implementing it adds new files, new types, and new codec impls, and leaves every existing protocol type, field, constructor, and function unchanged.
 
@@ -1800,7 +1800,7 @@ Land `AccountBalanceInterval` first.
 
 ## [ ] 2.2.7 starting_account_balance_intervals
 
-Status: UNVERIFIED PROPOSAL
+Status: VERIFIED PROPOSAL
 
 CHANGES.md: [2.2.7 starting_account_balance_intervals](../CHANGES.md#227-starting_account_balance_intervals).
 

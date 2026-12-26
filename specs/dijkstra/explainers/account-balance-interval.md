@@ -18,3 +18,13 @@ Plutus V4 can see the asserted interval in the script context. It sees the live 
 CIP-0159 gives one reason a transaction would want the check. The minting example says the transaction that mints another token is valid only if the account balance is less than 1 million. Intervals avoid exact global balance state: an increment does not invalidate other transactions until an upper bound is met, and an exact live balance would change script inputs and fees between the mempool and inclusion. The minting example uses a native count token, which the CIP places in a later phase. Dijkstra phase 1 is ADA only.
 
 Current Plutus V4 exposes `starting_account_balance_intervals` on the top transaction info.
+
+# Starting account balance intervals
+
+Only the top-level body can carry `starting_account_balance_intervals`. Nested transactions cannot. CIP-0159 and the CDDL both say the field is top-level only. `specs/dijkstra/dijkstra.cddl` puts key 27 on `transaction_body` and omits it from `sub_transaction_body`.
+
+Nested transactions are processed first, and they can already move the account through withdrawals, deposits, and certificates. A top-level `account_balance_intervals` check sees the balances those nested transactions left behind. The top-level starting field checks the balance at the start of the whole transaction.
+
+If two nested transactions assert the same account, the second sees the balance after the first. Each nested map is checked against the balance that level observes, before that nested transaction's own certificates, withdrawals, and deposits. The first nested transaction still sees the start-of-batch balance. A later nested transaction does not, and it has no starting field that would assert the start regardless of position.
+
+CIP-0159 states that sub-transactions run before the top level. CIP-0118 does not state that order. The ledger rules do.

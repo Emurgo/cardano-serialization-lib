@@ -535,7 +535,7 @@ account_balance_interval =
 
 ### 2.2.7 starting_account_balance_intervals
 
-Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--227-starting_account_balance_intervals)
+Verified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--227-starting_account_balance_intervals)
 
 **ADDING.** Same map type as `account_balance_intervals`. Top-level body only.
 
@@ -543,7 +543,7 @@ Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--227-st
 
 **Usage:** Nested txs run sub-txs first, so top-level intervals see later balances. This field asserts balances at the start of the whole tx. Current Plutus V4 exposes them on the top transaction info. See [account balance intervals](explainers/account-balance-interval.md).
 
-**Motivation:** CIP-0159 says nested transactions process sub-transactions before the top level, so a top-level `account_balance_intervals` map sees balances those sub-transactions already moved. `account_balance_intervals` cannot assert the balances at the start of the whole transaction, so this top-level field fills that gap. CIP-0118 supplies the nested-transaction processing order this gap comes from.
+**Motivation:** CIP-0159 and the ledger rules process sub-transactions before the top level, so a top-level `account_balance_intervals` map sees balances those nested transactions already moved. `starting_account_balance_intervals` asserts the balances at the start of the whole transaction. `account_balance_intervals` cannot assert those starting balances, so this top-level field fills that gap.
 
 ### 2.2.8 proposal_procedures
 
