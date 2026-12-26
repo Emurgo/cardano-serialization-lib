@@ -131,6 +131,8 @@ header_version_info =
   ]
 ```
 
+The first field’s CDDL type changes. Conway `major_protocol_version` is `0 .. 12`. Dijkstra `highest_supported_major_version` is `uint .size 4`. The pair is still two CBOR unsigned integers. The CDDL bound on the first field is wider.
+
 #### 1.1.1.3 eb_references_announcement
 
 Verified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--1113-eb_references_announcement)
@@ -320,7 +322,7 @@ Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE
 
 **CIP:** [CIP-0112](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0112), [CIP-0118](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0118), [CIP-0159](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0159)
 
-**Usage:** Tx builders gain guards, nested txs, direct deposits, and account-balance checks. Old bodies that omit keys 23–27 still encode if they use the new `guards` field rules. See [guard scripts and required top-level guards](explainers/guard-scripts-and-required-top-level-guards.md) and [account balance intervals](explainers/account-balance-interval.md).
+**Usage:** Tx builders gain guards, nested txs, direct deposits, and account-balance checks. Keys 23–27 are optional. A Conway keyhash set remains a valid `guards` encoding. Optional keys 23–27 and a Conway keyhash `guards` set still leave some Conway bodies invalid. Empty multiasset maps still reject some Conway bodies; see [2.2.9.1.1](#22911-multiasset). Certificate tags 0 and 1 still reject some Conway bodies; see [2.2.2](#222-certificates). See [guard scripts and required top-level guards](explainers/guard-scripts-and-required-top-level-guards.md) and [account balance intervals](explainers/account-balance-interval.md).
 
 **Motivation:** CIP-0112 replaces key 14 so a transaction can require a script with no matching spend, mint, or withdrawal, instead of dummy spends or withdraw-zero. CIP-0118 adds nested transactions so unbalanced or fee-less sub-transactions can settle swaps, Babel fees, and fee sponsorship with one-way communication. CIP-0159 adds direct deposits and balance intervals so account addresses can receive small ADA credits and transactions can check balances without a witness.
 
