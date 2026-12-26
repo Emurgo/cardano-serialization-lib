@@ -1,4 +1,4 @@
-# Zero conflict changes (0/22 verified ; 0/22 done)
+# Zero conflict changes (1/22 verified ; 0/22 done)
 
 A change belongs here only when implementing it adds new files, new types, and new codec impls, and leaves every existing protocol type, field, constructor, and function unchanged.
 
@@ -157,7 +157,7 @@ mod plutus_v4_script;
 
 ## [ ] 1.1.1.3 eb_references_announcement
 
-Status: UNVERIFIED PROPOSAL
+Status: VERIFIED PROPOSAL
 
 CHANGES.md: [1.1.1.3 eb_references_announcement](../CHANGES.md#1113-eb_references_announcement).
 

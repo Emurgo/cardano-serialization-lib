@@ -123,7 +123,7 @@ header_version_info =
 
 #### 1.1.1.3 eb_references_announcement
 
-Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--1113-eb_references_announcement)
+Verified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--1113-eb_references_announcement)
 
 **ADDING.**
 
