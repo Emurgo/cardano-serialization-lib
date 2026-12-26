@@ -39,3 +39,27 @@ Field 14 covers a fourth case that Conway lacked: run this script because the tr
 CIP-0112 adds **guarding**. Field 14 becomes `guards`. A key credential still means this key must sign. A script credential means this script must run. The Plutus guard gets a redeemer with tag 6, indexed into `guards`. The script can inspect the whole transaction and fail it. It does not need a UTxO, a mint, or a reward account.
 
 That is why [2.2.1 guards](../CHANGES.md#221-guards) says field 14 replaces dummy spends and withdraw-zero. The usage line names spend, mint, and withdrawal because those were the three workarounds. Cert, vote, and propose were already real ledger actions. Guard is the new purpose whose only trigger is that this credential is listed.
+
+## Required top-level guards
+
+A sub-transaction maps a `credential` to optional Plutus data in `required_top_level_guards`:
+
+```
+required_top_level_guards = {+ credential => plutus_data/ nil}
+```
+
+See `specs/dijkstra/dijkstra.cddl` and [2.2.4 required_top_level_guards](../CHANGES.md#224-required_top_level_guards).
+
+The parent must list those credentials in top-level `guards`. Top-level `guards` are a set of credentials. For a Plutus guard, the parent supplies the guarding redeemer.
+
+The child datum is data the Guard can read. It is not the redeemer, and it is not the script argument in the redeemer sense. The parent still chooses the redeemer. The Guard still receives that redeemer and the script context.
+
+A Plutus credential must carry a datum. A key hash or native script must not. A key hash listed in `guards` must sign.
+
+The field has no purpose tag. The listed script runs with the Guard purpose.
+
+If several sub-transactions list the same script with different datums, the script runs once.
+
+Plutus V4 exposes those datums on the top transaction info, keyed by the transaction that supplied each one.
+
+CIP-0118 says the field is sub-transaction only. Current CDDL, Haskell, and Agda put it on both levels.

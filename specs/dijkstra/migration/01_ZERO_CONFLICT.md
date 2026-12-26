@@ -1,4 +1,4 @@
-# Zero conflict changes (8/20 verified ; 0/20 done)
+# Zero conflict changes (9/20 verified ; 0/20 done)
 
 A change belongs here only when implementing it adds new files, new types, and new codec impls, and leaves every existing protocol type, field, constructor, and function unchanged.
 
@@ -1228,7 +1228,7 @@ Leave `PoolParams` in `rust/src/protocol_types/certificates/pool_registration.rs
 
 ## [ ] 2.2.4 required_top_level_guards
 
-Status: UNVERIFIED PROPOSAL
+Status: VERIFIED PROPOSAL
 
 CHANGES.md: [2.2.4 required_top_level_guards](../CHANGES.md#224-required_top_level_guards).
 

@@ -320,7 +320,7 @@ Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE
 
 **CIP:** [CIP-0112](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0112), [CIP-0118](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0118), [CIP-0159](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0159)
 
-**Usage:** Tx builders gain guards, nested txs, direct deposits, and account-balance checks. Old bodies that omit keys 23–27 still encode if they use the new `guards` field rules.
+**Usage:** Tx builders gain guards, nested txs, direct deposits, and account-balance checks. Old bodies that omit keys 23–27 still encode if they use the new `guards` field rules. See [guard scripts and required top-level guards](explainers/guard-scripts-and-required-top-level-guards.md).
 
 **Motivation:** CIP-0112 replaces key 14 so a transaction can require a script with no matching spend, mint, or withdrawal, instead of dummy spends or withdraw-zero. CIP-0118 adds nested transactions so unbalanced or fee-less sub-transactions can settle swaps, Babel fees, and fee sponsorship with one-way communication. CIP-0159 adds direct deposits and balance intervals so account addresses can receive small ADA credits and transactions can check balances without a witness.
 
@@ -341,7 +341,7 @@ Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#
 
 **CIP:** [CIP-0112](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0112). Related: [CIP-0118](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0118).
 
-**Usage:** Field 14 can require a key signature or a script run with no spend, mint, or withdrawal. That replaces dummy spends and withdraw-zero. A Conway keyhash set still decodes. Script guards use the credential ordered-set form. Nested txs reuse this field. See [guard scripts](explainers/guard-scripts.md) for Plutus script purposes and how a script can run with no spend, mint, or withdrawal.
+**Usage:** Field 14 can require a key signature or a script run with no spend, mint, or withdrawal. That replaces dummy spends and withdraw-zero. A Conway keyhash set still decodes. Script guards use the credential ordered-set form. Nested txs reuse this field. See [guard scripts](explainers/guard-scripts-and-required-top-level-guards.md) for Plutus script purposes and how a script can run with no spend, mint, or withdrawal.
 
 **Motivation:** CIP-0112 says scripts currently run only when the transaction performs the matching ledger action, so shared checks today use dummy spends or the withdraw-zero staking trick. The upgraded field lets a transaction require a key or a script with no such action. CIP-0118 needs this so sub-transactions can require scripts to run at the top level with the whole batch in view.
 
@@ -468,7 +468,7 @@ Witness set and aux data follow the same Dijkstra rules as a top-level transacti
 
 Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE.md#--2232-sub_transaction_body)
 
-**ADDING.** Subset of `transaction_body`. Required keys: 0 (`set<transaction_input>`), 1 (`[* transaction_output]`). Optional keys: 3, 4, 5, 7, 8, 9, 11, 14 (`guards`), 15, 18, 19, 20, 21, 22, 24, 25, 26.
+**ADDING.** Subset of `transaction_body`. Required keys: 0 (`set<transaction_input>`), 1 (`[* transaction_output]`). Optional keys: 3, 4, 5, 7, 8, 9, 11, 14 (`guards`), 15, 18, 19, 20, 21, 22, 24, 25, 26. See [guard scripts and required top-level guards](explainers/guard-scripts-and-required-top-level-guards.md).
 
 Absent vs top-level body: fee (2), collateral (13), collateral return (16), total collateral (17), `sub_transactions` (23), `starting_account_balance_intervals` (27).
 
@@ -480,13 +480,13 @@ Absent vs top-level body: fee (2), collateral (13), collateral return (16), tota
 
 ### 2.2.4 required_top_level_guards
 
-Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--224-required_top_level_guards)
+Verified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--224-required_top_level_guards)
 
 **ADDING.** `{+ credential => plutus_data/ nil}`
 
 **CIP:** [CIP-0118](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0118). Related: [CIP-0112](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0112).
 
-**Usage:** A sub-tx can require scripts that run at the top level and see the whole batch. The parent must list those credentials in top-level `guards` and supply redeemers.
+**Usage:** A sub-tx can require scripts that run at the top level and see the whole batch. The parent must list those credentials in top-level `guards` and supply redeemers. See [guard scripts and required top-level guards](explainers/guard-scripts-and-required-top-level-guards.md).
 
 **Motivation:** CIP-0118 says a sub-transaction builder may not see the full batch, so the sub-transaction names scripts that must run at the top level and may supply the argument those scripts receive. CIP-0112 supplies the guard scripts those names refer to; only top-level guard scripts see every sub-transaction.
 
@@ -778,7 +778,7 @@ Key 8:
 
 **CIP:** [CIP-0112](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0112), [CIP-0118](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0118)
 
-**Usage:** Witness sets can carry Plutus v4 scripts used by guards and nested txs.
+**Usage:** Witness sets can carry Plutus v4 scripts used by guards and nested txs. See [guard scripts and required top-level guards](explainers/guard-scripts-and-required-top-level-guards.md).
 
 **Motivation:** CIP-0112 requires a new Plutus language version because the script context gains observer/guard data. CIP-0118 requires PlutusV4 because nested transactions change what a valid transaction is. Witness sets therefore need a slot for Plutus v4 scripts.
 
@@ -837,7 +837,7 @@ Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#
 
 **CIP:** [CIP-0112](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0112). Related: [CIP-0118](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0118).
 
-**Usage:** Tx builders attach a guarding redeemer for each Plutus guard, indexed into `guards`. Native guards need no redeemer. Closed Conway tag enums reject Dijkstra txs that run guards.
+**Usage:** Tx builders attach a guarding redeemer for each Plutus guard, indexed into `guards`. Native guards need no redeemer. Closed Conway tag enums reject Dijkstra txs that run guards. See [guard scripts and required top-level guards](explainers/guard-scripts-and-required-top-level-guards.md).
 
 **Motivation:** CIP-0112 adds an Observe/guard script purpose so a Plutus validator can run with no matching ledger action. A Plutus guard needs a redeemer for that new purpose. CIP-0118 reuses those guards so nested transactions can require top-level scripts.
 
@@ -869,7 +869,7 @@ Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#
 
 **CIP:** [CIP-0112](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0112)
 
-**Usage:** Auxiliary native scripts may use the new guard constructor.
+**Usage:** Auxiliary native scripts may use the new guard constructor. See [guard scripts and required top-level guards](explainers/guard-scripts-and-required-top-level-guards.md).
 
 **Motivation:** CIP-0112 extends native scripts so they can require that a named script observed the transaction. Native scripts in auxiliary data use that same extended form.
 
@@ -881,7 +881,7 @@ Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#
 
 **CIP:** [CIP-0112](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0112), [CIP-0118](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0118)
 
-**Usage:** Serializers must accept Plutus v4. Guards and nested txs need v4. V1–V3 scripts stay valid on txs that do not use those features.
+**Usage:** Serializers must accept Plutus v4. Guards and nested txs need v4. V1–V3 scripts stay valid on txs that do not use those features. See [guard scripts and required top-level guards](explainers/guard-scripts-and-required-top-level-guards.md).
 
 **Motivation:** CIP-0112 says changing the script context needs a new Plutus language version, and old scripts cannot run in a transaction that uses the new observer/guard field. CIP-0118 likewise requires PlutusV4 because nested transactions change transaction structure and validity.
 
@@ -895,7 +895,7 @@ Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#
 
 **CIP:** [CIP-0112](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0112)
 
-**Usage:** Native-script parsers must accept constructor 6. A native policy can require a guard credential without wrapping itself in Plutus.
+**Usage:** Native-script parsers must accept constructor 6. A native policy can require a guard credential without wrapping itself in Plutus. See [guard scripts and required top-level guards](explainers/guard-scripts-and-required-top-level-guards.md).
 
 **Motivation:** CIP-0112 adds a native-script assertion that a script hash is among the required observers/guards, so that script must run successfully. The CIP says this lets UTxOs share one spending condition through a native script instead of re-running the same spending checks.
 
@@ -907,7 +907,7 @@ Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--2511-s
 
 **CIP:** [CIP-0112](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0112)
 
-**Usage:** Native script succeeds only if the named credential is in `guards` and is satisfied.
+**Usage:** Native script succeeds only if the named credential is in `guards` and is satisfied. See [guard scripts and required top-level guards](explainers/guard-scripts-and-required-top-level-guards.md).
 
 **Motivation:** CIP-0112 lets a native script require that a given script observed the transaction. Presence in the required list means that script was executed successfully, which the CIP presents as a clear replacement for redundant spending-script checks.
 
@@ -921,7 +921,7 @@ Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--252-pl
 
 **Usage:** Opaque Plutus v4 bytes. Hash with tag `"\x04"`.
 
-**Motivation:** CIP-0112 requires a new Plutus version for the new script context. CIP-0118 requires PlutusV4 for nested transactions and top-level guards. The new script type holds those Plutus v4 bytes.
+**Motivation:** CIP-0112 requires a new Plutus version for the new script context. CIP-0118 requires PlutusV4 for nested transactions and top-level guards. The new script type holds those Plutus v4 bytes. See [guard scripts and required top-level guards](explainers/guard-scripts-and-required-top-level-guards.md).
 
 ## 2.6 language
 
@@ -933,7 +933,7 @@ Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#
 
 **Usage:** Language id 3 selects Plutus v4 cost models and script hashes.
 
-**Motivation:** CIP-0112 says the new observer/guard context needs a new Plutus language version. CIP-0118 requires PlutusV4 because nested transactions change validity and transaction structure. Language id 3 names that version.
+**Motivation:** CIP-0112 says the new observer/guard context needs a new Plutus language version. CIP-0118 requires PlutusV4 because nested transactions change validity and transaction structure. Language id 3 names that version. See [guard scripts and required top-level guards](explainers/guard-scripts-and-required-top-level-guards.md).
 
 ## 2.7 withdrawals
 
@@ -965,7 +965,7 @@ These Conway types have no Dijkstra rule:
 
 `protocol_version` is not removed. It leaves the header and stays on hard-fork actions. See [Leios blocks](explainers/leios-blocks.md).
 
-**Motivation:** CIP-0167 and CIP-0176 split Conway `transaction` into a submitted encoding and an in-block encoding, because the author flag is untrusted and in-block transactions now serialize in full. CIP-0176 drops `transaction_index` because invalidity is a trailing flag on each in-block transaction, not a block-level index list. CIP-0112 replaces `required_signers` with a credential set so a transaction can require a script as well as a key.
+**Motivation:** CIP-0167 and CIP-0176 split Conway `transaction` into a submitted encoding and an in-block encoding, because the author flag is untrusted and in-block transactions now serialize in full. CIP-0176 drops `transaction_index` because invalidity is a trailing flag on each in-block transaction, not a block-level index list. CIP-0112 replaces `required_signers` with a credential set so a transaction can require a script as well as a key. See [guard scripts and required top-level guards](explainers/guard-scripts-and-required-top-level-guards.md).
 
 **Why (`account_registration_cert`, `account_unregistration_cert`):** Dijkstra drops deposit-less Shelley certificates, tags 0 and 1. The types leave the CDDL after the era already stopped accepting them.
 
