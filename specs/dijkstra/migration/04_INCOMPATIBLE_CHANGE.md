@@ -18,7 +18,7 @@ Each subsection below:
 
 Land order follows dependencies: a type or tighten appears above the entry that uses it.
 
-Land [01](01_ZERO_CONFLICT.md) `HeaderVersionInfo`, `EbReferencesAnnouncement`, and `BlockBody`, and [03](03_SERIALIZATION_VARIANCE.md) `Transaction` formats, before the header and block entries in this file. Land [02 `guards`](02_COMPATIBLE_EXPAND.md#--221-guards) before [2.2.3.2 sub_transaction_body](#--2232-sub_transaction_body). Land 01 `RequiredTopLevelGuards`, `DirectDeposits`, and `AccountBalanceIntervals` before that body as well. Nested body, certificate, output, witness, and redeemer entries can land on their own.
+Land [01](01_ZERO_CONFLICT.md) `HeaderVersionInfo`, `EbReferencesAnnouncement`, and `BlockBody` before the header and block entries in this file. Land [02 `guards`](02_COMPATIBLE_EXPAND.md#--221-guards) before [2.2.3.2 sub_transaction_body](#--2232-sub_transaction_body). Land 01 `RequiredTopLevelGuards`, `DirectDeposits`, and `AccountBalanceIntervals` before that body as well. Nested body, certificate, output, witness, and redeemer entries can land on their own.
 
 New entries start as `UNVERIFIED PROPOSAL`.
 
@@ -320,6 +320,8 @@ Status: UNVERIFIED PROPOSAL
 
 CHANGES.md: [1. block](../CHANGES.md#1-block).
 
+See previous decisions: [DIJK-0014](99_DECISIONS.md#dijk-0014).
+
 CHANGES.md kind: **CHANGING**. Conway `block` is a 5-tuple. Dijkstra `block` is a 2-tuple. The four Conway body fields are **REPLACED** by `block_body`. `transaction_index` is **REMOVING**.
 
 Conway CDDL:
@@ -340,7 +342,7 @@ Dijkstra CDDL:
 block = [header, block_body]
 ```
 
-Keep this entry. [01 `block_body`](01_ZERO_CONFLICT.md#--12-block_body) defines the new body type and leaves `Block` unchanged. [03](03_SERIALIZATION_VARIANCE.md#--121-block_transaction-and-21-mempool_transaction) updates `Transaction` encodings. Neither replaces the `Block` 5-tuple. A Conway block starts with `header` then `transaction_bodies`, an array of bodies. A Dijkstra block starts with `header` then `block_body`, a 3-array. The current decoder reads five Conway fields and cannot parse the 2-tuple. A Dijkstra decoder that expects `block_body` cannot parse the Conway 5-tuple. CHANGES.md [2. transaction](../CHANGES.md#2-transaction) stays out: [03](03_SERIALIZATION_VARIANCE.md#--121-block_transaction-and-21-mempool_transaction) already covers the transaction encodings.
+Keep this entry. [01 `block_body`](01_ZERO_CONFLICT.md#x-12-block_body) defines the new body type and leaves `Block` unchanged. [03](03_SERIALIZATION_VARIANCE.md#--121-block_transaction-and-21-mempool_transaction) updates `Transaction` encodings. Neither replaces the `Block` 5-tuple. A Conway block starts with `header` then `transaction_bodies`, an array of bodies. A Dijkstra block starts with `header` then `block_body`, a 3-array. The current decoder reads five Conway fields and cannot parse the 2-tuple. A Dijkstra decoder that expects `block_body` cannot parse the Conway 5-tuple. CHANGES.md [2. transaction](../CHANGES.md#2-transaction) stays out: [03](03_SERIALIZATION_VARIANCE.md#--121-block_transaction-and-21-mempool_transaction) already covers the transaction encodings.
 
 `transaction_index` is `type TransactionIndex = u32` in `rust/src/lib.rs`. It also indexes `TransactionInput`. Keep that alias for input indexes. Drop its block-level use: `AuxiliaryDataSet`, `TransactionIndexes`, and `invalid_transactions`.
 
@@ -363,7 +365,7 @@ Replace those body fields with `block_body: BlockBody`. Serialize array length 2
 
 `VersionedBlock` is `[era_code, block]`. `VersionedBlock.era()` maps `era_code` 0–1 Byron, 2 Shelley, 3 Allegra, 4 Mary, 5 Alonzo, 6 Babbage, 7 Conway. Those are era indexes, not protocol majors. Conway era is 7. Add a Dijkstra `BlockEra` arm at era code 8. CHANGES.md [2.2.8.2.1](../CHANGES.md#22821-major_protocol_version) names protocol major 13. That major is not this `era_code`. Keep the current Conway `Block` codec for era 7 and earlier Shelley-family eras. Decode Dijkstra blocks with the new 2-tuple.
 
-Imports: none beyond `crate::*`. Relies on [1.1.1 header_body](#--1111-header_body), 01 `BlockBody`, and 03 `Transaction` format `BlockTx`. Later user: chain-sync and block tools.
+Imports: none beyond `crate::*`. Relies on [1.1.1 header_body](#--1111-header_body) and 01 `BlockBody`. `BlockBody` reads and writes each transaction in the `block_transaction` form through `BlockTransactions`, so this entry does not depend on the 03 `Transaction` formats. Later user: chain-sync and block tools.
 
 ```rust
 // rust/src/protocol_types/block/block.rs
@@ -474,7 +476,7 @@ pub struct VersionedBlock {
 
 Keep the current Conway `Block` struct and codec under a distinct name, for example `ConwayBlock`, so era 7 `VersionedBlock` still parses. `VersionedBlock.block` then needs an enum or two stored forms. That is the era split this entry requires.
 
-Land [1.1.1](#--1111-header_body), 01 `BlockBody`, and 03 first.
+Land [1.1.1](#--1111-header_body) and 01 `BlockBody` first.
 
 CHANGES.md [3. Removed types](../CHANGES.md#3-removed-types) lists `transaction` and `transaction_index` among removed names. `transaction` is covered by [03](03_SERIALIZATION_VARIANCE.md#--121-block_transaction-and-21-mempool_transaction). `transaction_index` as a block field is this entry.
 

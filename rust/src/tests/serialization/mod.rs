@@ -8,3 +8,5 @@ pub mod eb_references_announcement;
 pub mod leios_signature;
 pub mod leios_certificate;
 pub mod peras_certificate;
+pub mod block_transactions;
+pub mod block_body;

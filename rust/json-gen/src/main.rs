@@ -98,6 +98,8 @@ fn main() {
     gen_json_schema!(LeiosSignature);
     gen_json_schema!(LeiosCertificate);
     gen_json_schema!(PerasCertificate);
+    gen_json_schema!(BlockTransactions);
+    gen_json_schema!(BlockBody);
     gen_json_schema!(AssetName);
     gen_json_schema!(AssetNames);
     gen_json_schema!(Assets);

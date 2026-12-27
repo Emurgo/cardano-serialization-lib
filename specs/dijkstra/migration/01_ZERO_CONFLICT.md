@@ -1,4 +1,4 @@
-# Zero conflict changes (14/14 verified ; 5/14 done)
+# Zero conflict changes (14/14 verified ; 6/14 done)
 
 A change belongs here only when implementing it adds new files, new types, and new codec impls, and leaves every existing protocol type, field, constructor, and function unchanged.
 
@@ -742,11 +742,13 @@ impl Deserialize for PerasCertificate {
 
 ---
 
-## [ ] 1.2 block_body
+## [x] 1.2 block_body
 
-Status: VERIFIED PROPOSAL
+Status: VERIFIED DONE
 
 CHANGES.md: [1.2 block_body](../CHANGES.md#12-block_body).
+
+See previous decisions: [DIJK-0014](99_DECISIONS.md#dijk-0014), [DIJK-0015](99_DECISIONS.md#dijk-0015).
 
 CDDL addition:
 
@@ -767,17 +769,23 @@ Folder: `rust/src/protocol_types/block/`. New modules `block_transactions` and `
 - `rust/src/serialization/block/block_transactions.rs`
 - `rust/src/serialization/block/block_body.rs`
 
-`BlockTransactions` is the `[0*65535 block_transaction]` container, same collection style as `TransactionBodies`.
+`BlockTransactions` is the `[0*65535 block_transaction]` container, same collection style as `TransactionBodies`. `add` and `TryFrom<Vec<Transaction>>` enforce the 65535 limit and return an error past it, as `EbReferences::insert` does. `impl_vec_wrapper!` is left out because its `From`, `FromIterator`, and `Extend` impls cannot fail.
 
-Imports: `use crate::*;`. Relies on existing `Transaction` with recorded format `BlockTx` from [03](03_SERIALIZATION_VARIANCE.md#--121-block_transaction-and-21-mempool_transaction), plus added `LeiosCertificate` and `PerasCertificate`. Later user: Dijkstra `Block` second field.
+Imports: `use crate::*;`. Relies on existing `Transaction`, plus added `LeiosCertificate` and `PerasCertificate`. Later user: Dijkstra `Block` second field.
+
+`BlockTransactions` always encodes and decodes each `Transaction` as `block_transaction`, with `is_valid` last. It does not use the `Transaction` codec or the recorded format from [03](03_SERIALIZATION_VARIANCE.md#--121-block_transaction-and-21-mempool_transaction). When 03 lands, that entry tags decoded transactions as `BlockTx` and shares this `block_transaction` codec.
 
 ```rust
 // rust/src/protocol_types/block/block_transactions.rs
 use crate::*;
 
 #[wasm_bindgen]
-#[derive(Clone, Eq, Debug, PartialEq, serde::Serialize, serde::Deserialize, JsonSchema)]
-pub struct BlockTransactions(pub(crate) Vec<Transaction>);
+#[derive(
+    Clone, Eq, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize, JsonSchema,
+)]
+pub struct BlockTransactions(
+    #[serde(deserialize_with = "deserialize_transactions")] pub(crate) Vec<Transaction>,
+);
 
 impl_to_from!(BlockTransactions);
 
@@ -795,12 +803,48 @@ impl BlockTransactions {
         self.0[index].clone()
     }
 
-    pub fn add(&mut self, elem: &Transaction) {
+    pub fn add(&mut self, elem: &Transaction) -> Result<(), JsError> {
+        Self::check_transactions_len(self.0.len() + 1)
+            .map_err(|e| e.annotate("BlockTransactions"))?;
         self.0.push(elem.clone());
+        Ok(())
     }
 }
 
-impl_vec_wrapper!(BlockTransactions, Transaction);
+impl std::convert::TryFrom<Vec<Transaction>> for BlockTransactions {
+    type Error = JsError;
+
+    fn try_from(transactions: Vec<Transaction>) -> Result<Self, Self::Error> {
+        Self::check_transactions_len(transactions.len())
+            .map_err(|e| e.annotate("BlockTransactions"))?;
+        Ok(Self(transactions))
+    }
+}
+
+impl BlockTransactions {
+    pub(crate) const MAX_LEN: usize = 65535;
+
+    pub(crate) fn check_transactions_len(len: usize) -> Result<(), DeserializeError> {
+        if len > Self::MAX_LEN {
+            return Err(DeserializeFailure::OutOfRange {
+                min: 0,
+                max: Self::MAX_LEN,
+                found: len,
+            }
+            .into());
+        }
+        Ok(())
+    }
+}
+
+fn deserialize_transactions<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Vec<Transaction>, D::Error> {
+    let transactions = <Vec<Transaction> as serde::Deserialize>::deserialize(deserializer)?;
+    BlockTransactions::check_transactions_len(transactions.len())
+        .map_err(|e| serde::de::Error::custom(e.annotate("BlockTransactions")))?;
+    Ok(transactions)
+}
 ```
 
 ```rust
@@ -810,9 +854,9 @@ use crate::*;
 #[wasm_bindgen]
 #[derive(Clone, Eq, Debug, PartialEq, serde::Serialize, serde::Deserialize, JsonSchema)]
 pub struct BlockBody {
-    transactions: BlockTransactions,
-    leios_certificate: Option<LeiosCertificate>,
-    peras_certificate: Option<PerasCertificate>,
+    pub(crate) transactions: BlockTransactions,
+    pub(crate) leios_certificate: Option<LeiosCertificate>,
+    pub(crate) peras_certificate: Option<PerasCertificate>,
 }
 
 impl_to_from!(BlockBody);
@@ -835,10 +879,9 @@ impl BlockBody {
         transactions: &BlockTransactions,
         leios_certificate: Option<LeiosCertificate>,
         peras_certificate: Option<PerasCertificate>,
-    ) -> Result<Self, JsError> {
-        if transactions.len() > 65535 {
-            return Err(JsError::from_str("transactions length must be 0..65535"));
-        }
+    ) -> Result<BlockBody, JsError> {
+        BlockTransactions::check_transactions_len(transactions.len())
+            .map_err(|e| e.annotate("BlockBody.transactions"))?;
         Ok(Self {
             transactions: transactions.clone(),
             leios_certificate,
@@ -850,7 +893,64 @@ impl BlockBody {
 
 ```rust
 // rust/src/serialization/block/block_transactions.rs
+use crate::serialization::utils::{check_len, check_len_indefinite, is_break_tag};
 use crate::*;
+
+// block_transaction = [transaction_body, transaction_witness_set, auxiliary_data/ nil, bool]
+fn serialize_block_transaction<'se, W: Write>(
+    tx: &Transaction,
+    serializer: &'se mut Serializer<W>,
+) -> cbor_event::Result<&'se mut Serializer<W>> {
+    serializer.write_array(cbor_event::Len::Len(4))?;
+    tx.body.serialize(serializer)?;
+    tx.witness_set.serialize(serializer)?;
+    match &tx.auxiliary_data {
+        Some(x) => x.serialize(serializer),
+        None => serializer.write_special(CBORSpecial::Null),
+    }?;
+    serializer.write_special(CBORSpecial::Bool(tx.is_valid))
+}
+
+fn deserialize_block_transaction<R: BufRead + Seek>(
+    raw: &mut Deserializer<R>,
+) -> Result<Transaction, DeserializeError> {
+    (|| -> Result<_, DeserializeError> {
+        let len = raw.array()?;
+        check_len(len, 4, "Transaction")?;
+        let body = (|| -> Result<_, DeserializeError> { Ok(TransactionBody::deserialize(raw)?) })()
+            .map_err(|e| e.annotate("body"))?;
+        let witness_set =
+            (|| -> Result<_, DeserializeError> { Ok(TransactionWitnessSet::deserialize(raw)?) })()
+                .map_err(|e| e.annotate("witness_set"))?;
+        let auxiliary_data = (|| -> Result<_, DeserializeError> {
+            Ok(match raw.cbor_type()? != CBORType::Special {
+                true => Some(AuxiliaryData::deserialize(raw)?),
+                false => {
+                    if raw.special()? != CBORSpecial::Null {
+                        return Err(DeserializeFailure::ExpectedNull.into());
+                    }
+                    None
+                }
+            })
+        })()
+        .map_err(|e| e.annotate("auxiliary_data"))?;
+        let is_valid = (|| -> Result<_, DeserializeError> {
+            match raw.special()? {
+                CBORSpecial::Bool(b) => Ok(b),
+                _ => Err(DeserializeFailure::ExpectedBool.into()),
+            }
+        })()
+        .map_err(|e| e.annotate("is_valid"))?;
+        check_len_indefinite(raw, len)?;
+        Ok(Transaction {
+            body,
+            witness_set,
+            is_valid,
+            auxiliary_data,
+        })
+    })()
+    .map_err(|e| e.annotate("Transaction"))
+}
 
 impl cbor_event::se::Serialize for BlockTransactions {
     fn serialize<'se, W: Write>(
@@ -859,7 +959,7 @@ impl cbor_event::se::Serialize for BlockTransactions {
     ) -> cbor_event::Result<&'se mut Serializer<W>> {
         serializer.write_array(cbor_event::Len::Len(self.0.len() as u64))?;
         for element in &self.0 {
-            element.serialize(serializer)?;
+            serialize_block_transaction(element, serializer)?;
         }
         Ok(serializer)
     }
@@ -870,27 +970,15 @@ impl Deserialize for BlockTransactions {
         let mut arr = Vec::new();
         (|| -> Result<_, DeserializeError> {
             let len = raw.array()?;
+            if let cbor_event::Len::Len(n) = len {
+                Self::check_transactions_len(n.min(usize::MAX as u64) as usize)?;
+            }
             while match len {
                 cbor_event::Len::Len(n) => arr.len() < n as usize,
-                cbor_event::Len::Indefinite => true,
+                cbor_event::Len::Indefinite => !is_break_tag(raw, "BlockTransactions")?,
             } {
-                if crate::serialization::utils::is_break_tag(raw, "BlockTransactions")? {
-                    break;
-                }
-                let tx = Transaction::deserialize(raw)?;
-                if tx.serialization_format() != Some(CborTransactionType::BlockTx) {
-                    return Err(DeserializeFailure::CustomError(String::from(
-                        "block_body transactions must use the block_transaction encoding",
-                    ))
-                    .into());
-                }
-                arr.push(tx);
-            }
-            if arr.len() > 65535 {
-                return Err(DeserializeFailure::CustomError(String::from(
-                    "BlockTransactions length must be 0..65535",
-                ))
-                .into());
+                Self::check_transactions_len(arr.len() + 1)?;
+                arr.push(deserialize_block_transaction(raw)?);
             }
             Ok(())
         })()
@@ -902,6 +990,7 @@ impl Deserialize for BlockTransactions {
 
 ```rust
 // rust/src/serialization/block/block_body.rs
+use crate::serialization::utils::{check_len, check_len_indefinite};
 use crate::*;
 
 impl cbor_event::se::Serialize for BlockBody {
@@ -927,6 +1016,7 @@ impl Deserialize for BlockBody {
     fn deserialize<R: BufRead + Seek>(raw: &mut Deserializer<R>) -> Result<Self, DeserializeError> {
         (|| -> Result<_, DeserializeError> {
             let len = raw.array()?;
+            check_len(len, 3, "BlockBody")?;
             let transactions =
                 (|| -> Result<_, DeserializeError> { Ok(BlockTransactions::deserialize(raw)?) })()
                     .map_err(|e| e.annotate("transactions"))?;
@@ -954,13 +1044,7 @@ impl Deserialize for BlockBody {
                 })
             })()
             .map_err(|e| e.annotate("peras_certificate"))?;
-            match len {
-                cbor_event::Len::Len(_) => {}
-                cbor_event::Len::Indefinite => match raw.special()? {
-                    CBORSpecial::Break => {}
-                    _ => return Err(DeserializeFailure::EndingBreakMissing.into()),
-                },
-            }
+            check_len_indefinite(raw, len)?;
             Ok(Self {
                 transactions,
                 leios_certificate,
@@ -972,7 +1056,11 @@ impl Deserialize for BlockBody {
 }
 ```
 
-Leave `Block` unchanged. Land the `Transaction` codec update in [03](03_SERIALIZATION_VARIANCE.md#--121-block_transaction-and-21-mempool_transaction), plus `LeiosCertificate` and `PerasCertificate`, first.
+A definite `BlockBody` array length other than 3 fails. A definite `block_transaction` array length other than 4 fails. `BlockTransactions::add`, `TryFrom<Vec<Transaction>>`, CBOR and JSON decoding, and `BlockBody::new` reject more than 65535 transactions. The serializers do not check the limit, because `to_bytes` unwraps the serializer result.
+
+JSON decoding reads the whole array before it checks the length, as `LeiosCertificate` does. JSON does not give the array length up front, and the crate uses no custom serde visitors. The generated JSON schema has no `maxItems: 65535`, because the crate uses no `schemars` attributes.
+
+Leave `Block` unchanged. Land `LeiosCertificate` and `PerasCertificate` first.
 
 ---
 

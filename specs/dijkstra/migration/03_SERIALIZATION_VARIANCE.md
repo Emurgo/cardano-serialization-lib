@@ -27,7 +27,7 @@ Status: UNVERIFIED PROPOSAL
 
 CHANGES.md: [1.2.1 block_transaction](../CHANGES.md#121-block_transaction), [2.1 mempool_transaction](../CHANGES.md#21-mempool_transaction).
 
-See previous decisions: [DIJK-0003](99_DECISIONS.md#dijk-0003).
+See previous decisions: [DIJK-0003](99_DECISIONS.md#dijk-0003), [DIJK-0014](99_DECISIONS.md#dijk-0014).
 
 CDDL explanation. Conway `transaction` order in `specs/conway.cddl`:
 
@@ -86,7 +86,7 @@ serialization_format: Option<CborTransactionType>,
 - `MempoolTx` — no flag
 - `BlockTx` — flag after aux
 
-Place `CborTransactionType` beside `CborContainerType` in `rust/src/serialization/ser_info/types.rs`. Edit `Transaction` in `rust/src/lib.rs`. Edit the codec in `rust/src/serialization/general.rs`. Edit the default in `rust/src/builders/tx_builder.rs`. Also update `FixedTransaction` in `rust/src/serialization/fixed_tx.rs` and `rust/src/protocol_types/fixed_tx.rs`, and `CborCalculator::get_bare_tx_size` in `rust/src/builders/batch_tools/cbor_calculator.rs`. Those two still assume the Conway 4-tuple.
+Place `CborTransactionType` beside `CborContainerType` in `rust/src/serialization/ser_info/types.rs`. Edit `Transaction` in `rust/src/lib.rs`. Edit the codec in `rust/src/serialization/general.rs`. Edit the default in `rust/src/builders/tx_builder.rs`. Also update `FixedTransaction` in `rust/src/serialization/fixed_tx.rs` and `rust/src/protocol_types/fixed_tx.rs`, and `CborCalculator::get_bare_tx_size` in `rust/src/builders/batch_tools/cbor_calculator.rs`. Those two still assume the Conway 4-tuple. Also edit `rust/src/serialization/block/block_transactions.rs` to tag decoded transactions and share its `block_transaction` codec, and `rust/src/protocol_types/block/block_transactions.rs` to handle the encoding type of accepted transactions.
 
 Current `Transaction` serialize in `rust/src/serialization/general.rs` always writes Conway order: array length 4, body, witnesses, `is_valid`, then aux or `nil`.
 
@@ -129,7 +129,7 @@ If the format is `LegacyTx` and the valid flag is false, the serializer must sti
 
 When `serialization_format` is `None`, serialize as `LegacyTx` so a value built without an explicit format keeps today’s emit until the builder default changes.
 
-Imports: `use crate::*;`. Relies on existing `TransactionBody`, `TransactionWitnessSet`, and `AuxiliaryData`. Nested body, witness, and aux encodings change in later CHANGES.md sections; this codec still compiles against the current Conway nested structs. Later users: submit path, block body decode, and `BlockTransactions` once `block_body` lands. Parent CHANGES.md [1. block](../CHANGES.md#1-block) is CHANGING and [2. transaction](../CHANGES.md#2-transaction) is REPLACING; those parent edits stay out of this section.
+Imports: `use crate::*;`. Relies on existing `TransactionBody`, `TransactionWitnessSet`, and `AuxiliaryData`. Nested body, witness, and aux encodings change in later CHANGES.md sections; this codec still compiles against the current Conway nested structs. Later user: submit path. `BlockTransactions` from [01 `block_body`](01_ZERO_CONFLICT.md#x-12-block_body) already has its own `block_transaction` codec and does not depend on this entry. Parent CHANGES.md [1. block](../CHANGES.md#1-block) is CHANGING and [2. transaction](../CHANGES.md#2-transaction) is REPLACING; those parent edits stay out of this section.
 
 ```rust
 // rust/src/serialization/ser_info/types.rs
@@ -194,14 +194,7 @@ impl cbor_event::se::Serialize for Transaction {
                 }?;
             }
             CborTransactionType::BlockTx => {
-                serializer.write_array(cbor_event::Len::Len(4))?;
-                self.body.serialize(serializer)?;
-                self.witness_set.serialize(serializer)?;
-                match &self.auxiliary_data {
-                    Some(x) => x.serialize(serializer),
-                    None => serializer.write_special(CBORSpecial::Null),
-                }?;
-                serializer.write_special(CBORSpecial::Bool(self.is_valid))?;
+                serialize_block_transaction(self, serializer)?;
             }
         }
         Ok(serializer)
@@ -221,6 +214,21 @@ Update `DeserializeEmbeddedGroup for Transaction` so it records `LegacyTx`, `Mem
             serialization_format: Some(detected_format),
         })
 ```
+
+`BlockTransactions` keeps its own `block_transaction` codec. Share that one codec with the `BlockTx` format: make `serialize_block_transaction` `pub(crate)` and call it from the `BlockTx` serializer arm. Move the aux and `is_valid` reads of `deserialize_block_transaction` into a shared `pub(crate)` helper that the `BlockTx` detection path also calls. `BlockTransactions` still always writes the `block_transaction` form. Its decoder records `BlockTx`, so `get(i).to_bytes()` writes the form the transaction arrived in.
+
+```rust
+// rust/src/serialization/block/block_transactions.rs — deserialize_block_transaction
+        Ok(Transaction {
+            body,
+            witness_set,
+            is_valid,
+            auxiliary_data,
+            serialization_format: Some(CborTransactionType::BlockTx),
+        })
+```
+
+Once this spec and its `CborTransactionType` encoding types land, `BlockTransactions` must also either reject any encoding type except `BlockTx`, or change the encoding type to `BlockTx` on the accepted clone. Apply that choice in `rust/src/protocol_types/block/block_transactions.rs`, where `add`, `TryFrom<Vec<Transaction>>`, and JSON decoding accept transactions.
 
 ```rust
 // rust/src/lib.rs — Transaction::new

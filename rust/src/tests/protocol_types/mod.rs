@@ -8,3 +8,5 @@ mod eb_references_announcement;
 mod leios_signature;
 mod leios_certificate;
 mod peras_certificate;
+mod block_transactions;
+mod block_body;
