@@ -68,3 +68,9 @@ REASON: `UnitInterval` is to be used for all these interval types. Positive is j
 CHANGE: `2.2.8.1.6 slot_interval` moves from `01_ZERO_CONFLICT.md` to `00_NO_CHANGE.md`. The proposal no longer adds `SlotInterval`. It reuses existing `Slot32`. Status becomes `VERIFIED PROPOSAL`. The 02 `protocol_param_update` entry stores key 49 as `Slot32`.
 
 REASON: Existing `Slot32` is `u32`. `slot_interval` is `uint .size 4`. The encoding already matches. A new alias would add a name with no encoding difference. This CDDL change is no-change and belongs in 00.
+
+## DIJK-0011
+
+CHANGE: `2.5.1.1 script_require_guard` moves from `01_ZERO_CONFLICT.md` to `02_COMPATIBLE_EXPAND.md` and joins `2.5.1 native_script` as one combined entry. `ScriptRequireGuard` and its codec are appended to the existing `native_script` modules instead of new `script_require_guard` files. The rest of the proposed code stays the same. Status stays `UNVERIFIED PROPOSAL`.
+
+REASON: `ScriptRequireGuard` is a native script constructor, like `ScriptPubkey` and the other native script types that already live in `native_script`. Keeping it in those modules puts all native script types in one place and avoids a separate module and its registration. The type exists to back the new `NativeScript` variant, so one entry covers both the new type and the variant that uses it.

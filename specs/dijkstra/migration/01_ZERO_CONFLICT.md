@@ -1,4 +1,4 @@
-# Zero conflict changes (13/16 verified ; 0/16 done)
+# Zero conflict changes (13/15 verified ; 0/15 done)
 
 A change belongs here only when implementing it adds new files, new types, and new codec impls, and leaves every existing protocol type, field, constructor, and function unchanged.
 
@@ -79,9 +79,6 @@ pub use account_balance_interval::*;
 
 mod account_balance_intervals;
 pub use account_balance_intervals::*;
-
-mod script_require_guard;
-pub use script_require_guard::*;
 ```
 
 `rust/src/serialization/mod.rs`, after `mod block;`:
@@ -91,7 +88,6 @@ mod required_top_level_guards;
 mod direct_deposits;
 mod account_balance_interval;
 mod account_balance_intervals;
-mod script_require_guard;
 ```
 
 `rust/src/protocol_types/certificates/mod.rs`, after `mod pool_registration; pub use pool_registration::*;`:
@@ -133,7 +129,7 @@ pub use plutus_v4_script::*;
 mod plutus_v4_script;
 ```
 
-See previous decisions: [DIJK-0002](99_DECISIONS.md#dijk-0002), [DIJK-0003](99_DECISIONS.md#dijk-0003).
+See previous decisions: [DIJK-0002](99_DECISIONS.md#dijk-0002), [DIJK-0003](99_DECISIONS.md#dijk-0003), [DIJK-0011](99_DECISIONS.md#dijk-0011).
 
 ---
 
@@ -2018,127 +2014,6 @@ impl Deserialize for MaxPledgeLeverage {
 ```
 
 When key 38 is added later, `Option<MaxPledgeLeverage>` can distinguish omit from `nil`. That later edit touches `ProtocolParamUpdate`.
-
----
-
-## [ ] 2.5.1.1 script_require_guard
-
-Status: UNVERIFIED PROPOSAL
-
-CHANGES.md: [2.5.1.1 script_require_guard](../CHANGES.md#2511-script_require_guard).
-
-CDDL addition: `script_require_guard = (6, credential)`.
-
-New native-script constructor payload. Defining `ScriptRequireGuard` is a new struct, same pattern as existing `ScriptPubkey`. Parent CHANGES.md [2.5.1 native_script](../CHANGES.md#251-native_script) is EXPANDING, so adding the variant to `NativeScriptEnum` and `NativeScript` stays out of this section.
-
-Folder: `rust/src/protocol_types/`. New module `script_require_guard`, beside existing `native_script.rs`. New files:
-
-- `rust/src/protocol_types/script_require_guard.rs`
-- `rust/src/serialization/script_require_guard.rs`
-
-Follow `ScriptPubkey` in `rust/src/protocol_types/native_script.rs`.
-
-Imports: `use crate::*;`. Relies on existing `Credential`. Later user: Dijkstra `NativeScript`.
-
-```rust
-// rust/src/protocol_types/script_require_guard.rs
-use crate::*;
-
-#[wasm_bindgen]
-#[derive(
-    Clone, Debug, Eq, Ord, PartialEq, PartialOrd, serde::Serialize, serde::Deserialize, JsonSchema,
-)]
-pub struct ScriptRequireGuard {
-    pub(crate) credential: Credential,
-}
-
-impl_to_from!(ScriptRequireGuard);
-
-#[wasm_bindgen]
-impl ScriptRequireGuard {
-    pub fn credential(&self) -> Credential {
-        self.credential.clone()
-    }
-
-    pub fn new(credential: &Credential) -> Self {
-        Self {
-            credential: credential.clone(),
-        }
-    }
-}
-```
-
-```rust
-// rust/src/serialization/script_require_guard.rs
-use crate::*;
-
-impl cbor_event::se::Serialize for ScriptRequireGuard {
-    fn serialize<'se, W: Write>(
-        &self,
-        serializer: &'se mut Serializer<W>,
-    ) -> cbor_event::Result<&'se mut Serializer<W>> {
-        serializer.write_array(cbor_event::Len::Len(2))?;
-        self.serialize_as_embedded_group(serializer)
-    }
-}
-
-impl SerializeEmbeddedGroup for ScriptRequireGuard {
-    fn serialize_as_embedded_group<'se, W: Write>(
-        &self,
-        serializer: &'se mut Serializer<W>,
-    ) -> cbor_event::Result<&'se mut Serializer<W>> {
-        serializer.write_unsigned_integer(6u64)?;
-        self.credential.serialize(serializer)?;
-        Ok(serializer)
-    }
-}
-
-impl Deserialize for ScriptRequireGuard {
-    fn deserialize<R: BufRead + Seek>(raw: &mut Deserializer<R>) -> Result<Self, DeserializeError> {
-        (|| -> Result<_, DeserializeError> {
-            let len = raw.array()?;
-            let mut read_len = CBORReadLen::new(len);
-            read_len.read_elems(2)?;
-            let ret = Self::deserialize_as_embedded_group(raw, len);
-            match len {
-                cbor_event::Len::Len(_) => read_len.finish()?,
-                cbor_event::Len::Indefinite => match raw.special()? {
-                    CBORSpecial::Break => {}
-                    _ => return Err(DeserializeFailure::EndingBreakMissing.into()),
-                },
-            }
-            ret
-        })()
-        .map_err(|e| e.annotate("ScriptRequireGuard"))
-    }
-}
-
-impl DeserializeEmbeddedGroup for ScriptRequireGuard {
-    fn deserialize_as_embedded_group<R: BufRead + Seek>(
-        raw: &mut Deserializer<R>,
-        _: cbor_event::Len,
-    ) -> Result<Self, DeserializeError> {
-        (|| -> Result<_, DeserializeError> {
-            let index_0_value = raw.unsigned_integer()?;
-            if index_0_value != 6 {
-                return Err(DeserializeFailure::FixedValueMismatch {
-                    found: Key::Uint(index_0_value),
-                    expected: Key::Uint(6),
-                }
-                .into());
-            }
-            Ok(())
-        })()
-        .map_err(|e| e.annotate("index_0"))?;
-        let credential =
-            (|| -> Result<_, DeserializeError> { Ok(Credential::deserialize(raw)?) })()
-                .map_err(|e| e.annotate("credential"))?;
-        Ok(ScriptRequireGuard { credential })
-    }
-}
-```
-
-Leave `NativeScript` unchanged.
 
 ---
 

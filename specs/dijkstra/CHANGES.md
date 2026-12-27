@@ -881,7 +881,7 @@ Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#
 
 ### 2.4.2 auxiliary_data_array
 
-Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--251-native_script)
+Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--251-native_script-and-2511-script_require_guard)
 
 **EXPANDING** through nested `native_script`. See [2.5.1](#251-native_script). The array shape itself stays. Old encodings stay valid.
 
@@ -907,7 +907,7 @@ Dijkstra adds the script arm and `plutus_v4_script`. The hash-tag comment `"\x04
 
 ### 2.5.1 native_script
 
-Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--251-native_script)
+Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--251-native_script-and-2511-script_require_guard)
 
 **EXPANDING.** Adds `script_require_guard`. Variants 0–5 stay.
 
@@ -919,7 +919,7 @@ Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#
 
 #### 2.5.1.1 script_require_guard
 
-Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--2511-script_require_guard)
+Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--251-native_script-and-2511-script_require_guard)
 
 **ADDING.** `(6, credential)`
 
