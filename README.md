@@ -121,3 +121,29 @@ npm run publish-all:prod
 ```
 
 To publish a single npm package, use a script such as `npm run js:publish-nodejs:prod:no-gc` or `npm run js:publish-nodejs:prod:gc`. See `package.json` for the full list. `npm run rust:publish` publishes only the Rust crate.
+
+## Binaryen
+
+[Binaryen](https://github.com/WebAssembly/binaryen) is a C++ compiler and toolchain library for WebAssembly. This repository uses one of its tools, `wasm2js`, to produce the ASM.js packages. `wasm2js` compiles a WebAssembly module into a JavaScript ES module, so those packages run without WebAssembly.
+
+### How the build uses it
+
+The `postinstall` script in `package.json` runs `git submodule update --init --recursive` and then builds Binaryen in `binaryen/` with `cmake . && make`. This needs a C++17 compiler and places the tools in `binaryen/bin/`.
+
+Only the ASM.js builds call Binaryen. `scripts/build-helper.js` first pins `wasm-bindgen` to `0.2.93` for them, because `wasm2js` rejects the multi-table modules that `wasm-bindgen` `0.2.95` and later emit. After `wasm-pack` builds the browser target, `npm run asm:build` does three things:
+
+1. `binaryen/bin/wasm2js` converts `rust/pkg/cardano_serialization_lib_bg.wasm` into `rust/pkg/cardano_serialization_lib.asm.js`.
+2. `scripts/wasm-to-asm.js` points the JavaScript bindings at the new file and deletes the `.wasm` file.
+3. `scripts/fix-buffer-ref.js` changes the cached memory checks in `cardano_serialization_lib_bg.js` to compare each view's buffer with `wasm.memory.buffer`.
+
+`scripts/publish-helper.js` then lists the `.asm.js` file in the package's `files`.
+
+### Why a git submodule
+
+`.gitmodules` declares Binaryen as a git submodule at `binaryen/`, pinned to `version_114`. The submodule arrived with the ASM.js package in August 2020 ([#68](https://github.com/Emurgo/cardano-serialization-lib/pull/68)). At that time, the `binaryen` npm package shipped `wasm-opt` as its only command-line tool. `wasm2js` came to that package in version 103, in December 2021. Building Binaryen from source provided `wasm2js`. The repository still uses the submodule, which keeps every checkout on the same Binaryen commit.
+
+### Moving to the `binaryen` npm package
+
+The `binaryen` npm package now includes `wasm2js`. Version `114.0.0` of that package produced the same output as the pinned submodule, and the latest version is `134.0.0`. The build can therefore move off the git submodule and use the npm package.
+
+Either way, the ASM.js builds still need `wasm-bindgen` pinned to `0.2.93`. `wasm2js` rejects modules with multiple tables, and `wasm-bindgen` `0.2.95` and later emit such modules.
