@@ -1,4 +1,4 @@
-# No change (9/9 verified ; 5/9 done)
+# No change (9/9 verified ; 9/9 done)
 
 This spec lists protocol CDDL changes deemed compatible with the existing library implementation and requiring no implementation change.
 
@@ -132,9 +132,9 @@ Leave `Slot32` unchanged here. Leave `ProtocolParamUpdate` unchanged here.
 
 ---
 
-## [ ] 2.2.8.2.1 major_protocol_version
+## [x] 2.2.8.2.1 major_protocol_version
 
-Status: VERIFIED PROPOSAL
+Status: VERIFIED DONE
 
 CHANGES.md: [2.2.8.2.1 major_protocol_version](../CHANGES.md#22821-major_protocol_version).
 
@@ -169,9 +169,9 @@ Parent CHANGES.md [2.2.8.2 protocol_version](../CHANGES.md#2282-protocol_version
 
 ---
 
-## [ ] 2.2.8.2 protocol_version
+## [x] 2.2.8.2 protocol_version
 
-Status: VERIFIED PROPOSAL
+Status: VERIFIED DONE
 
 CHANGES.md: [2.2.8.2 protocol_version](../CHANGES.md#2282-protocol_version).
 
@@ -204,15 +204,15 @@ pub struct HardForkInitiationAction {
         let protocol_version = ProtocolVersion::deserialize(raw)?;
 ```
 
-`protocol_param_update` key for `protocol_version` also uses `ProtocolVersion`. Those codecs already parse the unchanged 2-tuple. Major 13 is [2.2.8.2.1](#--22821-major_protocol_version). Header field 9 is [1.1.1.2](01_ZERO_CONFLICT.md#--1112-header_version_info). No new type. No codec update on `protocol_version` itself.
+`protocol_param_update` key for `protocol_version` also uses `ProtocolVersion`. Those codecs already parse the unchanged 2-tuple. Major 13 is [2.2.8.2.1](#x-22821-major_protocol_version). Header field 9 is [1.1.1.2](01_ZERO_CONFLICT.md#--1112-header_version_info). No new type. No codec update on `protocol_version` itself.
 
 Re-read against the current files: both this section and [2.2.8.2.1](../CHANGES.md#22821-major_protocol_version) need no implementation change. They were unreferenced, so they land here.
 
 ---
 
-## [ ] 2.2.8 proposal_procedures
+## [x] 2.2.8 proposal_procedures
 
-Status: VERIFIED PROPOSAL
+Status: VERIFIED DONE
 
 CHANGES.md: [2.2.8 proposal_procedures](../CHANGES.md#228-proposal_procedures).
 
@@ -261,13 +261,13 @@ A Conway proposal list still parses. A Dijkstra list uses the same outer bytes. 
 
 Current decode does not reject an empty list, and `from_vec` drops a duplicate. Conway CDDL already wrote `nonempty_oset`. That gap is older than Dijkstra. This section needs no new type and no codec update on `VotingProposals`, `VotingProposal`, or `GovernanceAction`.
 
-Land [2.2.8.2](#--2282-protocol_version) first. The 02 expand of `protocol_param_update` can land on its own.
+Land [2.2.8.2](#x-2282-protocol_version) first. The 02 expand of `protocol_param_update` can land on its own.
 
 ---
 
-## [ ] 2.7 withdrawals
+## [x] 2.7 withdrawals
 
-Status: VERIFIED PROPOSAL
+Status: VERIFIED DONE
 
 CHANGES.md: [2.7 withdrawals](../CHANGES.md#27-withdrawals).
 

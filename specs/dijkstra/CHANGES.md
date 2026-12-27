@@ -555,7 +555,7 @@ Verified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--227-star
 
 ### 2.2.8 proposal_procedures
 
-Verified proposal in [00_no_change](migration/00_NO_CHANGE.md#--228-proposal_procedures)
+Verified done in [00_no_change](migration/00_NO_CHANGE.md#x-228-proposal_procedures)
 
 Governance actions keep Conway tags. Nested `protocol_param_update` and `protocol_version` change.
 
@@ -703,7 +703,7 @@ Verified done in [00_no_change](migration/00_NO_CHANGE.md#x-22816-slot_interval)
 
 #### 2.2.8.2 protocol_version
 
-Verified proposal in [00_no_change](migration/00_NO_CHANGE.md#--2282-protocol_version)
+Verified done in [00_no_change](migration/00_NO_CHANGE.md#x-2282-protocol_version)
 
 **EXPANDING.** Still `[major_protocol_version, uint .size 4]`. Used by `hard_fork_initiation_action`. Removed from the block header ([1.1.1](#111-header_body)).
 
@@ -715,7 +715,7 @@ Verified proposal in [00_no_change](migration/00_NO_CHANGE.md#--2282-protocol_ve
 
 ##### 2.2.8.2.1 major_protocol_version
 
-Verified proposal in [00_no_change](migration/00_NO_CHANGE.md#--22821-major_protocol_version)
+Verified done in [00_no_change](migration/00_NO_CHANGE.md#x-22821-major_protocol_version)
 
 **EXPANDING.** `0 .. 13` (Conway: `0 .. 12`).
 
@@ -955,7 +955,7 @@ Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#
 
 ## 2.7 withdrawals
 
-Verified proposal in [00_no_change](migration/00_NO_CHANGE.md#--27-withdrawals)
+Verified done in [00_no_change](migration/00_NO_CHANGE.md#x-27-withdrawals)
 
 No CDDL change. Key 5 stays `withdrawals = {+ reward_account => coin}`.
 
