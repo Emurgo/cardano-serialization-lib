@@ -22,6 +22,15 @@ pub use header_version_info::*;
 mod eb_references_announcement;
 pub use eb_references_announcement::*;
 
+mod leios_signature;
+pub use leios_signature::*;
+
+mod leios_certificate;
+pub use leios_certificate::*;
+
+mod peras_certificate;
+pub use peras_certificate::*;
+
 mod operational_cert;
 pub use operational_cert::*;
 

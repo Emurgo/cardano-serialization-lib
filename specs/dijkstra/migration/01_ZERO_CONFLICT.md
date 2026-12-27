@@ -1,4 +1,4 @@
-# Zero conflict changes (14/14 verified ; 2/14 done)
+# Zero conflict changes (14/14 verified ; 5/14 done)
 
 A change belongs here only when implementing it adds new files, new types, and new codec impls, and leaves every existing protocol type, field, constructor, and function unchanged.
 
@@ -385,9 +385,9 @@ Leave `HeaderBody` unchanged.
 
 ---
 
-## [ ] 1.2.2.1 leios_signature
+## [x] 1.2.2.1 leios_signature
 
-Status: VERIFIED PROPOSAL
+Status: VERIFIED DONE
 
 CHANGES.md: [1.2.2.1 leios_signature](../CHANGES.md#1221-leios_signature).
 
@@ -517,9 +517,9 @@ impl Deserialize for LeiosSignature {
 
 ---
 
-## [ ] 1.2.2 leios_certificate
+## [x] 1.2.2 leios_certificate
 
-Status: VERIFIED PROPOSAL
+Status: VERIFIED DONE
 
 CHANGES.md: [1.2.2 leios_certificate](../CHANGES.md#122-leios_certificate).
 
@@ -548,8 +548,9 @@ use crate::*;
 #[wasm_bindgen]
 #[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize, JsonSchema)]
 pub struct LeiosCertificate {
-    signers: Vec<u8>,
-    signature: LeiosSignature,
+    #[serde(deserialize_with = "deserialize_signers")]
+    pub(crate) signers: Vec<u8>,
+    pub(crate) signature: LeiosSignature,
 }
 
 impl_to_from!(LeiosCertificate);
@@ -564,20 +565,44 @@ impl LeiosCertificate {
         self.signature.clone()
     }
 
-    pub fn new(signers: Vec<u8>, signature: &LeiosSignature) -> Result<Self, JsError> {
-        if signers.len() > 8192 {
-            return Err(JsError::from_str("signers length must be 0..8192"));
-        }
+    pub fn new(signers: Vec<u8>, signature: &LeiosSignature) -> Result<LeiosCertificate, JsError> {
+        Self::check_signers_len(&signers).map_err(|e| e.annotate("LeiosCertificate.signers"))?;
         Ok(Self {
             signers,
             signature: signature.clone(),
         })
     }
 }
+
+impl LeiosCertificate {
+    pub(crate) const MAX_SIGNERS_LEN: usize = 8192;
+
+    pub(crate) fn check_signers_len(signers: &[u8]) -> Result<(), DeserializeError> {
+        if signers.len() > Self::MAX_SIGNERS_LEN {
+            return Err(DeserializeFailure::OutOfRange {
+                min: 0,
+                max: Self::MAX_SIGNERS_LEN,
+                found: signers.len(),
+            }
+            .into());
+        }
+        Ok(())
+    }
+}
+
+fn deserialize_signers<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Vec<u8>, D::Error> {
+    let signers = <Vec<u8> as serde::Deserialize>::deserialize(deserializer)?;
+    LeiosCertificate::check_signers_len(&signers)
+        .map_err(|e| serde::de::Error::custom(e.annotate("signers")))?;
+    Ok(signers)
+}
 ```
 
 ```rust
 // rust/src/serialization/block/leios_certificate.rs
+use crate::serialization::utils::{check_len, check_len_indefinite};
 use crate::*;
 
 impl cbor_event::se::Serialize for LeiosCertificate {
@@ -596,37 +621,17 @@ impl Deserialize for LeiosCertificate {
     fn deserialize<R: BufRead + Seek>(raw: &mut Deserializer<R>) -> Result<Self, DeserializeError> {
         (|| -> Result<_, DeserializeError> {
             let len = raw.array()?;
-            if let cbor_event::Len::Len(n) = len {
-                if n != 2 {
-                    return Err(DeserializeFailure::CBOR(cbor_event::Error::WrongLen(
-                        2,
-                        len,
-                        "LeiosCertificate",
-                    ))
-                    .into());
-                }
-            }
+            check_len(len, 2, "LeiosCertificate")?;
             let signers = (|| -> Result<_, DeserializeError> {
                 let bytes = raw.bytes()?;
-                if bytes.len() > 8192 {
-                    return Err(DeserializeFailure::CustomError(String::from(
-                        "signers length must be 0..8192",
-                    ))
-                    .into());
-                }
+                Self::check_signers_len(&bytes)?;
                 Ok(bytes)
             })()
             .map_err(|e| e.annotate("signers"))?;
             let signature =
                 (|| -> Result<_, DeserializeError> { Ok(LeiosSignature::deserialize(raw)?) })()
                     .map_err(|e| e.annotate("signature"))?;
-            match len {
-                cbor_event::Len::Len(_) => {}
-                cbor_event::Len::Indefinite => match raw.special()? {
-                    CBORSpecial::Break => {}
-                    _ => return Err(DeserializeFailure::EndingBreakMissing.into()),
-                },
-            }
+            check_len_indefinite(raw, len)?;
             Ok(Self { signers, signature })
         })()
         .map_err(|e| e.annotate("LeiosCertificate"))
@@ -638,11 +643,13 @@ Land `LeiosSignature` first. Leave `Block` and `BlockBody` wiring of certificate
 
 ---
 
-## [ ] 1.2.3 peras_certificate
+## [x] 1.2.3 peras_certificate
 
-Status: VERIFIED PROPOSAL
+Status: VERIFIED DONE
 
 CHANGES.md: [1.2.3 peras_certificate](../CHANGES.md#123-peras_certificate).
+
+See previous decisions: [DIJK-0013](99_DECISIONS.md#dijk-0013).
 
 CDDL addition: `peras_certificate = bytes`.
 
@@ -660,10 +667,10 @@ Imports: `use crate::*;`. Relies on no other protocol type. Later user: `BlockBo
 use crate::*;
 
 #[wasm_bindgen]
-#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd, serde::Serialize, serde::Deserialize, JsonSchema)]
+#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub struct PerasCertificate(pub(crate) Vec<u8>);
 
-to_from_bytes!(PerasCertificate);
+impl_to_from!(PerasCertificate);
 
 #[wasm_bindgen]
 impl PerasCertificate {
@@ -673,6 +680,42 @@ impl PerasCertificate {
 
     pub fn bytes(&self) -> Vec<u8> {
         self.0.clone()
+    }
+}
+
+impl serde::Serialize for PerasCertificate {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        serializer.serialize_str(&hex::encode(&self.0))
+    }
+}
+
+impl<'de> serde::de::Deserialize<'de> for PerasCertificate {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::de::Deserializer<'de>,
+    {
+        let s = <String as serde::de::Deserialize>::deserialize(deserializer)?;
+        hex::decode(&s).map(PerasCertificate).map_err(|_| {
+            serde::de::Error::invalid_value(
+                serde::de::Unexpected::Str(&s),
+                &"hex bytes for PerasCertificate",
+            )
+        })
+    }
+}
+
+impl JsonSchema for PerasCertificate {
+    fn schema_name() -> String {
+        String::from("PerasCertificate")
+    }
+    fn json_schema(gen: &mut schemars::gen::SchemaGenerator) -> schemars::schema::Schema {
+        String::json_schema(gen)
+    }
+    fn is_referenceable() -> bool {
+        String::is_referenceable()
     }
 }
 ```

@@ -95,6 +95,9 @@ fn main() {
     gen_json_schema!(HeaderBody);
     gen_json_schema!(HeaderVersionInfo);
     gen_json_schema!(EbReferencesAnnouncement);
+    gen_json_schema!(LeiosSignature);
+    gen_json_schema!(LeiosCertificate);
+    gen_json_schema!(PerasCertificate);
     gen_json_schema!(AssetName);
     gen_json_schema!(AssetNames);
     gen_json_schema!(Assets);

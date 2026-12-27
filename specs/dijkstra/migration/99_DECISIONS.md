@@ -80,3 +80,9 @@ REASON: `ScriptRequireGuard` is a native script constructor, like `ScriptPubkey`
 CHANGE: `2.5.2 plutus_v4_script` moves from `01_ZERO_CONFLICT.md` to `00_NO_CHANGE.md`. The proposal no longer adds `PlutusV4Script` or its modules. A Plutus v4 script is an existing `PlutusScript` with `LanguageKind::PlutusV4`. Status becomes `VERIFIED DONE`. The 02 `script` and `transaction_witness_set` entries no longer mention a separate type. The 02 `transaction_witness_set` entry also checks the v4 set type in `has_transaction_witnesses_set_tag`.
 
 REASON: The library handles every previous Plutus version with one `PlutusScript` type and a `LanguageKind` tag. `plutus_v4_script` is `bytes`, like the earlier versions. A separate type would duplicate the `PlutusScript` API, codec, and JSON form, and no container would use it. The 02 entries already add the v4 language tag, constructors, hash tag, and container wiring. The set-type check completes that wiring, so v4 sets are tracked like v3 sets. This CDDL change is no-change and belongs in 00.
+
+## DIJK-0013
+
+CHANGE: `1.2.3 peras_certificate` in `01_ZERO_CONFLICT.md` changes the `PerasCertificate` JSON form from an array of byte numbers to a hex string. Hand-written serde and `JsonSchema` impls replace the derived ones. `impl_to_from!` replaces `to_from_bytes!` and adds `to_json` and `from_json`. Status stays `VERIFIED DONE`.
+
+REASON: Other standalone byte wrappers, such as `AssetName` and `LeiosSignature`, use a hex string in JSON. `BlockBody` will embed `PerasCertificate`, so the JSON form has to be settled before release. The other new 01 types use `impl_to_from!`, and wasm callers need `to_json` and `from_json` to use the JSON form directly.
