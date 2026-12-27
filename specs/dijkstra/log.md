@@ -21,6 +21,8 @@ New done entries are added at the top with the next number, written as literal t
 
 ## done
 
+26\. All 00 spec entries are done. Some required a note in [doc/ERA_COMPATIBILITY.md](../../doc/ERA_COMPATIBILITY.md). The others are just no-op
+
 25\. The proposed code was re-audited and fixed. Spec entries changed: 01 1.1.1.2 header_version_info; 01 1.2.2 leios_certificate; 01 1.2 block_body; 01 1.3 eb_references; 01 2.2.2.3.1.1 bls_key; 01 2.2.4 required_top_level_guards; 01 2.2.5 direct_deposits; 01 2.2.6.1 account_balance_interval; 01 2.2.8.1.5 max_pledge_leverage; 01 2.5.1.1 script_require_guard; 02 2.2 transaction_body; 02 2.2.1 guards; 02 2.2.2.3.1 pool_params; 02 2.2.8.1 protocol_param_update; 02 2.3 transaction_witness_set; 03 1.2.1 block_transaction and 2.1 mempool_transaction; 04 1.1.1 header_body; 04 1. block; 04 2.2.3.2 sub_transaction_body; 04 2.2.3 sub_transactions
 
 24\. The log was audited and the next section was cleaned of already finished things: review the 2.2.8.1.4 positive_interval move to 00_NO_CHANGE.md; review the 2.2.8.1.3 max_word32 and 2.2.8.1.2 positive_word32 move to 00_NO_CHANGE.md; review the 1.3.1 nonempty_omap_sized16 move to 00_NO_CHANGE.md; review the 1.1.1.2 header_version_info move back to 01_ZERO_CONFLICT.md; 04_INCOMPATIBLE_CHANGE.md created

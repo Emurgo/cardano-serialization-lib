@@ -1943,6 +1943,8 @@ Imports: `use crate::*;`. Relies on existing `UnitInterval`. Later user: Dijkstr
 // rust/src/protocol_types/numeric/max_pledge_leverage.rs
 use crate::*;
 
+// This wrapper is needed because an omitted field has a separate meaning
+// from a field set to nil, and WASM cannot handle Option<Option<T>>.
 #[wasm_bindgen]
 #[derive(
     Clone,
