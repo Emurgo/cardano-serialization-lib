@@ -681,7 +681,7 @@ Folder: existing modules. Edit:
 
 Add one `Option` field per new key. Key 53 is `nil / uint .size 4`, so omit, `nil`, and a number are distinct: store `Option<Option<u32>>`. Do not export that nested `Option` from WASM. Getter `has_peras_bootstrap_round` reports whether the key is present. Getter `peras_bootstrap_round` returns the number or `None` when the key is omitted or `nil`. Key 38 uses `Option<MaxPledgeLeverage>`, which already distinguishes omit from `nil`. `MaxPledgeLeverage` must derive `Hash` and `Ord` because `ProtocolParamUpdate` derives those traits.
 
-Imports: none beyond `crate::*`. Relies on 01 type `MaxPledgeLeverage`, and on existing `Slot32`, `u32`, `u16`, `UnitInterval`, `ExUnits`, and `Coin`. Key 36 uses `u32` with a decoder reject of `0`, or `NonZeroU32`, as in [00 2.2.8.1.2](00_NO_CHANGE.md#--22812-positive_word32). Keys 37 and 50 use `UnitInterval` and reject a zero numerator or denominator, as in [00 2.2.8.1.4](00_NO_CHANGE.md#--22814-positive_interval). Key 49 uses existing `Slot32`, as in [00 2.2.8.1.6](00_NO_CHANGE.md#--22816-slot_interval). Later user: none in this file.
+Imports: none beyond `crate::*`. Relies on 01 type `MaxPledgeLeverage`, and on existing `Slot32`, `u32`, `u16`, `UnitInterval`, `ExUnits`, and `Coin`. Key 36 uses `u32` with a decoder reject of `0`, or `NonZeroU32`, as in [00 2.2.8.1.2](00_NO_CHANGE.md#x-22812-positive_word32). Keys 37 and 50 use `UnitInterval` and reject a zero numerator or denominator, as in [00 2.2.8.1.4](00_NO_CHANGE.md#--22814-positive_interval). Key 49 uses existing `Slot32`, as in [00 2.2.8.1.6](00_NO_CHANGE.md#--22816-slot_interval). Later user: none in this file.
 
 ```rust
 // rust/src/protocol_types/protocol_param_update.rs

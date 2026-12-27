@@ -1,4 +1,4 @@
-# No change (9/9 verified ; 1/9 done)
+# No change (9/9 verified ; 3/9 done)
 
 This spec lists protocol CDDL changes deemed compatible with the existing library implementation and requiring no implementation change.
 
@@ -39,37 +39,41 @@ If a second concrete map appears later, extract a crate-private helper then. Tha
 
 ---
 
-## [ ] 2.2.8.1.3 max_word32
+## [x] 2.2.8.1.3 max_word32
 
-Status: VERIFIED PROPOSAL
+Status: VERIFIED DONE
 
 CHANGES.md: [2.2.8.1.3 max_word32](../CHANGES.md#22813-max_word32).
 
 See previous decisions: [DIJK-0008](99_DECISIONS.md#dijk-0008).
 
+Era compatibility: [max_word32 and positive_word32](../../../docs/ERA_COMPATIBILITY.md#max_word32-and-positive_word32).
+
 CDDL addition: `max_word32 = 4294967295`.
 
 `max_word32` is `u32::MAX`. A `u32` already complies. The library already uses `u32` for `uint .size 4`. No new constant. No codec update. Leave existing `u32` fields unchanged.
 
-Parent CHANGES.md [2.2.8.1 protocol_param_update](../CHANGES.md#2281-protocol_param_update) is EXPANDING. Using this bound on that map stays out of this section. Later user: [2.2.8.1.2](#--22812-positive_word32).
+Parent CHANGES.md [2.2.8.1 protocol_param_update](../CHANGES.md#2281-protocol_param_update) is EXPANDING. Using this bound on that map stays out of this section. Later user: [2.2.8.1.2](#x-22812-positive_word32).
 
 ---
 
-## [ ] 2.2.8.1.2 positive_word32
+## [x] 2.2.8.1.2 positive_word32
 
-Status: VERIFIED PROPOSAL
+Status: VERIFIED DONE
 
 CHANGES.md: [2.2.8.1.2 positive_word32](../CHANGES.md#22812-positive_word32).
 
 See previous decisions: [DIJK-0008](99_DECISIONS.md#dijk-0008).
 
+Era compatibility: [max_word32 and positive_word32](../../../docs/ERA_COMPATIBILITY.md#max_word32-and-positive_word32).
+
 CDDL addition: `positive_word32 = 1 .. max_word32`.
 
-A `u32` already holds every value in `1 .. max_word32`, because [max_word32](#--22813-max_word32) is `u32::MAX`. The only extra `u32` value is `0`. Positive is a decoder constraint: decode `u32` and reject `0`. Built-in `NonZeroU32` can be used instead. No new `PositiveWord32` type. No separate codec file for a new type.
+A `u32` already holds every value in `1 .. max_word32`, because [max_word32](#x-22813-max_word32) is `u32::MAX`. The only extra `u32` value is `0`. Positive is a decoder constraint: decode `u32` and reject `0`. Built-in `NonZeroU32` can be used instead. No new `PositiveWord32` type. No separate codec file for a new type.
 
 Parent CHANGES.md [2.2.8.1 protocol_param_update](../CHANGES.md#2281-protocol_param_update) is EXPANDING. Adding key 36 stays out of this section. The 02 expand can store key 36 as `u32` and reject `0` on decode, or store `NonZeroU32`.
 
-Land [2.2.8.1.3](#--22813-max_word32) first. Leave `ProtocolParamUpdate` unchanged here.
+Land [2.2.8.1.3](#x-22813-max_word32) first. Leave `ProtocolParamUpdate` unchanged here.
 
 ---
 

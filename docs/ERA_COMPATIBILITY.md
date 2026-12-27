@@ -9,3 +9,13 @@ See [1.3.1 nonempty_omap_sized16](../specs/dijkstra/migration/00_NO_CHANGE.md#x-
 The actual entity that uses it is `EbReferences`. That entity is implemented using underlying Rust collections. [1.3 eb_references](../specs/dijkstra/migration/01_ZERO_CONFLICT.md#--13-eb_references) stores `EbReferences` as `LinkedHashMap<TransactionHash, u32>`.
 
 `wasm_bindgen` cannot export a generic struct. The library already realises generic CDDL containers as concrete collections. `EbReferences` is the only Dijkstra use of this container, so there is no extra Rust type for `nonempty_omap_sized16`. The bounds live on `EbReferences`.
+
+## max_word32 and positive_word32
+
+See [2.2.8.1.3 max_word32](../specs/dijkstra/migration/00_NO_CHANGE.md#x-22813-max_word32) and [2.2.8.1.2 positive_word32](../specs/dijkstra/migration/00_NO_CHANGE.md#x-22812-positive_word32).
+
+`max_word32` and `positive_word32` are not implemented as library types. The library uses `u32`. See [DIJK-0008](../specs/dijkstra/migration/99_DECISIONS.md#dijk-0008).
+
+`max_word32` is `u32::MAX`, so a `u32` already complies.
+
+`positive_word32` is `1 .. max_word32`. A `u32` holds every value in that range. Positive is a non-zero decoder constraint: decode `u32` and reject `0`. Built-in `NonZeroU32` can be used instead.

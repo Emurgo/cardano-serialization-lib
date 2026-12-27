@@ -645,7 +645,7 @@ Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#
 
 ##### 2.2.8.1.2 positive_word32
 
-Verified proposal in [00_no_change](migration/00_NO_CHANGE.md#--22812-positive_word32)
+Verified done in [00_no_change](migration/00_NO_CHANGE.md#x-22812-positive_word32)
 
 **ADDING.** `1 .. max_word32`
 
@@ -657,7 +657,7 @@ Verified proposal in [00_no_change](migration/00_NO_CHANGE.md#--22812-positive_w
 
 ##### 2.2.8.1.3 max_word32
 
-Verified proposal in [00_no_change](migration/00_NO_CHANGE.md#--22813-max_word32)
+Verified done in [00_no_change](migration/00_NO_CHANGE.md#x-22813-max_word32)
 
 **ADDING.** `4294967295`
 
