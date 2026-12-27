@@ -19,7 +19,7 @@ CHANGES.md: [1.3.1 nonempty_omap_sized16](../CHANGES.md#131-nonempty_omap_sized1
 
 See previous decisions: [DIJK-0006](99_DECISIONS.md#dijk-0006).
 
-Era compatibility: [nonempty_omap_sized16](../../../docs/ERA_COMPATIBILITY.md#nonempty_omap_sized16).
+Era compatibility: [nonempty_omap_sized16](../../../doc/ERA_COMPATIBILITY.md#nonempty_omap_sized16).
 
 CDDL addition:
 
@@ -47,7 +47,7 @@ CHANGES.md: [2.2.8.1.3 max_word32](../CHANGES.md#22813-max_word32).
 
 See previous decisions: [DIJK-0008](99_DECISIONS.md#dijk-0008).
 
-Era compatibility: [max_word32 and positive_word32](../../../docs/ERA_COMPATIBILITY.md#max_word32-and-positive_word32).
+Era compatibility: [max_word32 and positive_word32](../../../doc/ERA_COMPATIBILITY.md#max_word32-and-positive_word32).
 
 CDDL addition: `max_word32 = 4294967295`.
 
@@ -65,7 +65,7 @@ CHANGES.md: [2.2.8.1.2 positive_word32](../CHANGES.md#22812-positive_word32).
 
 See previous decisions: [DIJK-0008](99_DECISIONS.md#dijk-0008).
 
-Era compatibility: [max_word32 and positive_word32](../../../docs/ERA_COMPATIBILITY.md#max_word32-and-positive_word32).
+Era compatibility: [max_word32 and positive_word32](../../../doc/ERA_COMPATIBILITY.md#max_word32-and-positive_word32).
 
 CDDL addition: `positive_word32 = 1 .. max_word32`.
 
@@ -85,7 +85,7 @@ CHANGES.md: [2.2.8.1.4 positive_interval](../CHANGES.md#22814-positive_interval)
 
 See previous decisions: [DIJK-0009](99_DECISIONS.md#dijk-0009).
 
-Era compatibility: [positive_interval](../../../docs/ERA_COMPATIBILITY.md#positive_interval).
+Era compatibility: [positive_interval](../../../doc/ERA_COMPATIBILITY.md#positive_interval).
 
 CDDL addition: `positive_interval = #6.30([positive_int, positive_int])`.
 
@@ -114,7 +114,7 @@ CHANGES.md: [2.2.8.1.6 slot_interval](../CHANGES.md#22816-slot_interval).
 
 See previous decisions: [DIJK-0010](99_DECISIONS.md#dijk-0010).
 
-Era compatibility: [slot_interval](../../../docs/ERA_COMPATIBILITY.md#slot_interval).
+Era compatibility: [slot_interval](../../../doc/ERA_COMPATIBILITY.md#slot_interval).
 
 CDDL addition: `slot_interval = uint .size 4`. Same encoding as `epoch_interval`.
 
