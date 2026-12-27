@@ -977,7 +977,7 @@ Folder: `rust/src/protocol_types/block/`. New module `eb_references`. New files:
 
 Use `LinkedHashMap<TransactionHash, u32>`, same ordered-map style as `Withdrawals`. `TransactionHash` is existing `hash32`.
 
-Imports: `use crate::*;` and `hashlink::LinkedHashMap`. Relies on existing `TransactionHash` and the `nonempty_omap_sized16` bounds in [00](00_NO_CHANGE.md#--131-nonempty_omap_sized16). Later users: Leios fetch codecs. No existing protocol struct holds this map.
+Imports: `use crate::*;` and `hashlink::LinkedHashMap`. Relies on existing `TransactionHash` and the `nonempty_omap_sized16` bounds in [00](00_NO_CHANGE.md#x-131-nonempty_omap_sized16). Later users: Leios fetch codecs. No existing protocol struct holds this map.
 
 ```rust
 // rust/src/protocol_types/block/eb_references.rs

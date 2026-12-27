@@ -260,7 +260,7 @@ No other Dijkstra rule references `eb_references`. The header carries `eb_refere
 
 ### 1.3.1 nonempty_omap_sized16
 
-Verified proposal in [00_no_change](migration/00_NO_CHANGE.md#--131-nonempty_omap_sized16)
+Verified done in [00_no_change](migration/00_NO_CHANGE.md#x-131-nonempty_omap_sized16)
 
 **ADDING.** Non-empty ordered map, `1*65535` entries, duplicate keys forbidden. Entry order is significant.
 

@@ -1,4 +1,4 @@
-# No change (9/9 verified ; 0/9 done)
+# No change (9/9 verified ; 1/9 done)
 
 This spec lists protocol CDDL changes deemed compatible with the existing library implementation and requiring no implementation change.
 
@@ -11,13 +11,15 @@ Each subsection below:
 
 ---
 
-## [ ] 1.3.1 nonempty_omap_sized16
+## [x] 1.3.1 nonempty_omap_sized16
 
-Status: VERIFIED PROPOSAL
+Status: VERIFIED DONE
 
 CHANGES.md: [1.3.1 nonempty_omap_sized16](../CHANGES.md#131-nonempty_omap_sized16).
 
 See previous decisions: [DIJK-0006](99_DECISIONS.md#dijk-0006).
+
+Era compatibility: [nonempty_omap_sized16](../../../docs/ERA_COMPATIBILITY.md#nonempty_omap_sized16).
 
 CDDL addition:
 

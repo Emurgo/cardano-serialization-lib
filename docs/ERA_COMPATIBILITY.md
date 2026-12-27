@@ -1,0 +1,11 @@
+# Dijkstra
+
+## nonempty_omap_sized16
+
+See [1.3.1 nonempty_omap_sized16](../specs/dijkstra/migration/00_NO_CHANGE.md#x-131-nonempty_omap_sized16).
+
+`nonempty_omap_sized16` is not implemented as a separate entity. It is not a standalone protocol entity available for use. See [DIJK-0006](../specs/dijkstra/migration/99_DECISIONS.md#dijk-0006).
+
+The actual entity that uses it is `EbReferences`. That entity is implemented using underlying Rust collections. [1.3 eb_references](../specs/dijkstra/migration/01_ZERO_CONFLICT.md#--13-eb_references) stores `EbReferences` as `LinkedHashMap<TransactionHash, u32>`.
+
+`wasm_bindgen` cannot export a generic struct. The library already realises generic CDDL containers as concrete collections. `EbReferences` is the only Dijkstra use of this container, so there is no extra Rust type for `nonempty_omap_sized16`. The bounds live on `EbReferences`.

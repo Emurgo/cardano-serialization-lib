@@ -37,9 +37,9 @@ The four combinations are `UNVERIFIED PROPOSAL`, `VERIFIED PROPOSAL`, `UNVERIFIE
 
 | Spec | Verified | Done |
 | --- | --- | --- |
-| 00 | 9/9 | 0/9 |
+| 00 | 9/9 | 1/9 |
 | 01 | 13/16 | 0/16 |
 | 02 | 0/10 | 0/10 |
 | 03 | 0/1 | 0/1 |
 | 04 | 0/14 | 0/14 |
-| TOTAL | 22/50 | 0/50 |
+| TOTAL | 22/50 | 1/50 |
