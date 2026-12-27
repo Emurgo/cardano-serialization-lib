@@ -20,6 +20,8 @@ New done entries are added at the top with the next number, written as literal t
 
 ## done
 
+28\. Implemented spec entries: 01 1.1.1.2 header_version_info; 01 1.1.1.3 eb_references_announcement; 01 1.2.2.1 leios_signature; 01 1.2.2 leios_certificate; 01 1.2.3 peras_certificate; 01 1.2 block_body; 01 1.3 eb_references. Verified spec entries: 02 2.2 transaction_body; 02 2.2.1 guards
+
 27\. All entries in the 01 spec are verified
 
 26\. All 00 spec entries are done. Some required a note in [doc/ERA_COMPATIBILITY.md](../../doc/ERA_COMPATIBILITY.md). The others are just no-op
