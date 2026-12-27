@@ -24,6 +24,10 @@ It uses `FinalizationRegistry` under the hood to automatically call "free" for e
 
 - [React-Native mobile bindings](https://github.com/Emurgo/react-native-haskell-shelley)
 
+## Rust project
+
+The `rust/` directory holds the Rust crate that implements this library. The npm scripts build, test, and publish it, and compile it to WebAssembly for the npm packages. See the [Rust README](rust/README.md) for its layout, Cargo commands, and features.
+
 ## Test, build, release
 
 Run these commands from the repository root.
