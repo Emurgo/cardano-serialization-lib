@@ -1,4 +1,4 @@
-# No change (9/9 verified ; 3/9 done)
+# No change (9/9 verified ; 5/9 done)
 
 This spec lists protocol CDDL changes deemed compatible with the existing library implementation and requiring no implementation change.
 
@@ -77,13 +77,15 @@ Land [2.2.8.1.3](#x-22813-max_word32) first. Leave `ProtocolParamUpdate` unchang
 
 ---
 
-## [ ] 2.2.8.1.4 positive_interval
+## [x] 2.2.8.1.4 positive_interval
 
-Status: VERIFIED PROPOSAL
+Status: VERIFIED DONE
 
 CHANGES.md: [2.2.8.1.4 positive_interval](../CHANGES.md#22814-positive_interval).
 
 See previous decisions: [DIJK-0009](99_DECISIONS.md#dijk-0009).
+
+Era compatibility: [positive_interval](../../../docs/ERA_COMPATIBILITY.md#positive_interval).
 
 CDDL addition: `positive_interval = #6.30([positive_int, positive_int])`.
 
@@ -104,13 +106,15 @@ Leave `UnitInterval` unchanged here. Leave `ProtocolParamUpdate` unchanged here.
 
 ---
 
-## [ ] 2.2.8.1.6 slot_interval
+## [x] 2.2.8.1.6 slot_interval
 
-Status: VERIFIED PROPOSAL
+Status: VERIFIED DONE
 
 CHANGES.md: [2.2.8.1.6 slot_interval](../CHANGES.md#22816-slot_interval).
 
 See previous decisions: [DIJK-0010](99_DECISIONS.md#dijk-0010).
+
+Era compatibility: [slot_interval](../../../docs/ERA_COMPATIBILITY.md#slot_interval).
 
 CDDL addition: `slot_interval = uint .size 4`. Same encoding as `epoch_interval`.
 

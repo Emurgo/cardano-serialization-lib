@@ -19,3 +19,19 @@ See [2.2.8.1.3 max_word32](../specs/dijkstra/migration/00_NO_CHANGE.md#x-22813-m
 `max_word32` is `u32::MAX`, so a `u32` already complies.
 
 `positive_word32` is `1 .. max_word32`. A `u32` holds every value in that range. Positive is a non-zero decoder constraint: decode `u32` and reject `0`. Built-in `NonZeroU32` can be used instead.
+
+## positive_interval
+
+See [2.2.8.1.4 positive_interval](../specs/dijkstra/migration/00_NO_CHANGE.md#x-22814-positive_interval).
+
+`positive_interval` is not a separate library type. The library uses existing `UnitInterval` for `unit_interval`, `nonnegative_interval`, and `positive_interval`. All three are tag 30 with a 2-array of unsigned integers. See [DIJK-0009](../specs/dijkstra/migration/99_DECISIONS.md#dijk-0009).
+
+Positive is a decoder constraint: after `UnitInterval` decode, reject a zero numerator or a zero denominator.
+
+## slot_interval
+
+See [2.2.8.1.6 slot_interval](../specs/dijkstra/migration/00_NO_CHANGE.md#x-22816-slot_interval).
+
+`slot_interval` is not a separate library type. The library reuses existing `Slot32`. See [DIJK-0010](../specs/dijkstra/migration/99_DECISIONS.md#dijk-0010).
+
+`slot_interval` is `uint .size 4`, and `Slot32` is `u32`. The encoding already matches, and `Slot32` holds every `uint .size 4` value.

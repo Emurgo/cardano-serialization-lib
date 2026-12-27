@@ -669,7 +669,7 @@ Verified done in [00_no_change](migration/00_NO_CHANGE.md#x-22813-max_word32)
 
 ##### 2.2.8.1.4 positive_interval
 
-Verified proposal in [00_no_change](migration/00_NO_CHANGE.md#--22814-positive_interval)
+Verified done in [00_no_change](migration/00_NO_CHANGE.md#x-22814-positive_interval)
 
 **ADDING.** `#6.30([positive_int, positive_int])`
 
@@ -693,7 +693,7 @@ Verified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--22815-ma
 
 ##### 2.2.8.1.6 slot_interval
 
-Verified proposal in [00_no_change](migration/00_NO_CHANGE.md#--22816-slot_interval)
+Verified done in [00_no_change](migration/00_NO_CHANGE.md#x-22816-slot_interval)
 
 **ADDING.** `uint .size 4`. Same encoding as `epoch_interval`.
 
