@@ -1,4 +1,4 @@
-# Compatible expand changes (0/10 verified ; 0/10 done)
+# Compatible expand changes (2/10 verified ; 0/10 done)
 
 A change belongs here only when implementing it edits an existing protocol type, field, constructor, or function, and only by expanding that entity. Both the old Conway encoding and the new Dijkstra encoding of that entity must still parse into the expanded version.
 
@@ -38,7 +38,7 @@ See previous decisions: [DIJK-0002](99_DECISIONS.md#dijk-0002).
 
 ## [ ] 2.2 transaction_body
 
-Status: UNVERIFIED PROPOSAL
+Status: VERIFIED PROPOSAL
 
 CHANGES.md: [2.2 transaction_body](../CHANGES.md#22-transaction_body).
 
@@ -277,7 +277,7 @@ Imports: none beyond `crate::*`. Relies on 01 types `RequiredTopLevelGuards`, `D
 
 ## [ ] 2.2.1 guards
 
-Status: UNVERIFIED PROPOSAL
+Status: VERIFIED PROPOSAL
 
 CHANGES.md: [2.2.1 guards](../CHANGES.md#221-guards).
 

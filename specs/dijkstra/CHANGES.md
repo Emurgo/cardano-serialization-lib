@@ -318,7 +318,7 @@ Aux-before-`bool` is the in-block `block_transaction` rule. See [1.2.1](#121-blo
 
 ## 2.2 transaction_body
 
-Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--22-transaction_body) for keys 24–27
+Verified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--22-transaction_body) for keys 24–27
 
 Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE.md#--223-sub_transactions) for key 23
 
@@ -341,7 +341,7 @@ Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE
 
 ### 2.2.1 guards
 
-Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--221-guards)
+Verified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--221-guards)
 
 **REPLACING** `required_signers`.
 
