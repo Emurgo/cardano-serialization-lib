@@ -1020,6 +1020,35 @@ impl ScriptHashes {
 impl_vec_wrapper!(ScriptHashes, ScriptHash);
 
 #[wasm_bindgen]
+#[derive(
+    Clone, Debug, Eq, Ord, PartialEq, PartialOrd, serde::Serialize, serde::Deserialize, JsonSchema,
+)]
+pub struct TransactionHashes(pub(crate) Vec<TransactionHash>);
+
+impl_to_from!(TransactionHashes);
+
+#[wasm_bindgen]
+impl TransactionHashes {
+    pub fn new() -> Self {
+        Self(Vec::new())
+    }
+
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    pub fn get(&self, index: usize) -> TransactionHash {
+        self.0[index].clone()
+    }
+
+    pub fn add(&mut self, elem: &TransactionHash) {
+        self.0.push(elem.clone());
+    }
+}
+
+impl_vec_wrapper!(TransactionHashes, TransactionHash);
+
+#[wasm_bindgen]
 #[derive(Clone, Debug, Default, Eq, Ord, PartialEq, PartialOrd)]
 pub struct ProposedProtocolParameterUpdates(
     LinkedHashMap<GenesisHash, ProtocolParamUpdate>,

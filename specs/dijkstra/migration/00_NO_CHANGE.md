@@ -31,7 +31,7 @@ New generic container: non-empty ordered map, 1 to 65535 entries, unique keys, i
 
 `wasm_bindgen` cannot export a generic struct. The library already realises generic CDDL containers as concrete collections (`Certificates` for `nonempty_oset<certificate>`). Realise this container as `EbReferences`, the only Dijkstra use.
 
-No extra Rust type. The bounds live in `EbReferences::insert` and in `Deserialize for EbReferences` in [1.3](01_ZERO_CONFLICT.md#--13-eb_references).
+No extra Rust type. The bounds live in `EbReferences::check_references_len` in [1.3](01_ZERO_CONFLICT.md#x-13-eb_references). `insert`, the CBOR decoder, and the JSON decoder share that check.
 
 Imports: none beyond `EbReferences`. Relies on `EbReferences` as the concrete map. Later user: none besides `EbReferences`.
 

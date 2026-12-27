@@ -82,6 +82,7 @@ fn main() {
     gen_json_schema!(Update);
     gen_json_schema!(GenesisHashes);
     gen_json_schema!(ScriptHashes);
+    gen_json_schema!(TransactionHashes);
     gen_json_schema!(ProposedProtocolParameterUpdates);
     gen_json_schema!(ProtocolVersion);
     gen_json_schema!(ProtocolParamUpdate);
@@ -100,6 +101,7 @@ fn main() {
     gen_json_schema!(PerasCertificate);
     gen_json_schema!(BlockTransactions);
     gen_json_schema!(BlockBody);
+    gen_json_schema!(EbReferences);
     gen_json_schema!(AssetName);
     gen_json_schema!(AssetNames);
     gen_json_schema!(Assets);

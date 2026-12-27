@@ -37,6 +37,9 @@ pub use block_transactions::*;
 mod block_body;
 pub use block_body::*;
 
+mod eb_references;
+pub use eb_references::*;
+
 mod operational_cert;
 pub use operational_cert::*;
 

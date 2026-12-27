@@ -1,4 +1,4 @@
-# Zero conflict changes (14/14 verified ; 6/14 done)
+# Zero conflict changes (14/14 verified ; 7/14 done)
 
 A change belongs here only when implementing it adds new files, new types, and new codec impls, and leaves every existing protocol type, field, constructor, and function unchanged.
 
@@ -1064,11 +1064,13 @@ Leave `Block` unchanged. Land `LeiosCertificate` and `PerasCertificate` first.
 
 ---
 
-## [ ] 1.3 eb_references
+## [x] 1.3 eb_references
 
-Status: VERIFIED PROPOSAL
+Status: VERIFIED DONE
 
 CHANGES.md: [1.3 eb_references](../CHANGES.md#13-eb_references).
+
+See previous decisions: [DIJK-0016](99_DECISIONS.md#dijk-0016).
 
 CDDL addition:
 
@@ -1085,7 +1087,78 @@ Folder: `rust/src/protocol_types/block/`. New module `eb_references`. New files:
 
 Use `LinkedHashMap<TransactionHash, u32>`, same ordered-map style as `Withdrawals`. `TransactionHash` is existing `hash32`.
 
-Imports: `use crate::*;` and `hashlink::LinkedHashMap`. Relies on existing `TransactionHash` and the `nonempty_omap_sized16` bounds in [00](00_NO_CHANGE.md#x-131-nonempty_omap_sized16). Later users: Leios fetch codecs. No existing protocol struct holds this map.
+`keys` returns `TransactionHashes`, a new list wrapper for `TransactionHash` in the style of `ScriptHashes`. Add the type to `rust/src/lib.rs` after `ScriptHashes` and its codec to `rust/src/serialization/general.rs` after the `ScriptHashes` codec.
+
+Imports: `use crate::*;` and `hashlink::LinkedHashMap`. Relies on existing `TransactionHash`, added `TransactionHashes`, and the `nonempty_omap_sized16` bounds in [00](00_NO_CHANGE.md#x-131-nonempty_omap_sized16). Later users: Leios fetch codecs. No existing protocol struct holds this map.
+
+```rust
+// rust/src/lib.rs
+#[wasm_bindgen]
+#[derive(
+    Clone, Debug, Eq, Ord, PartialEq, PartialOrd, serde::Serialize, serde::Deserialize, JsonSchema,
+)]
+pub struct TransactionHashes(pub(crate) Vec<TransactionHash>);
+
+impl_to_from!(TransactionHashes);
+
+#[wasm_bindgen]
+impl TransactionHashes {
+    pub fn new() -> Self {
+        Self(Vec::new())
+    }
+
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    pub fn get(&self, index: usize) -> TransactionHash {
+        self.0[index].clone()
+    }
+
+    pub fn add(&mut self, elem: &TransactionHash) {
+        self.0.push(elem.clone());
+    }
+}
+
+impl_vec_wrapper!(TransactionHashes, TransactionHash);
+```
+
+```rust
+// rust/src/serialization/general.rs
+impl cbor_event::se::Serialize for TransactionHashes {
+    fn serialize<'se, W: Write>(
+        &self,
+        serializer: &'se mut Serializer<W>,
+    ) -> cbor_event::Result<&'se mut Serializer<W>> {
+        serializer.write_array(cbor_event::Len::Len(self.0.len() as u64))?;
+        for element in &self.0 {
+            element.serialize(serializer)?;
+        }
+        Ok(serializer)
+    }
+}
+
+impl Deserialize for TransactionHashes {
+    fn deserialize<R: BufRead + Seek>(raw: &mut Deserializer<R>) -> Result<Self, DeserializeError> {
+        let mut arr = Vec::new();
+        (|| -> Result<_, DeserializeError> {
+            let len = raw.array()?;
+            while match len {
+                cbor_event::Len::Len(n) => arr.len() < n as usize,
+                cbor_event::Len::Indefinite => true,
+            } {
+                if is_break_tag(raw, "TransactionHashes")? {
+                    break;
+                }
+                arr.push(TransactionHash::deserialize(raw)?);
+            }
+            Ok(())
+        })()
+        .map_err(|e| e.annotate("TransactionHashes"))?;
+        Ok(Self(arr))
+    }
+}
+```
 
 ```rust
 // rust/src/protocol_types/block/eb_references.rs
@@ -1094,7 +1167,7 @@ use hashlink::LinkedHashMap;
 
 #[wasm_bindgen]
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub struct EbReferences(LinkedHashMap<TransactionHash, u32>);
+pub struct EbReferences(pub(crate) LinkedHashMap<TransactionHash, u32>);
 
 impl_to_from!(EbReferences);
 
@@ -1109,8 +1182,8 @@ impl EbReferences {
     }
 
     pub fn insert(&mut self, key: &TransactionHash, value: u32) -> Result<Option<u32>, JsError> {
-        if self.0.len() >= 65535 && !self.0.contains_key(key) {
-            return Err(JsError::from_str("eb_references length must be at most 65535"));
+        if !self.0.contains_key(key) {
+            Self::check_references_len(self.0.len() + 1).map_err(|e| e.annotate("EbReferences"))?;
         }
         Ok(self.0.insert(key.clone(), value))
     }
@@ -1119,8 +1192,25 @@ impl EbReferences {
         self.0.get(key).copied()
     }
 
-    pub fn keys(&self) -> Vec<TransactionHash> {
+    pub fn keys(&self) -> TransactionHashes {
         self.0.keys().cloned().collect()
+    }
+}
+
+impl EbReferences {
+    const MIN_LEN: usize = 1;
+    const MAX_LEN: usize = 65535;
+
+    pub(crate) fn check_references_len(len: usize) -> Result<(), DeserializeError> {
+        if len < Self::MIN_LEN || len > Self::MAX_LEN {
+            return Err(DeserializeFailure::OutOfRange {
+                min: Self::MIN_LEN,
+                max: Self::MAX_LEN,
+                found: len,
+            }
+            .into());
+        }
+        Ok(())
     }
 }
 
@@ -1139,17 +1229,19 @@ impl<'de> serde::de::Deserialize<'de> for EbReferences {
     where
         D: serde::de::Deserializer<'de>,
     {
-        let entries = <Vec<(TransactionHash, u32)> as serde::de::Deserialize>::deserialize(deserializer)?;
+        let entries =
+            <Vec<(TransactionHash, u32)> as serde::de::Deserialize>::deserialize(deserializer)?;
+        Self::check_references_len(entries.len())
+            .map_err(|e| serde::de::Error::custom(e.annotate("EbReferences")))?;
         let mut map = LinkedHashMap::new();
         for (k, v) in entries {
-            if map.insert(k, v).is_some() {
-                return Err(serde::de::Error::custom("duplicate eb_references key"));
+            if map.contains_key(&k) {
+                return Err(serde::de::Error::custom(format!(
+                    "duplicate eb_references key {}",
+                    k.to_hex()
+                )));
             }
-        }
-        if map.is_empty() || map.len() > 65535 {
-            return Err(serde::de::Error::custom(
-                "eb_references length must be 1..65535",
-            ));
+            map.insert(k, v);
         }
         Ok(Self(map))
     }
@@ -1170,6 +1262,7 @@ impl JsonSchema for EbReferences {
 
 ```rust
 // rust/src/serialization/block/eb_references.rs
+use crate::serialization::utils::is_break_tag;
 use crate::*;
 use hashlink::LinkedHashMap;
 
@@ -1192,28 +1285,22 @@ impl Deserialize for EbReferences {
         let mut table = LinkedHashMap::new();
         (|| -> Result<_, DeserializeError> {
             let len = raw.map()?;
+            if let cbor_event::Len::Len(n) = len {
+                Self::check_references_len(n.min(usize::MAX as u64) as usize)?;
+            }
             while match len {
-                cbor_event::Len::Len(n) => table.len() < n as usize,
-                cbor_event::Len::Indefinite => true,
+                cbor_event::Len::Len(n) => (table.len() as u64) < n,
+                cbor_event::Len::Indefinite => !is_break_tag(raw, "EbReferences")?,
             } {
-                if crate::serialization::utils::is_break_tag(raw, "EbReferences")? {
-                    break;
-                }
+                Self::check_references_len(table.len() + 1)?;
                 let key = TransactionHash::deserialize(raw)?;
                 let value = u32::deserialize(raw)?;
-                if table.insert(key, value).is_some() {
-                    return Err(DeserializeFailure::DuplicateKey(Key::Str(String::from(
-                        "TransactionHash",
-                    )))
-                    .into());
+                if table.contains_key(&key) {
+                    return Err(DeserializeFailure::DuplicateKey(Key::Str(key.to_hex())).into());
                 }
+                table.insert(key, value);
             }
-            if table.is_empty() || table.len() > 65535 {
-                return Err(DeserializeFailure::CustomError(String::from(
-                    "eb_references length must be 1..65535",
-                ))
-                .into());
-            }
+            Self::check_references_len(table.len())?;
             Ok(())
         })()
         .map_err(|e| e.annotate("EbReferences"))?;
@@ -1221,6 +1308,12 @@ impl Deserialize for EbReferences {
     }
 }
 ```
+
+`insert` fails when a new key would take the map past 65535 entries. Replacing an existing key moves that entry to the end of the map. `new` returns an empty map so callers can fill it, and the serializers stay unchecked because `to_bytes` unwraps the serializer result. CBOR and JSON decoding reject an empty map, more than 65535 entries, and duplicate keys. The CBOR decoder checks a definite length before it reads any entry, and only an indefinite map ends at a break.
+
+JSON decoding reads the whole array before it checks the length, as `BlockTransactions` does. JSON does not give the array length up front, and the crate uses no custom serde visitors. The generated JSON schema has no `minItems: 1` or `maxItems: 65535`, because the crate uses no `schemars` attributes.
+
+The CBOR serializer always writes canonical form, so an indefinite map or a non-minimal integer re-encodes to different bytes. The endorser-block id is the hash of the map's bytes, so a caller checking `eb_hash` from [1.1.1.3](#x-1113-eb_references_announcement) should hash the received bytes.
 
 ---
 

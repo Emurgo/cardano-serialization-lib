@@ -98,3 +98,9 @@ REASON: The 03 `Transaction` format change is unverified and not implemented, so
 CHANGE: `1.2 block_body` in `01_ZERO_CONFLICT.md` makes `BlockTransactions::add` return `Result<(), JsError>` and fail past 65535 transactions. `TryFrom<Vec<Transaction>>` replaces `From<Vec<Transaction>>` and enforces the same limit. `impl_vec_wrapper!` is removed and `Default` is derived. Status stays `VERIFIED DONE`.
 
 REASON: `add` and `From` used to accept any length, so a standalone `BlockTransactions` could emit CBOR and JSON that its own decoders reject. `EbReferences::insert` already enforces its 65535 limit the same way. The serializers stay unchecked because `to_bytes` unwraps the serializer result. `impl_vec_wrapper!` cannot be used because its `From`, `FromIterator`, and `Extend` impls cannot fail.
+
+## DIJK-0016
+
+CHANGE: `1.3 eb_references` in `01_ZERO_CONFLICT.md` makes `EbReferences::keys` return a new `TransactionHashes` wrapper. The proposal returned a bare `Vec<TransactionHash>`. `TransactionHashes` sits next to `ScriptHashes` in `rust/src/lib.rs`, and its codec sits next to the `ScriptHashes` codec in `rust/src/serialization/general.rs`. Status stays `VERIFIED DONE`.
+
+REASON: Every other `keys` method in the crate returns a named collection wrapper, and the crate's collection-wrapper pattern gives lists of custom class types their own `#[wasm_bindgen]` class. A bare `Vec<TransactionHash>` crosses the wasm boundary as up to 65535 separately owned objects that the caller must free one by one. `TransactionHashes` crosses as one object. It lives with the other hash-list wrappers so later users can share it.

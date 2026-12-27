@@ -242,7 +242,7 @@ Verified done in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#x-123-peras_ce
 
 ## 1.3 eb_references
 
-Verified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--13-eb_references)
+Verified done in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#x-13-eb_references)
 
 **ADDING.** Ordered map from transaction hash to transaction size in bytes. The size is the transaction as encoded in a block body, including the trailing `is_valid` flag. That size is one byte more than the size the transaction fee is based on. Entry order is significant and must be preserved. Duplicate transaction hashes are forbidden.
 
