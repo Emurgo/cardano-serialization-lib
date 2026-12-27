@@ -171,7 +171,42 @@ After `header_version_info`, serialize the bool, then the announcement or `nil`.
 
 Current serialize always writes length 15. That count matches the older two-VRF header: seven items through the second VRF, then size, hash, four operational-cert items, two version items. Deserialize already accepts a single `vrf_result`. Keep that dual-VRF read path for historical headers. For a Dijkstra header the CDDL has one `vrf_result`. Write the Dijkstra array length from the fields actually emitted: single VRF, embedded operational cert, embedded version pair, bool, announcement.
 
-`HeaderLeaderCertEnum::NonceAndLeader` stays for old headers. A Dijkstra header uses `VrfResult`.
+`HeaderLeaderCertEnum::NonceAndLeader` stays for old headers. A Dijkstra header uses `VrfResult`. Dijkstra constructors take `HeaderVersionInfo`, the bool, and the optional announcement.
+
+```rust
+// rust/src/protocol_types/block/header_body.rs
+    pub fn new_headerbody(
+        block_number: u32,
+        slot: &SlotBigNum,
+        prev_hash: Option<BlockHash>,
+        issuer_vkey: &Vkey,
+        vrf_vkey: &VRFVKey,
+        vrf_result: &VRFCert,
+        block_body_size: u32,
+        block_body_hash: &BlockHash,
+        operational_cert: &OperationalCert,
+        header_version_info: &HeaderVersionInfo,
+        block_body_contains_leios_cert: bool,
+        eb_references_announcement: Option<EbReferencesAnnouncement>,
+    ) -> Self {
+        Self {
+            block_number,
+            slot: slot.clone(),
+            prev_hash,
+            issuer_vkey: issuer_vkey.clone(),
+            vrf_vkey: vrf_vkey.clone(),
+            leader_cert: HeaderLeaderCertEnum::VrfResult(vrf_result.clone()),
+            block_body_size,
+            block_body_hash: block_body_hash.clone(),
+            operational_cert: operational_cert.clone(),
+            header_version_info: header_version_info.clone(),
+            block_body_contains_leios_cert,
+            eb_references_announcement,
+        }
+    }
+```
+
+Deprecated `new` can stay on the Conway path, or convert `ProtocolVersion` into `HeaderVersionInfo` if one constructor remains.
 
 Imports: none beyond `crate::*`. Relies on [1.1.1.1](#--1111-vrf_cert), [01 `HeaderVersionInfo`](01_ZERO_CONFLICT.md#--1112-header_version_info), and 01 `EbReferencesAnnouncement`. Later user: Dijkstra `Header`, then [1. block](#--1-block).
 
@@ -210,6 +245,30 @@ Imports: none beyond `crate::*`. Relies on [1.1.1.1](#--1111-vrf_cert), [01 `Hea
 
 ```rust
 // rust/src/serialization/block/header_body.rs
+        // Dijkstra header: single VRF, embedded op cert, embedded version pair, bool, announcement
+        serializer.write_array(cbor_event::Len::Len(16))?;
+        self.block_number.serialize(serializer)?;
+        self.slot.serialize(serializer)?;
+        match &self.prev_hash {
+            Some(x) => x.serialize(serializer),
+            None => serializer.write_special(CBORSpecial::Null),
+        }?;
+        self.issuer_vkey.serialize(serializer)?;
+        self.vrf_vkey.serialize(serializer)?;
+        match &self.leader_cert {
+            HeaderLeaderCertEnum::VrfResult(vrf_cert) => {
+                vrf_cert.serialize(serializer)?;
+            }
+            HeaderLeaderCertEnum::NonceAndLeader(_, _) => {
+                return Err(cbor_event::Error::CustomError(String::from(
+                    "Dijkstra header_body uses a single vrf_result",
+                )));
+            }
+        }
+        self.block_body_size.serialize(serializer)?;
+        self.block_body_hash.serialize(serializer)?;
+        self.operational_cert
+            .serialize_as_embedded_group(serializer)?;
         self.header_version_info
             .serialize_as_embedded_group(serializer)?;
         serializer.write_special(CBORSpecial::Bool(
@@ -302,7 +361,7 @@ Replace those body fields with `block_body: BlockBody`. Serialize array length 2
 
 `FixedBlock` today mirrors the Conway 5-tuple and hashes the header bytes. Point it at the Dijkstra body the same way, and keep header-byte hashing.
 
-`VersionedBlock` is `[era_code, block]`. Era 7 is Conway. Keep the current Conway `Block` codec for era 7 and earlier Shelley-family eras. Decode Dijkstra blocks with the new 2-tuple. Add a Dijkstra `BlockEra` arm. The exact era code is the ledger major for this hard fork; CHANGES.md [2.2.8.2.1](../CHANGES.md#22821-major_protocol_version) names major 13. Use that code unless a later decision names another.
+`VersionedBlock` is `[era_code, block]`. `VersionedBlock.era()` maps `era_code` 0–1 Byron, 2 Shelley, 3 Allegra, 4 Mary, 5 Alonzo, 6 Babbage, 7 Conway. Those are era indexes, not protocol majors. Conway era is 7. Add a Dijkstra `BlockEra` arm at era code 8. CHANGES.md [2.2.8.2.1](../CHANGES.md#22821-major_protocol_version) names protocol major 13. That major is not this `era_code`. Keep the current Conway `Block` codec for era 7 and earlier Shelley-family eras. Decode Dijkstra blocks with the new 2-tuple.
 
 Imports: none beyond `crate::*`. Relies on [1.1.1 header_body](#--1111-header_body), 01 `BlockBody`, and 03 `Transaction` format `BlockTx`. Later user: chain-sync and block tools.
 
@@ -344,6 +403,73 @@ pub struct Block {
             let header = Header::deserialize(raw)?;
             let block_body = BlockBody::deserialize(raw)?;
             Ok(Block { header, block_body })
+```
+
+```rust
+// rust/src/protocol_types/block/fixed_block.rs
+pub struct FixedBlock {
+    pub(crate) header: Header,
+    pub(crate) block_body: BlockBody,
+    pub(crate) block_hash: BlockHash,
+}
+```
+
+```rust
+// rust/src/serialization/block/fixed_block.rs
+        let header = Header::deserialize(raw)?;
+        let block_body = BlockBody::deserialize(raw)?;
+```
+
+Keep header-byte hashing. Point `FixedVersionedBlock` at the matching `FixedBlock` form for the era.
+
+```rust
+// rust/src/protocol_types/block/versioned_block.rs
+pub enum BlockEra {
+    Byron,
+    Shelley,
+    Allegra,
+    Mary,
+    Alonzo,
+    Babbage,
+    Conway,
+    Dijkstra,
+    Unknown,
+}
+
+pub enum VersionedBlockInner {
+    Conway(ConwayBlock),
+    Dijkstra(Block),
+}
+
+pub struct VersionedBlock {
+    pub(crate) era_code: u32,
+    pub(crate) block: VersionedBlockInner,
+}
+```
+
+```rust
+// rust/src/protocol_types/block/versioned_block.rs
+        match self.era_code {
+            0 | 1 => BlockEra::Byron,
+            2 => BlockEra::Shelley,
+            3 => BlockEra::Allegra,
+            4 => BlockEra::Mary,
+            5 => BlockEra::Alonzo,
+            6 => BlockEra::Babbage,
+            7 => BlockEra::Conway,
+            8 => BlockEra::Dijkstra,
+            _ => BlockEra::Unknown,
+        }
+```
+
+```rust
+// rust/src/serialization/block/versioned_block.rs
+        let era_code = u32::deserialize(raw)?;
+        let block = if era_code == 8 {
+            VersionedBlockInner::Dijkstra(Block::deserialize(raw)?)
+        } else {
+            VersionedBlockInner::Conway(ConwayBlock::deserialize(raw)?)
+        };
 ```
 
 Keep the current Conway `Block` struct and codec under a distinct name, for example `ConwayBlock`, so era 7 `VersionedBlock` still parses. `VersionedBlock.block` then needs an enum or two stored forms. That is the era split this entry requires.
@@ -611,7 +737,150 @@ pub struct SubTransactionBody {
 }
 ```
 
-Add `new(inputs, outputs)`, getters, and setters in the same pattern as `TransactionBody`. The serialize map length counts keys 0 and 1 plus each present optional key. Deserialize uses the same duplicate-key and unknown-key pattern as `TransactionBody`, and fails if key 0 or key 1 is missing. Do not require fee.
+Add `new(inputs, outputs)`, getters, and setters in the same pattern as `TransactionBody`.
+
+```rust
+// rust/src/protocol_types/sub_transaction_body.rs
+impl_to_from!(SubTransactionBody);
+
+#[wasm_bindgen]
+impl SubTransactionBody {
+    pub fn new(inputs: &TransactionInputs, outputs: &TransactionOutputs) -> Self {
+        Self {
+            inputs: inputs.clone(),
+            outputs: outputs.clone(),
+            ttl: None,
+            certs: None,
+            withdrawals: None,
+            auxiliary_data_hash: None,
+            validity_start_interval: None,
+            mint: None,
+            script_data_hash: None,
+            guards: None,
+            network_id: None,
+            reference_inputs: None,
+            voting_procedures: None,
+            voting_proposals: None,
+            donation: None,
+            current_treasury_value: None,
+            required_top_level_guards: None,
+            direct_deposits: None,
+            account_balance_intervals: None,
+        }
+    }
+
+    pub fn inputs(&self) -> TransactionInputs {
+        self.inputs.clone()
+    }
+    pub fn outputs(&self) -> TransactionOutputs {
+        self.outputs.clone()
+    }
+    pub fn ttl_bignum(&self) -> Option<SlotBigNum> {
+        self.ttl.clone()
+    }
+    pub fn set_ttl(&mut self, ttl: &SlotBigNum) {
+        self.ttl = Some(ttl.clone());
+    }
+    pub fn certs(&self) -> Option<Certificates> {
+        self.certs.clone()
+    }
+    pub fn set_certs(&mut self, certs: &Certificates) {
+        self.certs = Some(certs.clone());
+    }
+    pub fn withdrawals(&self) -> Option<Withdrawals> {
+        self.withdrawals.clone()
+    }
+    pub fn set_withdrawals(&mut self, withdrawals: &Withdrawals) {
+        self.withdrawals = Some(withdrawals.clone());
+    }
+    pub fn auxiliary_data_hash(&self) -> Option<AuxiliaryDataHash> {
+        self.auxiliary_data_hash.clone()
+    }
+    pub fn set_auxiliary_data_hash(&mut self, auxiliary_data_hash: &AuxiliaryDataHash) {
+        self.auxiliary_data_hash = Some(auxiliary_data_hash.clone());
+    }
+    pub fn validity_start_interval_bignum(&self) -> Option<SlotBigNum> {
+        self.validity_start_interval.clone()
+    }
+    pub fn set_validity_start_interval_bignum(&mut self, validity_start_interval: &SlotBigNum) {
+        self.validity_start_interval = Some(validity_start_interval.clone());
+    }
+    pub fn mint(&self) -> Option<Mint> {
+        self.mint.clone()
+    }
+    pub fn set_mint(&mut self, mint: &Mint) {
+        self.mint = Some(mint.clone());
+    }
+    pub fn script_data_hash(&self) -> Option<ScriptDataHash> {
+        self.script_data_hash.clone()
+    }
+    pub fn set_script_data_hash(&mut self, script_data_hash: &ScriptDataHash) {
+        self.script_data_hash = Some(script_data_hash.clone());
+    }
+    pub fn guards(&self) -> Option<Guards> {
+        self.guards.clone()
+    }
+    pub fn set_guards(&mut self, guards: &Guards) {
+        self.guards = Some(guards.clone());
+    }
+    pub fn network_id(&self) -> Option<NetworkId> {
+        self.network_id.clone()
+    }
+    pub fn set_network_id(&mut self, network_id: &NetworkId) {
+        self.network_id = Some(network_id.clone());
+    }
+    pub fn reference_inputs(&self) -> Option<TransactionInputs> {
+        self.reference_inputs.clone()
+    }
+    pub fn set_reference_inputs(&mut self, reference_inputs: &TransactionInputs) {
+        self.reference_inputs = Some(reference_inputs.clone());
+    }
+    pub fn voting_procedures(&self) -> Option<VotingProcedures> {
+        self.voting_procedures.clone()
+    }
+    pub fn set_voting_procedures(&mut self, voting_procedures: &VotingProcedures) {
+        self.voting_procedures = Some(voting_procedures.clone());
+    }
+    pub fn voting_proposals(&self) -> Option<VotingProposals> {
+        self.voting_proposals.clone()
+    }
+    pub fn set_voting_proposals(&mut self, voting_proposals: &VotingProposals) {
+        self.voting_proposals = Some(voting_proposals.clone());
+    }
+    pub fn donation(&self) -> Option<Coin> {
+        self.donation.clone()
+    }
+    pub fn set_donation(&mut self, donation: &Coin) {
+        self.donation = Some(donation.clone());
+    }
+    pub fn current_treasury_value(&self) -> Option<Coin> {
+        self.current_treasury_value.clone()
+    }
+    pub fn set_current_treasury_value(&mut self, current_treasury_value: &Coin) {
+        self.current_treasury_value = Some(current_treasury_value.clone());
+    }
+    pub fn required_top_level_guards(&self) -> Option<RequiredTopLevelGuards> {
+        self.required_top_level_guards.clone()
+    }
+    pub fn set_required_top_level_guards(&mut self, required_top_level_guards: &RequiredTopLevelGuards) {
+        self.required_top_level_guards = Some(required_top_level_guards.clone());
+    }
+    pub fn direct_deposits(&self) -> Option<DirectDeposits> {
+        self.direct_deposits.clone()
+    }
+    pub fn set_direct_deposits(&mut self, direct_deposits: &DirectDeposits) {
+        self.direct_deposits = Some(direct_deposits.clone());
+    }
+    pub fn account_balance_intervals(&self) -> Option<AccountBalanceIntervals> {
+        self.account_balance_intervals.clone()
+    }
+    pub fn set_account_balance_intervals(&mut self, account_balance_intervals: &AccountBalanceIntervals) {
+        self.account_balance_intervals = Some(account_balance_intervals.clone());
+    }
+}
+```
+
+The serialize map length counts keys 0 and 1 plus each present optional key. Deserialize uses the same duplicate-key and unknown-key pattern as `TransactionBody`, and fails if key 0 or key 1 is missing. Do not require fee. A later builder can wrap this type the same way `TransactionBuilder` wraps `TransactionBody`. This entry does not add that builder.
 
 Land [02 `guards`](02_COMPATIBLE_EXPAND.md#--221-guards) and the 01 maps for keys 24–26 first. Leave `TransactionBody` unchanged in this entry.
 
@@ -787,43 +1056,171 @@ use crate::*;
 
 #[wasm_bindgen]
 #[derive(Clone, Debug, Default)]
-pub struct SubTransactions(pub(crate) Vec<SubTransaction>);
+pub struct SubTransactions {
+    pub(crate) txs: Vec<SubTransaction>,
+    pub(crate) cbor_set_type: CborSetType,
+}
 
 impl_to_from!(SubTransactions);
-impl_vec_wrapper!(SubTransactions, SubTransaction);
+impl_vec_wrapper!(SubTransactions, SubTransaction, txs);
 
 impl NoneOrEmpty for SubTransactions {
     fn is_none_or_empty(&self) -> bool {
-        self.0.is_empty()
+        self.txs.is_empty()
     }
 }
 
 #[wasm_bindgen]
 impl SubTransactions {
     pub fn new() -> Self {
-        Self(Vec::new())
+        Self {
+            txs: Vec::new(),
+            cbor_set_type: CborSetType::Tagged,
+        }
     }
 
     pub fn len(&self) -> usize {
-        self.0.len()
+        self.txs.len()
     }
 
     pub fn get(&self, index: usize) -> SubTransaction {
-        self.0[index].clone()
+        self.txs[index].clone()
     }
 
     pub fn add(&mut self, elem: &SubTransaction) -> bool {
-        if self.0.iter().any(|existing| existing == elem) {
+        if self.txs.iter().any(|existing| existing == elem) {
             false
         } else {
-            self.0.push(elem.clone());
+            self.txs.push(elem.clone());
             true
         }
+    }
+
+    pub(crate) fn get_set_type(&self) -> CborSetType {
+        self.cbor_set_type.clone()
+    }
+
+    pub(crate) fn set_set_type(&mut self, cbor_set_type: CborSetType) {
+        self.cbor_set_type = cbor_set_type;
+    }
+}
+
+impl PartialEq for SubTransactions {
+    fn eq(&self, other: &Self) -> bool {
+        self.txs == other.txs
+    }
+}
+
+impl Eq for SubTransactions {}
+
+impl serde::Serialize for SubTransactions {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        self.txs.serialize(serializer)
+    }
+}
+
+impl<'de> serde::de::Deserialize<'de> for SubTransactions {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::de::Deserializer<'de>,
+    {
+        let vec = <Vec<SubTransaction> as serde::de::Deserialize>::deserialize(deserializer)?;
+        if vec.is_empty() {
+            return Err(serde::de::Error::custom("sub_transactions must be nonempty"));
+        }
+        let mut txs = Self::new();
+        for tx in vec {
+            if !txs.add(&tx) {
+                return Err(serde::de::Error::custom("duplicate SubTransaction"));
+            }
+        }
+        Ok(txs)
+    }
+}
+
+impl JsonSchema for SubTransactions {
+    fn schema_name() -> String {
+        String::from("SubTransactions")
+    }
+    fn json_schema(gen: &mut schemars::gen::SchemaGenerator) -> schemars::schema::Schema {
+        Vec::<SubTransaction>::json_schema(gen)
+    }
+    fn is_referenceable() -> bool {
+        Vec::<SubTransaction>::is_referenceable()
     }
 }
 ```
 
-Deserialize: skip optional set tag, read the array, reject a duplicate `SubTransaction`, reject an empty list.
+```rust
+// rust/src/serialization/sub_transactions.rs
+use crate::serialization::utils::{is_break_tag, skip_set_tag};
+use crate::*;
+
+impl cbor_event::se::Serialize for SubTransactions {
+    fn serialize<'se, W: Write>(
+        &self,
+        serializer: &'se mut Serializer<W>,
+    ) -> cbor_event::Result<&'se mut Serializer<W>> {
+        if self.get_set_type() == CborSetType::Tagged {
+            serializer.write_tag(258)?;
+        }
+        serializer.write_array(cbor_event::Len::Len(self.len() as u64))?;
+        for element in &self.txs {
+            element.serialize(serializer)?;
+        }
+        Ok(serializer)
+    }
+}
+
+impl Deserialize for SubTransactions {
+    fn deserialize<R: BufRead + Seek>(raw: &mut Deserializer<R>) -> Result<Self, DeserializeError> {
+        let has_set_tag = skip_set_tag(raw)?;
+        let mut arr = Vec::new();
+        (|| -> Result<_, DeserializeError> {
+            let len = raw.array()?;
+            while match len {
+                cbor_event::Len::Len(n) => arr.len() < n as usize,
+                cbor_event::Len::Indefinite => true,
+            } {
+                if is_break_tag(raw, "SubTransactions")? {
+                    break;
+                }
+                let tx = SubTransaction::deserialize(raw)?;
+                if arr.iter().any(|existing| existing == &tx) {
+                    return Err(DeserializeFailure::CustomError(String::from(
+                        "duplicate SubTransaction",
+                    ))
+                    .into());
+                }
+                arr.push(tx);
+            }
+            if arr.is_empty() {
+                return Err(DeserializeFailure::CustomError(String::from(
+                    "sub_transactions must be nonempty",
+                ))
+                .into());
+            }
+            Ok(())
+        })()
+        .map_err(|e| e.annotate("SubTransactions"))?;
+        let mut txs = SubTransactions::new();
+        for tx in arr {
+            txs.add(&tx);
+        }
+        if has_set_tag {
+            txs.set_set_type(CborSetType::Tagged);
+        } else {
+            txs.set_set_type(CborSetType::Untagged);
+        }
+        Ok(txs)
+    }
+}
+```
+
+Deserialize: skip optional set tag, record tagged or untagged form, read the array, reject a duplicate `SubTransaction`, reject an empty list. Serialize writes tag 258 only when `cbor_set_type` is `Tagged`.
 
 On `TransactionBody`, add `sub_transactions: Option<SubTransactions>`, getters and setters, serialize key 23 when present and nonempty, count that key in the map length, and deserialize key 23. Current decode ends optional keys at 22 and treats 23 as unknown. Key 23 on a body that omits it still parses after the decoder accepts the key. [02 `transaction_body`](02_COMPATIBLE_EXPAND.md#--22-transaction_body) adds keys 24–27. If that entry has already landed, add key 23 beside those fields.
 

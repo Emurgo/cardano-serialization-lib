@@ -260,6 +260,17 @@ Imports: none beyond `crate::*`. Relies on 01 types `RequiredTopLevelGuards`, `D
                 starting_account_balance_intervals,
 ```
 
+`new_tx_body` is not the only `TransactionBody { ... }` constructor. `TransactionBuilder::build_and_size` in `rust/src/builders/tx_builder.rs` also writes the struct. Initialize the four new fields to `None` there as well.
+
+```rust
+// rust/src/builders/tx_builder.rs
+// in build_and_size, after current_treasury_value: self.current_treasury_value.clone(),
+            required_top_level_guards: None,
+            direct_deposits: None,
+            account_balance_intervals: None,
+            starting_account_balance_intervals: None,
+```
+
 `TxBodyNames` in `rust/src/serialization/map_names/tx_body_names.rs` currently stops at `ReferenceInputs = 18`. The body codec uses integer keys directly. Leave that enum unchanged unless a later edit starts using it for keys 24–27.
 
 ---
@@ -317,7 +328,7 @@ Keep `set_required_signers` and `required_signers` as helpers that read and writ
 // rust/src/protocol_types/guards.rs
 use crate::*;
 
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize, JsonSchema)]
 pub enum GuardsEnum {
     KeyHashes(Ed25519KeyHashes),
     Credentials(Credentials),
@@ -450,7 +461,15 @@ impl Deserialize for Guards {
 // constructor field: guards,
 ```
 
-Update `rust/src/utils.rs` and other `body.required_signers` field reads to `body.guards`. Public `set_required_signers` stays.
+Update `rust/src/utils.rs` and other `body.required_signers` field reads to `body.guards`. `TransactionBuilder::build_and_size` in `rust/src/builders/tx_builder.rs` writes the struct field `required_signers:`. That write must become `guards:` as well. Public `set_required_signers` stays.
+
+```rust
+// rust/src/builders/tx_builder.rs
+// in build_and_size, replace
+//     required_signers: self.required_signers.to_option(),
+// with
+            guards: self.required_signers.to_option().map(|hashes| Guards::new_key_hashes(&hashes)),
+```
 
 Land this before any later nested-tx body that stores `guards`.
 
@@ -504,7 +523,7 @@ Folder: existing modules. Edit:
 - `rust/src/protocol_types/certificates/pool_registration.rs`
 - `rust/src/serialization/certificates/pool_registration.rs`
 
-Represent omit as `None`, explicit `nil` as `Some(None)`, and the pair as `Some(Some(BlsKey))`. Keep `PoolParams::new` as the Conway constructor and set `bls_key: None`. Add `set_bls_key` and `bls_key`. Default serialize omits the field, so a Conway value round-trips as a 9-tuple.
+Represent omit as `None`, explicit `nil` as `Some(None)`, and the pair as `Some(Some(BlsKey))`. Keep `PoolParams::new` as the Conway constructor and set `bls_key: None`. Store that nested `Option` on the struct. Do not export `Option<Option<BlsKey>>` from WASM. Getter `has_bls_key` reports whether the field is present. Getter `bls_key` returns the pair or `None` when the field is omitted or `nil`. Add `set_bls_key` and `omit_bls_key`. Default serialize omits the field, so a Conway value round-trips as a 9-tuple. `BlsKey` must derive `Hash` and `Ord` because `PoolParams` derives those traits.
 
 After `vrf_keyhash`, peek the next item. `nil` or a 2-array means the optional field is present. A coin means the field was omitted. That peek works for both standalone `PoolParams` and embedded decode inside `PoolRegistration`.
 
@@ -524,8 +543,12 @@ Imports: none beyond `crate::*`. Relies on 01 type `BlsKey`. Later user: none in
 
 ```rust
 // rust/src/protocol_types/certificates/pool_registration.rs
-    pub fn bls_key(&self) -> Option<Option<BlsKey>> {
-        self.bls_key.clone()
+    pub fn has_bls_key(&self) -> bool {
+        self.bls_key.is_some()
+    }
+
+    pub fn bls_key(&self) -> Option<BlsKey> {
+        self.bls_key.clone().flatten()
     }
 
     pub fn set_bls_key(&mut self, bls_key: Option<BlsKey>) {
@@ -656,7 +679,7 @@ Folder: existing modules. Edit:
 - `rust/src/protocol_types/protocol_param_update.rs`
 - `rust/src/serialization/protocol_param_update.rs`
 
-Add one `Option` field per new key. Key 53 is `nil / uint .size 4`, so omit, `nil`, and a number are distinct: use `Option<Option<u32>>`. Key 38 uses `Option<MaxPledgeLeverage>`, which already distinguishes omit from `nil`.
+Add one `Option` field per new key. Key 53 is `nil / uint .size 4`, so omit, `nil`, and a number are distinct: store `Option<Option<u32>>`. Do not export that nested `Option` from WASM. Getter `has_peras_bootstrap_round` reports whether the key is present. Getter `peras_bootstrap_round` returns the number or `None` when the key is omitted or `nil`. Key 38 uses `Option<MaxPledgeLeverage>`, which already distinguishes omit from `nil`. `MaxPledgeLeverage` must derive `Hash` and `Ord` because `ProtocolParamUpdate` derives those traits.
 
 Imports: none beyond `crate::*`. Relies on 01 type `MaxPledgeLeverage`, and on existing `Slot32`, `u32`, `u16`, `UnitInterval`, `ExUnits`, and `Coin`. Key 36 uses `u32` with a decoder reject of `0`, or `NonZeroU32`, as in [00 2.2.8.1.2](00_NO_CHANGE.md#--22812-positive_word32). Keys 37 and 50 use `UnitInterval` and reject a zero numerator or denominator, as in [00 2.2.8.1.4](00_NO_CHANGE.md#--22814-positive_interval). Key 49 uses existing `Slot32`, as in [00 2.2.8.1.6](00_NO_CHANGE.md#--22816-slot_interval). Later user: none in this file.
 
@@ -688,15 +711,182 @@ Imports: none beyond `crate::*`. Relies on 01 type `MaxPledgeLeverage`, and on e
     pub(crate) minfee_ref_inputs_datum_byte: Option<Coin>,
 ```
 
-Add matching getters and setters on `impl ProtocolParamUpdate`, following `set_ref_script_coins_per_byte`. For key 53:
+Add matching getters and setters on `impl ProtocolParamUpdate`, following `set_ref_script_coins_per_byte`. Existing setters take `&UnitInterval` or a scalar.
 
 ```rust
+// rust/src/protocol_types/protocol_param_update.rs
+    pub fn set_max_ref_script_size_per_block(&mut self, max_ref_script_size_per_block: u32) {
+        self.max_ref_script_size_per_block = Some(max_ref_script_size_per_block);
+    }
+    pub fn max_ref_script_size_per_block(&self) -> Option<u32> {
+        self.max_ref_script_size_per_block
+    }
+
+    pub fn set_max_ref_script_size_per_tx(&mut self, max_ref_script_size_per_tx: u32) {
+        self.max_ref_script_size_per_tx = Some(max_ref_script_size_per_tx);
+    }
+    pub fn max_ref_script_size_per_tx(&self) -> Option<u32> {
+        self.max_ref_script_size_per_tx
+    }
+
+    pub fn set_ref_script_cost_stride(&mut self, ref_script_cost_stride: u32) {
+        self.ref_script_cost_stride = Some(ref_script_cost_stride);
+    }
+    pub fn ref_script_cost_stride(&self) -> Option<u32> {
+        self.ref_script_cost_stride
+    }
+
+    pub fn set_ref_script_cost_multiplier(&mut self, ref_script_cost_multiplier: &UnitInterval) {
+        self.ref_script_cost_multiplier = Some(ref_script_cost_multiplier.clone());
+    }
+    pub fn ref_script_cost_multiplier(&self) -> Option<UnitInterval> {
+        self.ref_script_cost_multiplier.clone()
+    }
+
+    pub fn set_max_pledge_leverage(&mut self, max_pledge_leverage: &MaxPledgeLeverage) {
+        self.max_pledge_leverage = Some(max_pledge_leverage.clone());
+    }
+    pub fn max_pledge_leverage(&self) -> Option<MaxPledgeLeverage> {
+        self.max_pledge_leverage.clone()
+    }
+
+    pub fn set_min_pool_margin(&mut self, min_pool_margin: &UnitInterval) {
+        self.min_pool_margin = Some(min_pool_margin.clone());
+    }
+    pub fn min_pool_margin(&self) -> Option<UnitInterval> {
+        self.min_pool_margin.clone()
+    }
+
+    pub fn set_leios_announcement_period_ms(&mut self, leios_announcement_period_ms: u32) {
+        self.leios_announcement_period_ms = Some(leios_announcement_period_ms);
+    }
+    pub fn leios_announcement_period_ms(&self) -> Option<u32> {
+        self.leios_announcement_period_ms
+    }
+
+    pub fn set_leios_vote_period_ms(&mut self, leios_vote_period_ms: u32) {
+        self.leios_vote_period_ms = Some(leios_vote_period_ms);
+    }
+    pub fn leios_vote_period_ms(&self) -> Option<u32> {
+        self.leios_vote_period_ms
+    }
+
+    pub fn set_leios_diffusion_period_ms(&mut self, leios_diffusion_period_ms: u32) {
+        self.leios_diffusion_period_ms = Some(leios_diffusion_period_ms);
+    }
+    pub fn leios_diffusion_period_ms(&self) -> Option<u32> {
+        self.leios_diffusion_period_ms
+    }
+
+    pub fn set_leios_committee_size(&mut self, leios_committee_size: u16) {
+        self.leios_committee_size = Some(leios_committee_size);
+    }
+    pub fn leios_committee_size(&self) -> Option<u16> {
+        self.leios_committee_size
+    }
+
+    pub fn set_leios_quorum_stake_threshold(&mut self, leios_quorum_stake_threshold: &UnitInterval) {
+        self.leios_quorum_stake_threshold = Some(leios_quorum_stake_threshold.clone());
+    }
+    pub fn leios_quorum_stake_threshold(&self) -> Option<UnitInterval> {
+        self.leios_quorum_stake_threshold.clone()
+    }
+
+    pub fn set_max_endorser_block_references_size(&mut self, max_endorser_block_references_size: u32) {
+        self.max_endorser_block_references_size = Some(max_endorser_block_references_size);
+    }
+    pub fn max_endorser_block_references_size(&self) -> Option<u32> {
+        self.max_endorser_block_references_size
+    }
+
+    pub fn set_max_endorser_block_txs_size(&mut self, max_endorser_block_txs_size: u32) {
+        self.max_endorser_block_txs_size = Some(max_endorser_block_txs_size);
+    }
+    pub fn max_endorser_block_txs_size(&self) -> Option<u32> {
+        self.max_endorser_block_txs_size
+    }
+
+    pub fn set_max_endorser_block_ex_units(&mut self, max_endorser_block_ex_units: &ExUnits) {
+        self.max_endorser_block_ex_units = Some(max_endorser_block_ex_units.clone());
+    }
+    pub fn max_endorser_block_ex_units(&self) -> Option<ExUnits> {
+        self.max_endorser_block_ex_units.clone()
+    }
+
+    pub fn set_max_ref_script_size_per_endorser_block(&mut self, max_ref_script_size_per_endorser_block: u32) {
+        self.max_ref_script_size_per_endorser_block = Some(max_ref_script_size_per_endorser_block);
+    }
+    pub fn max_ref_script_size_per_endorser_block(&self) -> Option<u32> {
+        self.max_ref_script_size_per_endorser_block
+    }
+
+    pub fn set_peras_min_candidate_block_age(&mut self, peras_min_candidate_block_age: Slot32) {
+        self.peras_min_candidate_block_age = Some(peras_min_candidate_block_age);
+    }
+    pub fn peras_min_candidate_block_age(&self) -> Option<Slot32> {
+        self.peras_min_candidate_block_age
+    }
+
+    pub fn set_peras_healing_factor(&mut self, peras_healing_factor: &UnitInterval) {
+        self.peras_healing_factor = Some(peras_healing_factor.clone());
+    }
+    pub fn peras_healing_factor(&self) -> Option<UnitInterval> {
+        self.peras_healing_factor.clone()
+    }
+
+    pub fn set_peras_certificate_boost(&mut self, peras_certificate_boost: u16) {
+        self.peras_certificate_boost = Some(peras_certificate_boost);
+    }
+    pub fn peras_certificate_boost(&self) -> Option<u16> {
+        self.peras_certificate_boost
+    }
+
+    pub fn set_peras_target_committee_size(&mut self, peras_target_committee_size: u16) {
+        self.peras_target_committee_size = Some(peras_target_committee_size);
+    }
+    pub fn peras_target_committee_size(&self) -> Option<u16> {
+        self.peras_target_committee_size
+    }
+
     pub fn set_peras_bootstrap_round(&mut self, peras_bootstrap_round: Option<u32>) {
         self.peras_bootstrap_round = Some(peras_bootstrap_round);
     }
+    pub fn omit_peras_bootstrap_round(&mut self) {
+        self.peras_bootstrap_round = None;
+    }
+    pub fn has_peras_bootstrap_round(&self) -> bool {
+        self.peras_bootstrap_round.is_some()
+    }
+    pub fn peras_bootstrap_round(&self) -> Option<u32> {
+        self.peras_bootstrap_round.clone().flatten()
+    }
 
-    pub fn peras_bootstrap_round(&self) -> Option<Option<u32>> {
-        self.peras_bootstrap_round.clone()
+    pub fn set_peras_quorum_threshold_safety_margin(
+        &mut self,
+        peras_quorum_threshold_safety_margin: &UnitInterval,
+    ) {
+        self.peras_quorum_threshold_safety_margin = Some(peras_quorum_threshold_safety_margin.clone());
+    }
+    pub fn peras_quorum_threshold_safety_margin(&self) -> Option<UnitInterval> {
+        self.peras_quorum_threshold_safety_margin.clone()
+    }
+
+    pub fn set_minfee_ref_inputs_multi_asset_byte_overhead(
+        &mut self,
+        minfee_ref_inputs_multi_asset_byte_overhead: &Coin,
+    ) {
+        self.minfee_ref_inputs_multi_asset_byte_overhead =
+            Some(minfee_ref_inputs_multi_asset_byte_overhead.clone());
+    }
+    pub fn minfee_ref_inputs_multi_asset_byte_overhead(&self) -> Option<Coin> {
+        self.minfee_ref_inputs_multi_asset_byte_overhead.clone()
+    }
+
+    pub fn set_minfee_ref_inputs_datum_byte(&mut self, minfee_ref_inputs_datum_byte: &Coin) {
+        self.minfee_ref_inputs_datum_byte = Some(minfee_ref_inputs_datum_byte.clone());
+    }
+    pub fn minfee_ref_inputs_datum_byte(&self) -> Option<Coin> {
+        self.minfee_ref_inputs_datum_byte.clone()
     }
 ```
 
@@ -813,13 +1003,13 @@ Add deserialize locals and arms 34–56 in the same duplicate-key pattern as key
 |---|---|
 | 34, 35, 40–42, 45, 46, 48 | `u32` |
 | 36 | `u32`, reject `0` |
-| 37, 50 | `UnitInterval`, reject zero parts |
+| 37, 50 | `UnitInterval`, reject zero parts. After `UnitInterval::deserialize`, fail if `numerator().is_zero()` or `denominator().is_zero()`. Current `UnitInterval` decode does not check that. |
 | 38 | `MaxPledgeLeverage` |
 | 39, 44, 54 | `UnitInterval` |
 | 43, 51, 52 | `u16` via `unsigned_integer` then cast, or existing `u16` helpers if present |
 | 47 | `ExUnits` |
 | 49 | `Slot32` (`u32`) |
-| 53 | `nil` → `Some(None)`, else `Some(Some(u32))` |
+| 53 | `nil` → store `Some(None)`, else store `Some(Some(u32))`. WASM getters stay `has_peras_bootstrap_round` and `peras_bootstrap_round() -> Option<u32>`. |
 | 55, 56 | `Coin` |
 
 Copy the new fields into the `Ok(Self { ... })` constructor.
@@ -941,7 +1131,13 @@ Folder: existing modules. Edit:
 
 `TransactionWitnessSet` already stores every Plutus version in one `PlutusScripts` list. No new public field is required. Add raw-bytes slot `plutus_scripts_v4` on `TransactionWitnessSetRaw`. Decode key 8 with `Language::new_plutus_v4()`. Merge it like v3. Serialize key 8 when any script has that language.
 
-Also add `Language::new_plutus_v4()` to `PlutusScripts::from_vec` in `rust/src/protocol_types/plutus/plutus_scripts.rs`, beside the v3 insert.
+Also add `Language::new_plutus_v4()` to `PlutusScripts::from_vec` in `rust/src/protocol_types/plutus/plutus_scripts.rs`, beside the v3 insert. Current `from_vec` inserts set-type keys only for v1, v2, and v3. After the v4 insert, v4 set-type tracking matches v3.
+
+```rust
+// rust/src/protocol_types/plutus/plutus_scripts.rs
+// in PlutusScripts::from_vec, after the v3 insert
+                m.insert(Language::new_plutus_v4(), t.clone());
+```
 
 Imports: none beyond `crate::*`. Relies on [2.6 language](#--26-language) and on existing `PlutusScripts`. `PlutusV4Script` from 01 is a separate byte type; this library stores v4 scripts as `PlutusScript` with language v4, matching v1–v3. Later user: none in this file.
 

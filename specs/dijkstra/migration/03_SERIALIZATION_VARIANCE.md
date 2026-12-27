@@ -86,7 +86,7 @@ serialization_format: Option<CborTransactionType>,
 - `MempoolTx` — no flag
 - `BlockTx` — flag after aux
 
-Place `CborTransactionType` beside `CborContainerType` in `rust/src/serialization/ser_info/types.rs`. Edit `Transaction` in `rust/src/lib.rs`. Edit the codec in `rust/src/serialization/general.rs`. Edit the default in `rust/src/builders/tx_builder.rs`.
+Place `CborTransactionType` beside `CborContainerType` in `rust/src/serialization/ser_info/types.rs`. Edit `Transaction` in `rust/src/lib.rs`. Edit the codec in `rust/src/serialization/general.rs`. Edit the default in `rust/src/builders/tx_builder.rs`. Also update `FixedTransaction` in `rust/src/serialization/fixed_tx.rs` and `rust/src/protocol_types/fixed_tx.rs`, and `CborCalculator::get_bare_tx_size` in `rust/src/builders/batch_tools/cbor_calculator.rs`. Those two still assume the Conway 4-tuple.
 
 Current `Transaction` serialize in `rust/src/serialization/general.rs` always writes Conway order: array length 4, body, witnesses, `is_valid`, then aux or `nil`.
 
@@ -148,7 +148,23 @@ pub enum CborTransactionType {
     serialization_format: Option<CborTransactionType>,
 ```
 
-Leave the public getters `body`, `witness_set`, `is_valid`, and `auxiliary_data` as they are. `PartialEq` should ignore `serialization_format`, same pattern as `TransactionOutput`.
+Leave the public getters `body`, `witness_set`, `is_valid`, and `auxiliary_data` as they are. Add `serialization_format`, same pattern as `TransactionOutput`. `Transaction` currently derives `PartialEq`. Drop that derive and implement `PartialEq` by hand so equality ignores `serialization_format`.
+
+```rust
+// rust/src/lib.rs
+    pub fn serialization_format(&self) -> Option<CborTransactionType> {
+        self.serialization_format.clone()
+    }
+
+impl PartialEq for Transaction {
+    fn eq(&self, other: &Self) -> bool {
+        self.body == other.body
+            && self.witness_set == other.witness_set
+            && self.is_valid == other.is_valid
+            && self.auxiliary_data == other.auxiliary_data
+    }
+}
+```
 
 ```rust
 // rust/src/serialization/general.rs — serialize follows the recorded format
@@ -196,6 +212,28 @@ impl cbor_event::se::Serialize for Transaction {
 Update `DeserializeEmbeddedGroup for Transaction` so it records `LegacyTx`, `MempoolTx`, or `BlockTx` from the rules above. Require the array to end after the last field of that format. Set `serialization_format` to `Some` of the detected variant.
 
 ```rust
+// rust/src/serialization/general.rs
+        Ok(Transaction {
+            body,
+            witness_set,
+            is_valid,
+            auxiliary_data,
+            serialization_format: Some(detected_format),
+        })
+```
+
+```rust
+// rust/src/lib.rs — Transaction::new
+        Self {
+            body: body.clone(),
+            witness_set: witness_set.clone(),
+            is_valid: true,
+            auxiliary_data: auxiliary_data.clone(),
+            serialization_format: Some(CborTransactionType::LegacyTx),
+        }
+```
+
+```rust
 // rust/src/builders/tx_builder.rs — build_tx_unsafe
         Ok(Transaction {
             body: self.build()?,
@@ -206,4 +244,19 @@ Update `DeserializeEmbeddedGroup for Transaction` so it records `LegacyTx`, `Mem
         })
 ```
 
+`tx_builder.rs` has a second `Transaction { ... }` on the combined-witness path around line 91. That init also needs the field.
+
+```rust
+// rust/src/builders/tx_builder.rs — combined-witness Transaction init
+    Ok(Transaction {
+        body,
+        witness_set,
+        is_valid: true,
+        auxiliary_data: tx_builder.auxiliary_data.clone(),
+        serialization_format: Some(CborTransactionType::LegacyTx),
+    })
+```
+
 `Transaction::new` sets the same default format and `is_valid: true`. When Dijkstra is on mainnet, change both defaults to `CborTransactionType::MempoolTx`.
+
+`FixedTransaction` deserialize currently follows the Conway 4-tuple and the same 3-tuple-tolerant path. Apply the same detect rules, record the format if `FixedTransaction` gains the field, and write the matching tuple on serialize. Keep original body and aux bytes for hashing. `CborCalculator::get_bare_tx_size` currently sizes every tx as a 4-array with a 1-byte `is_valid`. Size `MempoolTx` as a 3-array with no flag. Size `BlockTx` as a 4-array with the flag after aux. When the builder default is still `LegacyTx`, keep today’s 4-array size.

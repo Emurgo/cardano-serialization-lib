@@ -175,6 +175,11 @@ Imports: `use crate::*;`. Relies on existing `u32`. Later user: Dijkstra `Header
 // rust/src/protocol_types/block/header_version_info.rs
 use crate::*;
 
+/// Header field 9 pair. Conway and earlier eras already stored this slot
+/// with the same meaning. Dijkstra only names that meaning.
+/// This is not `ProtocolVersion`. `ProtocolVersion` stays the era
+/// protocol version on hard-fork actions.
+/// See CIP-0164, CIP-0203, and ledger issue 5763.
 #[wasm_bindgen]
 #[derive(
     Clone,
@@ -248,7 +253,11 @@ impl Deserialize for HeaderVersionInfo {
             let len = raw.array()?;
             let ret = Self::deserialize_as_embedded_group(raw, len);
             match len {
-                cbor_event::Len::Len(_) => {}
+                cbor_event::Len::Len(_) =>
+                /* TODO: check finite len somewhere */
+                {
+                    ()
+                }
                 cbor_event::Len::Indefinite => match raw.special()? {
                     CBORSpecial::Break => {}
                     _ => return Err(DeserializeFailure::EndingBreakMissing.into()),
@@ -609,7 +618,17 @@ impl cbor_event::se::Serialize for LeiosCertificate {
 impl Deserialize for LeiosCertificate {
     fn deserialize<R: BufRead + Seek>(raw: &mut Deserializer<R>) -> Result<Self, DeserializeError> {
         (|| -> Result<_, DeserializeError> {
-            let _len = raw.array()?;
+            let len = raw.array()?;
+            if let cbor_event::Len::Len(n) = len {
+                if n != 2 {
+                    return Err(DeserializeFailure::CBOR(cbor_event::Error::WrongLen(
+                        2,
+                        len,
+                        "LeiosCertificate",
+                    ))
+                    .into());
+                }
+            }
             let signers = (|| -> Result<_, DeserializeError> {
                 let bytes = raw.bytes()?;
                 if bytes.len() > 8192 {
@@ -624,6 +643,13 @@ impl Deserialize for LeiosCertificate {
             let signature =
                 (|| -> Result<_, DeserializeError> { Ok(LeiosSignature::deserialize(raw)?) })()
                     .map_err(|e| e.annotate("signature"))?;
+            match len {
+                cbor_event::Len::Len(_) => {}
+                cbor_event::Len::Indefinite => match raw.special()? {
+                    CBORSpecial::Break => {}
+                    _ => return Err(DeserializeFailure::EndingBreakMissing.into()),
+                },
+            }
             Ok(Self { signers, signature })
         })()
         .map_err(|e| e.annotate("LeiosCertificate"))
@@ -831,7 +857,14 @@ impl Deserialize for BlockTransactions {
                 if crate::serialization::utils::is_break_tag(raw, "BlockTransactions")? {
                     break;
                 }
-                arr.push(Transaction::deserialize(raw)?);
+                let tx = Transaction::deserialize(raw)?;
+                if tx.serialization_format() != Some(CborTransactionType::BlockTx) {
+                    return Err(DeserializeFailure::CustomError(String::from(
+                        "block_body transactions must use the block_transaction encoding",
+                    ))
+                    .into());
+                }
+                arr.push(tx);
             }
             if arr.len() > 65535 {
                 return Err(DeserializeFailure::CustomError(String::from(
@@ -969,7 +1002,7 @@ impl EbReferences {
 
     pub fn insert(&mut self, key: &TransactionHash, value: u32) -> Result<Option<u32>, JsError> {
         if self.0.len() >= 65535 && !self.0.contains_key(key) {
-            return Err(JsError::from_str("eb_references length must be 1..65535"));
+            return Err(JsError::from_str("eb_references length must be at most 65535"));
         }
         Ok(self.0.insert(key.clone(), value))
     }
@@ -1004,6 +1037,11 @@ impl<'de> serde::de::Deserialize<'de> for EbReferences {
             if map.insert(k, v).is_some() {
                 return Err(serde::de::Error::custom("duplicate eb_references key"));
             }
+        }
+        if map.is_empty() || map.len() > 65535 {
+            return Err(serde::de::Error::custom(
+                "eb_references length must be 1..65535",
+            ));
         }
         Ok(Self(map))
     }
@@ -1104,7 +1142,7 @@ Imports: `use crate::*;`. Relies on no other protocol type. Later user: Dijkstra
 use crate::*;
 
 #[wasm_bindgen]
-#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd, serde::Serialize, serde::Deserialize, JsonSchema)]
+#[derive(Clone, Debug, Hash, Eq, Ord, PartialEq, PartialOrd, serde::Serialize, serde::Deserialize, JsonSchema)]
 pub struct BlsKey {
     bls_pubkey: Vec<u8>,
     bls_possession_proof: Vec<u8>,
@@ -1256,16 +1294,32 @@ impl RequiredTopLevelGuards {
         self.0.len()
     }
 
+    /// Returns true if the key was already present.
+    /// WASM cannot export `Option<Option<PlutusData>>`.
     pub fn insert(
         &mut self,
         key: &Credential,
         value: Option<PlutusData>,
-    ) -> Option<Option<PlutusData>> {
-        self.0.insert(key.clone(), value)
+    ) -> bool {
+        self.0.insert(key.clone(), value).is_some()
     }
 
-    pub fn get(&self, key: &Credential) -> Option<Option<PlutusData>> {
-        self.0.get(key).cloned()
+    pub fn contains(&self, key: &Credential) -> bool {
+        self.0.contains_key(key)
+    }
+
+    /// Returns the stored `PlutusData` when the key is present and the value is not `nil`.
+    /// A missing key and a `nil` value both yield `None`. Use `contains` to tell those cases apart.
+    pub fn get(&self, key: &Credential) -> Option<PlutusData> {
+        self.0.get(key).cloned().flatten()
+    }
+
+    pub fn keys(&self) -> Credentials {
+        let mut creds = Credentials::new();
+        for key in self.0.keys() {
+            creds.add(key);
+        }
+        creds
     }
 }
 ```
@@ -1460,6 +1514,46 @@ impl Deserialize for DirectDeposits {
 
 Copy the `serde` impls from `Withdrawals` as well.
 
+```rust
+// rust/src/protocol_types/direct_deposits.rs
+impl serde::Serialize for DirectDeposits {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        let map = self.0.iter().collect::<std::collections::BTreeMap<_, _>>();
+        map.serialize(serializer)
+    }
+}
+
+impl<'de> serde::de::Deserialize<'de> for DirectDeposits {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::de::Deserializer<'de>,
+    {
+        let map = <std::collections::BTreeMap<_, _> as serde::de::Deserialize>::deserialize(
+            deserializer,
+        )?;
+        if map.is_empty() {
+            return Err(serde::de::Error::custom("direct_deposits must be nonempty"));
+        }
+        Ok(Self(map.into_iter().collect()))
+    }
+}
+
+impl JsonSchema for DirectDeposits {
+    fn schema_name() -> String {
+        String::from("DirectDeposits")
+    }
+    fn json_schema(gen: &mut schemars::gen::SchemaGenerator) -> schemars::schema::Schema {
+        std::collections::BTreeMap::<RewardAddress, Coin>::json_schema(gen)
+    }
+    fn is_referenceable() -> bool {
+        std::collections::BTreeMap::<RewardAddress, Coin>::is_referenceable()
+    }
+}
+```
+
 ---
 
 ## [ ] 2.2.6.1 account_balance_interval
@@ -1611,7 +1705,17 @@ impl Deserialize for AccountBalanceInterval {
                     Coin::deserialize(raw)?,
                 ))),
                 CBORType::Array => {
-                    let _len = raw.array()?;
+                    let len = raw.array()?;
+                    if let cbor_event::Len::Len(n) = len {
+                        if n != 2 {
+                            return Err(DeserializeFailure::CBOR(cbor_event::Error::WrongLen(
+                                2,
+                                len,
+                                "AccountBalanceInterval range",
+                            ))
+                            .into());
+                        }
+                    }
                     let inclusive_lower_bound = match raw.cbor_type()? != CBORType::Special {
                         true => Some(Coin::deserialize(raw)?),
                         false => {
@@ -1635,6 +1739,13 @@ impl Deserialize for AccountBalanceInterval {
                             "account_balance_interval range needs at least one bound",
                         ))
                         .into());
+                    }
+                    match len {
+                        cbor_event::Len::Len(_) => {}
+                        cbor_event::Len::Indefinite => match raw.special()? {
+                            CBORSpecial::Break => {}
+                            _ => return Err(DeserializeFailure::EndingBreakMissing.into()),
+                        },
                     }
                     Ok(Self(AccountBalanceIntervalEnum::Range {
                         inclusive_lower_bound,
@@ -1833,7 +1944,18 @@ Imports: `use crate::*;`. Relies on existing `UnitInterval`. Later user: Dijkstr
 use crate::*;
 
 #[wasm_bindgen]
-#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize, JsonSchema)]
+#[derive(
+    Clone,
+    Debug,
+    Hash,
+    Eq,
+    Ord,
+    PartialEq,
+    PartialOrd,
+    serde::Serialize,
+    serde::Deserialize,
+    JsonSchema,
+)]
 pub struct MaxPledgeLeverage {
     value: Option<UnitInterval>,
 }
@@ -1973,9 +2095,11 @@ impl Deserialize for ScriptRequireGuard {
     fn deserialize<R: BufRead + Seek>(raw: &mut Deserializer<R>) -> Result<Self, DeserializeError> {
         (|| -> Result<_, DeserializeError> {
             let len = raw.array()?;
+            let mut read_len = CBORReadLen::new(len);
+            read_len.read_elems(2)?;
             let ret = Self::deserialize_as_embedded_group(raw, len);
             match len {
-                cbor_event::Len::Len(_) => {}
+                cbor_event::Len::Len(_) => read_len.finish()?,
                 cbor_event::Len::Indefinite => match raw.special()? {
                     CBORSpecial::Break => {}
                     _ => return Err(DeserializeFailure::EndingBreakMissing.into()),
