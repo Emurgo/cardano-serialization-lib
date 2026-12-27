@@ -204,7 +204,7 @@ pub struct HardForkInitiationAction {
         let protocol_version = ProtocolVersion::deserialize(raw)?;
 ```
 
-`protocol_param_update` key for `protocol_version` also uses `ProtocolVersion`. Those codecs already parse the unchanged 2-tuple. Major 13 is [2.2.8.2.1](#x-22821-major_protocol_version). Header field 9 is [1.1.1.2](01_ZERO_CONFLICT.md#--1112-header_version_info). No new type. No codec update on `protocol_version` itself.
+`protocol_param_update` key for `protocol_version` also uses `ProtocolVersion`. Those codecs already parse the unchanged 2-tuple. Major 13 is [2.2.8.2.1](#x-22821-major_protocol_version). Header field 9 is [1.1.1.2](01_ZERO_CONFLICT.md#x-1112-header_version_info). No new type. No codec update on `protocol_version` itself.
 
 Re-read against the current files: both this section and [2.2.8.2.1](../CHANGES.md#22821-major_protocol_version) need no implementation change. They were unreferenced, so they land here.
 

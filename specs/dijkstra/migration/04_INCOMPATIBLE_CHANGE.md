@@ -149,7 +149,7 @@ header_body =
   ]
 ```
 
-Keep this entry. Field 9 stays a 2-tuple of `uint .size 4`. The slot changes to a binary-compatible but different type: [01 `HeaderVersionInfo`](01_ZERO_CONFLICT.md#--1112-header_version_info). See [DIJK-0005](99_DECISIONS.md#dijk-0005). The incompatible part is the two trailing fields. A Conway header ends after field 9. A Dijkstra decoder that requires fields 10 and 11 rejects that header. A Conway decoder that stops after field 9 rejects a Dijkstra header, or leaves the extra items unread.
+Keep this entry. Field 9 stays a 2-tuple of `uint .size 4`. The slot changes to a binary-compatible but different type: [01 `HeaderVersionInfo`](01_ZERO_CONFLICT.md#x-1112-header_version_info). See [DIJK-0005](99_DECISIONS.md#dijk-0005). The incompatible part is the two trailing fields. A Conway header ends after field 9. A Dijkstra decoder that requires fields 10 and 11 rejects that header. A Conway decoder that stops after field 9 rejects a Dijkstra header, or leaves the extra items unread.
 
 `Header` itself stays `[header_body, body_signature]`. CHANGES.md [1.1 header](../CHANGES.md#11-header) is a parent whose own tuple did not change.
 
@@ -208,7 +208,7 @@ Current serialize always writes length 15. That count matches the older two-VRF 
 
 Deprecated `new` can stay on the Conway path, or convert `ProtocolVersion` into `HeaderVersionInfo` if one constructor remains.
 
-Imports: none beyond `crate::*`. Relies on [1.1.1.1](#--1111-vrf_cert), [01 `HeaderVersionInfo`](01_ZERO_CONFLICT.md#--1112-header_version_info), and 01 `EbReferencesAnnouncement`. Later user: Dijkstra `Header`, then [1. block](#--1-block).
+Imports: none beyond `crate::*`. Relies on [1.1.1.1](#--1111-vrf_cert), [01 `HeaderVersionInfo`](01_ZERO_CONFLICT.md#x-1112-header_version_info), and 01 `EbReferencesAnnouncement`. Later user: Dijkstra `Header`, then [1. block](#--1-block).
 
 ```rust
 // rust/src/protocol_types/block/header_body.rs

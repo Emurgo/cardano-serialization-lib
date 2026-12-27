@@ -1,4 +1,4 @@
-# Zero conflict changes (14/14 verified ; 0/14 done)
+# Zero conflict changes (14/14 verified ; 1/14 done)
 
 A change belongs here only when implementing it adds new files, new types, and new codec impls, and leaves every existing protocol type, field, constructor, and function unchanged.
 
@@ -120,9 +120,9 @@ See previous decisions: [DIJK-0002](99_DECISIONS.md#dijk-0002), [DIJK-0003](99_D
 
 ---
 
-## [ ] 1.1.1.2 header_version_info
+## [x] 1.1.1.2 header_version_info
 
-Status: VERIFIED PROPOSAL
+Status: VERIFIED DONE
 
 CHANGES.md: [1.1.1.2 header_version_info](../CHANGES.md#1112-header_version_info).
 
@@ -207,6 +207,7 @@ impl HeaderVersionInfo {
 
 ```rust
 // rust/src/serialization/block/header_version_info.rs
+use crate::serialization::utils::{check_len, check_len_indefinite};
 use crate::*;
 
 impl cbor_event::se::Serialize for HeaderVersionInfo {
@@ -234,19 +235,14 @@ impl Deserialize for HeaderVersionInfo {
     fn deserialize<R: BufRead + Seek>(raw: &mut Deserializer<R>) -> Result<Self, DeserializeError> {
         (|| -> Result<_, DeserializeError> {
             let len = raw.array()?;
-            let ret = Self::deserialize_as_embedded_group(raw, len);
-            match len {
-                cbor_event::Len::Len(_) =>
-                /* TODO: check finite len somewhere */
-                {
-                    ()
-                }
-                cbor_event::Len::Indefinite => match raw.special()? {
-                    CBORSpecial::Break => {}
-                    _ => return Err(DeserializeFailure::EndingBreakMissing.into()),
-                },
-            }
-            ret
+            check_len(
+                len,
+                2,
+                "(highest_supported_major_version, self_reported_software_tag)",
+            )?;
+            let ret = Self::deserialize_as_embedded_group(raw, len)?;
+            check_len_indefinite(raw, len)?;
+            Ok(ret)
         })()
         .map_err(|e| e.annotate("HeaderVersionInfo"))
     }
@@ -271,7 +267,7 @@ impl DeserializeEmbeddedGroup for HeaderVersionInfo {
 }
 ```
 
-The new codec accepts the same two-`u32` bytes `ProtocolVersion` already accepts. No era check. No major cap.
+The new codec accepts the same two-`u32` bytes `ProtocolVersion` already accepts. A definite array length other than 2 fails. No era check. No major cap.
 
 ---
 

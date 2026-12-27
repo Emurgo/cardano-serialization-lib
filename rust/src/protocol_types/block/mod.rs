@@ -16,6 +16,9 @@ pub use transaction_bodies::*;
 mod header_body;
 pub use header_body::*;
 
+mod header_version_info;
+pub use header_version_info::*;
+
 mod operational_cert;
 pub use operational_cert::*;
 
