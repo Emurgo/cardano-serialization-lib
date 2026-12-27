@@ -38,8 +38,8 @@ The four combinations are `UNVERIFIED PROPOSAL`, `VERIFIED PROPOSAL`, `UNVERIFIE
 | Spec | Verified | Done |
 | --- | --- | --- |
 | 00 | 10/10 | 10/10 |
-| 01 | 13/14 | 0/14 |
+| 01 | 14/14 | 0/14 |
 | 02 | 0/10 | 0/10 |
 | 03 | 0/1 | 0/1 |
 | 04 | 0/14 | 0/14 |
-| TOTAL | 23/49 | 10/49 |
+| TOTAL | 24/49 | 10/49 |

@@ -524,7 +524,7 @@ Verified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--226-acco
 
 #### 2.2.6.1 account_balance_interval
 
-Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--2261-account_balance_interval)
+Verified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--2261-account_balance_interval)
 
 **ADDING.**
 

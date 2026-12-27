@@ -14,12 +14,13 @@ New done entries are added at the top with the next number, written as literal t
 
 ## next
 
-- [WIP] review the [2.2.6.1 account_balance_interval](CHANGES.md#2261-account_balance_interval) accessors in [01_ZERO_CONFLICT.md](migration/01_ZERO_CONFLICT.md#--2261-account_balance_interval). The user asked for `get_*` readers and exact/range tests
 - specs for next steps to be added (e.g. builder changes, new builders required, nested transactions, etc)
 - [WIP] specs review on high level yet. mempool_transaction and block_transaction moved into [03_SERIALIZATION_VARIANCE.md](migration/03_SERIALIZATION_VARIANCE.md) as serialization variances on existing Transaction
 - [WIP] CHANGES.md human review, potential more small explainers added for better context (both humans and agents) on purpose of changes.
 
 ## done
+
+27\. All entries in the 01 spec are verified
 
 26\. All 00 spec entries are done. Some required a note in [doc/ERA_COMPATIBILITY.md](../../doc/ERA_COMPATIBILITY.md). The others are just no-op
 

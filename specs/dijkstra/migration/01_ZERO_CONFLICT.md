@@ -1,4 +1,4 @@
-# Zero conflict changes (13/14 verified ; 0/14 done)
+# Zero conflict changes (14/14 verified ; 0/14 done)
 
 A change belongs here only when implementing it adds new files, new types, and new codec impls, and leaves every existing protocol type, field, constructor, and function unchanged.
 
@@ -1541,7 +1541,7 @@ impl JsonSchema for DirectDeposits {
 
 ## [ ] 2.2.6.1 account_balance_interval
 
-Status: UNVERIFIED PROPOSAL
+Status: VERIFIED PROPOSAL
 
 CHANGES.md: [2.2.6.1 account_balance_interval](../CHANGES.md#2261-account_balance_interval).
 
