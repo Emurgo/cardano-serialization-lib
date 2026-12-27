@@ -1085,6 +1085,8 @@ Status: UNVERIFIED PROPOSAL
 
 CHANGES.md: [2.3 transaction_witness_set](../CHANGES.md#23-transaction_witness_set).
 
+See previous decisions: [DIJK-0012](99_DECISIONS.md#dijk-0012).
+
 CHANGES.md kind: **CHANGING** and **EXPANDING**. This entry keeps only key 8.
 
 Conway CDDL:
@@ -1139,7 +1141,19 @@ Also add `Language::new_plutus_v4()` to `PlutusScripts::from_vec` in `rust/src/p
                 m.insert(Language::new_plutus_v4(), t.clone());
 ```
 
-Imports: none beyond `crate::*`. Relies on [2.6 language](#--26-language) and on existing `PlutusScripts`. `PlutusV4Script` from 01 is a separate byte type; this library stores v4 scripts as `PlutusScript` with language v4, matching v1–v3. Later user: none in this file.
+Also check the v4 set type in `has_transaction_witnesses_set_tag` in `rust/src/utils.rs`, beside the v3 check. Without this check, a v4 set with a different tag state than the other sets goes unreported.
+
+```rust
+// rust/src/utils.rs
+// in has_transaction_witnesses_set_tag, after the v3 check
+        match plutus_scripts.get_set_type(&Language::new_plutus_v4()) {
+            Some(CborSetType::Tagged) => has_tag = true,
+            Some(CborSetType::Untagged) => has_no_tag = true,
+            None => has_tag = true,
+        }
+```
+
+Imports: none beyond `crate::*`. Relies on [2.6 language](#--26-language) and on existing `PlutusScripts`. This library stores v4 scripts as `PlutusScript` with language v4, matching v1–v3, as in [00 2.5.2](00_NO_CHANGE.md#x-252-plutus_v4_script). Later user: none in this file.
 
 ```rust
 // rust/src/protocol_types/witnesses/transaction_witnesses_set.rs
@@ -1384,6 +1398,8 @@ Status: UNVERIFIED PROPOSAL
 
 CHANGES.md: [2.5 script](../CHANGES.md#25-script).
 
+See previous decisions: [DIJK-0012](99_DECISIONS.md#dijk-0012).
+
 CHANGES.md kind: **EXPANDING**. Adds `(4, plutus_v4_script)`.
 
 Conway CDDL:
@@ -1417,7 +1433,7 @@ Folder: existing modules. Edit:
 - `rust/src/protocol_types/plutus/plutus_script.rs`
 - `rust/src/serialization/script_ref.rs`
 
-Imports: none beyond `crate::*`. Relies on [2.6 language](#--26-language). 01 `PlutusV4Script` stays a separate type. `ScriptRef` keeps wrapping `PlutusScript`. Later users: reference scripts on outputs.
+Imports: none beyond `crate::*`. Relies on [2.6 language](#--26-language). `plutus_v4_script` is a `PlutusScript` with language v4, as in [00 2.5.2](00_NO_CHANGE.md#x-252-plutus_v4_script). `ScriptRef` keeps wrapping `PlutusScript`. Later users: reference scripts on outputs.
 
 ```rust
 // rust/src/lib.rs
@@ -1453,7 +1469,7 @@ pub enum ScriptHashNamespace {
                 ),
 ```
 
-Serialize already writes `plutus_script.script_namespace()`. After the hash-namespace arm exists, v4 refs encode as tag 4.
+Serialize already writes `plutus_script.script_namespace()`. After the hash-namespace arm exists, v4 refs encode as tag 4, and `PlutusScript::hash` uses the `"\x04"` tag for v4 scripts. The `PlutusScript` CBOR codec and JSON form need no change.
 
 Land [2.6 language](#--26-language) first.
 

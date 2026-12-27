@@ -35,3 +35,11 @@ See [2.2.8.1.6 slot_interval](../specs/dijkstra/migration/00_NO_CHANGE.md#x-2281
 `slot_interval` is not a separate library type. The library reuses existing `Slot32`. See [DIJK-0010](../specs/dijkstra/migration/99_DECISIONS.md#dijk-0010).
 
 `slot_interval` is `uint .size 4`, and `Slot32` is `u32`. The encoding already matches, and `Slot32` holds every `uint .size 4` value.
+
+## plutus_v4_script
+
+See [2.5.2 plutus_v4_script](../specs/dijkstra/migration/00_NO_CHANGE.md#x-252-plutus_v4_script).
+
+No Plutus script version is ever implemented as a standalone type. Each version is a version tag on generic bytes: one `PlutusScript` holds the script bytes and a `LanguageKind` tag. See [DIJK-0012](../specs/dijkstra/migration/99_DECISIONS.md#dijk-0012).
+
+`plutus_v4_script` is `bytes`, like `plutus_v1_script`, `plutus_v2_script`, and `plutus_v3_script`. It is a `PlutusScript` tagged `LanguageKind::PlutusV4`.

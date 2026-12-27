@@ -1,4 +1,4 @@
-# No change (9/9 verified ; 9/9 done)
+# No change (10/10 verified ; 10/10 done)
 
 This spec lists protocol CDDL changes deemed compatible with the existing library implementation and requiring no implementation change.
 
@@ -262,6 +262,35 @@ A Conway proposal list still parses. A Dijkstra list uses the same outer bytes. 
 Current decode does not reject an empty list, and `from_vec` drops a duplicate. Conway CDDL already wrote `nonempty_oset`. That gap is older than Dijkstra. This section needs no new type and no codec update on `VotingProposals`, `VotingProposal`, or `GovernanceAction`.
 
 Land [2.2.8.2](#x-2282-protocol_version) first. The 02 expand of `protocol_param_update` can land on its own.
+
+---
+
+## [x] 2.5.2 plutus_v4_script
+
+Status: VERIFIED DONE
+
+CHANGES.md: [2.5.2 plutus_v4_script](../CHANGES.md#252-plutus_v4_script).
+
+See previous decisions: [DIJK-0012](99_DECISIONS.md#dijk-0012).
+
+Era compatibility: [plutus_v4_script](../../../doc/ERA_COMPATIBILITY.md#plutus_v4_script).
+
+CDDL addition: `plutus_v4_script = bytes`. Same encoding as `plutus_v1_script`, `plutus_v2_script`, and `plutus_v3_script`.
+
+No new type declaration is needed. The library handles every previous Plutus version with one `PlutusScript` type and a `LanguageKind` tag. The existing type is in `rust/src/protocol_types/plutus/plutus_script.rs`:
+
+```rust
+pub struct PlutusScript {
+    pub(crate) bytes: Vec<u8>,
+    pub(crate) language: LanguageKind,
+}
+```
+
+The codec in `rust/src/serialization/plutus/plutus_script.rs` writes and reads `bytes`. The container that holds the script supplies the version. The JSON form already carries `language`. No separate codec file for a new type.
+
+Parent CHANGES.md [2.5 script](../CHANGES.md#25-script) is EXPANDING, and [2.6 language](../CHANGES.md#26-language) is EXPANDING. Those edits stay out of this section. [02 2.6 language](02_COMPATIBLE_EXPAND.md#--26-language) adds `LanguageKind::PlutusV4`. [02 2.5 script](02_COMPATIBLE_EXPAND.md#--25-script) adds `PlutusScript::new_v4`, `PlutusScript::from_bytes_v4`, and the `"\x04"` hash tag. [02 2.3](02_COMPATIBLE_EXPAND.md#--23-transaction_witness_set) and [02 2.4.1](02_COMPATIBLE_EXPAND.md#--241-auxiliary_data_map) store v4 scripts in `PlutusScripts`.
+
+Leave `PlutusScript` and `LanguageKind` unchanged here.
 
 ---
 

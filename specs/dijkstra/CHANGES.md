@@ -931,7 +931,7 @@ Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#
 
 ### 2.5.2 plutus_v4_script
 
-Unverified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--252-plutus_v4_script)
+Verified done in [00_no_change](migration/00_NO_CHANGE.md#x-252-plutus_v4_script)
 
 **ADDING.** `plutus_v4_script = bytes`
 

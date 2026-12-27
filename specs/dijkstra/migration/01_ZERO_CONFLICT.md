@@ -1,4 +1,4 @@
-# Zero conflict changes (13/15 verified ; 0/15 done)
+# Zero conflict changes (13/14 verified ; 0/14 done)
 
 A change belongs here only when implementing it adds new files, new types, and new codec impls, and leaves every existing protocol type, field, constructor, and function unchanged.
 
@@ -114,19 +114,6 @@ pub use max_pledge_leverage::*;
 
 ```rust
 mod max_pledge_leverage;
-```
-
-`rust/src/protocol_types/plutus/mod.rs`, after `mod plutus_script; pub use plutus_script::*;`:
-
-```rust
-mod plutus_v4_script;
-pub use plutus_v4_script::*;
-```
-
-`rust/src/serialization/plutus/mod.rs`, after `mod plutus_script;`:
-
-```rust
-mod plutus_v4_script;
 ```
 
 See previous decisions: [DIJK-0002](99_DECISIONS.md#dijk-0002), [DIJK-0003](99_DECISIONS.md#dijk-0003), [DIJK-0011](99_DECISIONS.md#dijk-0011).
@@ -2014,122 +2001,3 @@ impl Deserialize for MaxPledgeLeverage {
 ```
 
 When key 38 is added later, `Option<MaxPledgeLeverage>` can distinguish omit from `nil`. That later edit touches `ProtocolParamUpdate`.
-
----
-
-## [ ] 2.5.2 plutus_v4_script
-
-Status: UNVERIFIED PROPOSAL
-
-CHANGES.md: [2.5.2 plutus_v4_script](../CHANGES.md#252-plutus_v4_script).
-
-CDDL addition: `plutus_v4_script = bytes`. Hash with tag `"\x04"`. Conway CDDL already listed that hash tag. The Conway library has no V4 type.
-
-CDDL names a new byte type, same pattern as Conway `plutus_v3_script = bytes`. Defining `PlutusV4Script` is a new type. Parent CHANGES.md [2.5 script](../CHANGES.md#25-script) is EXPANDING, and [2.6 language](../CHANGES.md#26-language) is EXPANDING. Adding `PlutusV4` to `LanguageKind`, `new_v4` to `PlutusScript`, or `PlutusScriptV4` to `ScriptHashNamespace` edits existing entities, so those parent edits stay out of this section.
-
-Folder: `rust/src/protocol_types/plutus/`. New module `plutus_v4_script`. New files:
-
-- `rust/src/protocol_types/plutus/plutus_v4_script.rs`
-- `rust/src/serialization/plutus/plutus_v4_script.rs`
-
-Imports: `use crate::*;`. Relies on existing `ScriptHash` and `blake2b224`. Hash uses the literal tag `4` so `ScriptHashNamespace` stays unchanged. Later users: Dijkstra `script` arm 4, witness-set key 8, and `auxiliary_data_map` key 5. Those wirings edit existing types and stay out of this section.
-
-```rust
-// rust/src/protocol_types/plutus/plutus_v4_script.rs
-use crate::*;
-
-#[wasm_bindgen]
-#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
-pub struct PlutusV4Script {
-    pub(crate) bytes: Vec<u8>,
-}
-
-to_from_bytes!(PlutusV4Script);
-
-#[wasm_bindgen]
-impl PlutusV4Script {
-    pub fn new(bytes: Vec<u8>) -> Self {
-        Self { bytes }
-    }
-
-    pub fn bytes(&self) -> Vec<u8> {
-        self.bytes.clone()
-    }
-
-    pub fn hash(&self) -> ScriptHash {
-        let mut bytes = Vec::with_capacity(self.bytes.len() + 1);
-        bytes.push(4u8);
-        bytes.extend_from_slice(&self.bytes);
-        ScriptHash::from(blake2b224(bytes.as_ref()))
-    }
-}
-
-#[derive(serde::Serialize, serde::Deserialize, JsonSchema)]
-#[serde(rename = "PlutusV4Script")]
-struct PlutusV4ScriptJson {
-    bytes: String,
-}
-
-impl serde::Serialize for PlutusV4Script {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        PlutusV4ScriptJson {
-            bytes: hex::encode(&self.bytes),
-        }
-        .serialize(serializer)
-    }
-}
-
-impl<'de> serde::de::Deserialize<'de> for PlutusV4Script {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::de::Deserializer<'de>,
-    {
-        let PlutusV4ScriptJson { bytes } = PlutusV4ScriptJson::deserialize(deserializer)?;
-        hex::decode(&bytes)
-            .map(|decoded| PlutusV4Script { bytes: decoded })
-            .map_err(|_err| {
-                serde::de::Error::invalid_value(
-                    serde::de::Unexpected::Str(&bytes),
-                    &"PlutusV4Script as hex string",
-                )
-            })
-    }
-}
-
-impl JsonSchema for PlutusV4Script {
-    fn schema_name() -> String {
-        String::from("PlutusV4Script")
-    }
-    fn json_schema(gen: &mut schemars::gen::SchemaGenerator) -> schemars::schema::Schema {
-        PlutusV4ScriptJson::json_schema(gen)
-    }
-    fn is_referenceable() -> bool {
-        PlutusV4ScriptJson::is_referenceable()
-    }
-}
-```
-
-```rust
-// rust/src/serialization/plutus/plutus_v4_script.rs
-use crate::*;
-
-impl cbor_event::se::Serialize for PlutusV4Script {
-    fn serialize<'se, W: Write>(
-        &self,
-        serializer: &'se mut Serializer<W>,
-    ) -> cbor_event::Result<&'se mut Serializer<W>> {
-        serializer.write_bytes(&self.bytes)
-    }
-}
-
-impl Deserialize for PlutusV4Script {
-    fn deserialize<R: BufRead + Seek>(raw: &mut Deserializer<R>) -> Result<Self, DeserializeError> {
-        Ok(Self::new(raw.bytes()?))
-    }
-}
-```
-
-Leave `PlutusScript`, `Language`, `LanguageKind`, `TransactionWitnessSet`, `AuxiliaryData`, and `ScriptRef` unchanged.

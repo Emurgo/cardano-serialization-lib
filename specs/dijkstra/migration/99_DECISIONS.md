@@ -74,3 +74,9 @@ REASON: Existing `Slot32` is `u32`. `slot_interval` is `uint .size 4`. The encod
 CHANGE: `2.5.1.1 script_require_guard` moves from `01_ZERO_CONFLICT.md` to `02_COMPATIBLE_EXPAND.md` and joins `2.5.1 native_script` as one combined entry. `ScriptRequireGuard` and its codec are appended to the existing `native_script` modules instead of new `script_require_guard` files. The rest of the proposed code stays the same. Status stays `UNVERIFIED PROPOSAL`.
 
 REASON: `ScriptRequireGuard` is a native script constructor, like `ScriptPubkey` and the other native script types that already live in `native_script`. Keeping it in those modules puts all native script types in one place and avoids a separate module and its registration. The type exists to back the new `NativeScript` variant, so one entry covers both the new type and the variant that uses it.
+
+## DIJK-0012
+
+CHANGE: `2.5.2 plutus_v4_script` moves from `01_ZERO_CONFLICT.md` to `00_NO_CHANGE.md`. The proposal no longer adds `PlutusV4Script` or its modules. A Plutus v4 script is an existing `PlutusScript` with `LanguageKind::PlutusV4`. Status becomes `VERIFIED DONE`. The 02 `script` and `transaction_witness_set` entries no longer mention a separate type. The 02 `transaction_witness_set` entry also checks the v4 set type in `has_transaction_witnesses_set_tag`.
+
+REASON: The library handles every previous Plutus version with one `PlutusScript` type and a `LanguageKind` tag. `plutus_v4_script` is `bytes`, like the earlier versions. A separate type would duplicate the `PlutusScript` API, codec, and JSON form, and no container would use it. The 02 entries already add the v4 language tag, constructors, hash tag, and container wiring. The set-type check completes that wiring, so v4 sets are tracked like v3 sets. This CDDL change is no-change and belongs in 00.
