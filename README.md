@@ -122,15 +122,27 @@ npm run publish-all:prod
 
 To publish a single npm package, use a script such as `npm run js:publish-nodejs:prod:no-gc` or `npm run js:publish-nodejs:prod:gc`. See `package.json` for the full list. `npm run rust:publish` publishes only the Rust crate.
 
+## WASM
+
+Every `rust:build-*` script, such as `rust:build-nodejs` and `rust:build-browser`, runs `scripts/build-helper.js`. The helper pins `wasm-bindgen` in the local `rust/Cargo.lock` to `0.2.103`, or to `0.2.93` for the ASM.js builds, and then runs `wasm-pack build` in `rust/`. The GC builds set `WASM_BINDGEN_WEAKREF=1` for that step.
+
+`wasm-pack` produces the module in three steps:
+
+1. `cargo build` compiles the crate for `wasm32-unknown-unknown` in release mode.
+2. `wasm-bindgen` turns that output into `cardano_serialization_lib_bg.wasm` and writes it to `rust/pkg` with the JavaScript bindings that call it.
+3. Binaryen's `wasm-opt` optimizes the `.wasm` file in place.
+
+`wasm-pack` takes `wasm-opt` from `PATH` or downloads its own copy of Binaryen. It does not use the `binaryen/` submodule. Only the ASM.js builds then call `binaryen/bin/wasm2js` on the finished module.
+
 ## Binaryen
 
-[Binaryen](https://github.com/WebAssembly/binaryen) is a C++ compiler and toolchain library for WebAssembly. This repository uses one of its tools, `wasm2js`, to produce the ASM.js packages. `wasm2js` compiles a WebAssembly module into a JavaScript ES module, so those packages run without WebAssembly.
+[Binaryen](https://github.com/WebAssembly/binaryen) is a C++ compiler and toolchain library for WebAssembly. The build uses two of its tools. `wasm-opt` optimizes the WebAssembly module of every build. `wasm2js` produces the ASM.js packages by compiling a WebAssembly module into a JavaScript ES module, so those packages run without WebAssembly.
 
 ### How the build uses it
 
 The `postinstall` script in `package.json` runs `git submodule update --init --recursive` and then builds Binaryen in `binaryen/` with `cmake . && make`. This needs a C++17 compiler and places the tools in `binaryen/bin/`.
 
-Only the ASM.js builds call Binaryen. `scripts/build-helper.js` first pins `wasm-bindgen` to `0.2.93` for them, because `wasm2js` rejects the multi-table modules that `wasm-bindgen` `0.2.95` and later emit. After `wasm-pack` builds the browser target, `npm run asm:build` does three things:
+Every `wasm-pack` build runs Binaryen's `wasm-opt`, which `wasm-pack` finds on `PATH` or downloads. Only the ASM.js builds call the submodule's `wasm2js`. `scripts/build-helper.js` first pins `wasm-bindgen` to `0.2.93` for them, because `wasm2js` rejects the multi-table modules that `wasm-bindgen` `0.2.95` and later emit. After `wasm-pack` builds the browser target, `npm run asm:build` does three things:
 
 1. `binaryen/bin/wasm2js` converts `rust/pkg/cardano_serialization_lib_bg.wasm` into `rust/pkg/cardano_serialization_lib.asm.js`.
 2. `scripts/wasm-to-asm.js` points the JavaScript bindings at the new file and deletes the `.wasm` file.
@@ -147,3 +159,24 @@ Only the ASM.js builds call Binaryen. `scripts/build-helper.js` first pins `wasm
 The `binaryen` npm package now includes `wasm2js`. Version `114.0.0` of that package produced the same output as the pinned submodule, and the latest version is `134.0.0`. The build can therefore move off the git submodule and use the npm package.
 
 Either way, the ASM.js builds still need `wasm-bindgen` pinned to `0.2.93`. `wasm2js` rejects modules with multiple tables, and `wasm-bindgen` `0.2.95` and later emit such modules.
+
+## Asm.js
+
+`-asmjs` is the only build that runs without WebAssembly. The builds load the library in different ways:
+
+- `-nodejs` loads the `.wasm` file with `fs` and compiles it.
+- `-browser` imports the `.wasm` file as an ES module.
+- `-browser-inlined` embeds the WebAssembly module as base64 and still needs WebAssembly.
+- `-asmjs` replaces the WebAssembly module with the JavaScript that `wasm2js` generates.
+
+You may need `-asmjs` in these cases:
+
+- WebAssembly is missing or disabled, as in Hermes, iOS Lockdown Mode, or `node --jitless`.
+- A Content Security Policy (CSP) or a sandbox blocks WebAssembly compilation, including the default policy of Chrome Manifest V3 extensions.
+- The runtime is too old. `-nodejs` fails on Node.js 14, and browsers need roughly Chrome 96, Firefox 79, or Safari 15.
+- The loader cannot import `.wasm` files. `-browser-inlined` is the smaller fix for this case.
+- `-nodejs` runs in a browser or in a bundle that drops the `.wasm` file.
+
+`-asmjs` is about 51 MB and slower than the WebAssembly packages. Key generation calls `new Function`, so a strict CSP can still block it. This repository does not document or test `-asmjs` on React Native.
+
+`-asmjs` is mostly historical and matters less today. It may stop being produced in the future.
