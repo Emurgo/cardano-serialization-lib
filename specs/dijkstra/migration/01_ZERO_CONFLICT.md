@@ -1,4 +1,4 @@
-# Zero conflict changes (14/14 verified ; 1/14 done)
+# Zero conflict changes (14/14 verified ; 2/14 done)
 
 A change belongs here only when implementing it adds new files, new types, and new codec impls, and leaves every existing protocol type, field, constructor, and function unchanged.
 
@@ -271,9 +271,9 @@ The new codec accepts the same two-`u32` bytes `ProtocolVersion` already accepts
 
 ---
 
-## [ ] 1.1.1.3 eb_references_announcement
+## [x] 1.1.1.3 eb_references_announcement
 
-Status: VERIFIED PROPOSAL
+Status: VERIFIED DONE
 
 CHANGES.md: [1.1.1.3 eb_references_announcement](../CHANGES.md#1113-eb_references_announcement).
 
@@ -328,6 +328,7 @@ impl EbReferencesAnnouncement {
 
 ```rust
 // rust/src/serialization/block/eb_references_announcement.rs
+use crate::serialization::utils::{check_len, check_len_indefinite};
 use crate::*;
 
 impl cbor_event::se::Serialize for EbReferencesAnnouncement {
@@ -355,15 +356,10 @@ impl Deserialize for EbReferencesAnnouncement {
     fn deserialize<R: BufRead + Seek>(raw: &mut Deserializer<R>) -> Result<Self, DeserializeError> {
         (|| -> Result<_, DeserializeError> {
             let len = raw.array()?;
-            let ret = Self::deserialize_as_embedded_group(raw, len);
-            match len {
-                cbor_event::Len::Len(_) => {}
-                cbor_event::Len::Indefinite => match raw.special()? {
-                    CBORSpecial::Break => {}
-                    _ => return Err(DeserializeFailure::EndingBreakMissing.into()),
-                },
-            }
-            ret
+            check_len(len, 2, "(eb_hash, eb_size)")?;
+            let ret = Self::deserialize_as_embedded_group(raw, len)?;
+            check_len_indefinite(raw, len)?;
+            Ok(ret)
         })()
         .map_err(|e| e.annotate("EbReferencesAnnouncement"))
     }
@@ -382,6 +378,8 @@ impl DeserializeEmbeddedGroup for EbReferencesAnnouncement {
     }
 }
 ```
+
+A definite array length other than 2 fails.
 
 Leave `HeaderBody` unchanged.
 

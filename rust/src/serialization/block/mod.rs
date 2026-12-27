@@ -3,6 +3,7 @@ mod header;
 mod operational_cert;
 mod header_body;
 mod header_version_info;
+mod eb_references_announcement;
 mod transaction_bodies;
 mod fixed_block;
 mod fixed_transaction_body;

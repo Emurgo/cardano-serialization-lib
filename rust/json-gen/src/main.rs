@@ -94,6 +94,7 @@ fn main() {
     gen_json_schema!(OperationalCert);
     gen_json_schema!(HeaderBody);
     gen_json_schema!(HeaderVersionInfo);
+    gen_json_schema!(EbReferencesAnnouncement);
     gen_json_schema!(AssetName);
     gen_json_schema!(AssetNames);
     gen_json_schema!(Assets);

@@ -137,7 +137,7 @@ The first field’s CDDL type changes. Conway `major_protocol_version` is `0 .. 
 
 #### 1.1.1.3 eb_references_announcement
 
-Verified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--1113-eb_references_announcement)
+Verified done in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#x-1113-eb_references_announcement)
 
 **ADDING.**
 

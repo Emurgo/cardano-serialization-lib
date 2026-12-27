@@ -19,6 +19,9 @@ pub use header_body::*;
 mod header_version_info;
 pub use header_version_info::*;
 
+mod eb_references_announcement;
+pub use eb_references_announcement::*;
+
 mod operational_cert;
 pub use operational_cert::*;
 
