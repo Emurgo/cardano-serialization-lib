@@ -62,5 +62,8 @@ pub use block::*;
 mod required_top_level_guards;
 pub use required_top_level_guards::*;
 
+mod direct_deposits;
+pub use direct_deposits::*;
+
 mod pointer;
 pub use pointer::*;

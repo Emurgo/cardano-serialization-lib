@@ -500,7 +500,7 @@ Verified done in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#x-224-required
 
 ### 2.2.5 direct_deposits
 
-Verified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--225-direct_deposits)
+Verified done in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#x-225-direct_deposits)
 
 **ADDING.** `{+ reward_account => coin}`. Same map shape as `withdrawals`.
 

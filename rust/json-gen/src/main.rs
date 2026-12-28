@@ -104,6 +104,7 @@ fn main() {
     gen_json_schema!(BlockBody);
     gen_json_schema!(EbReferences);
     gen_json_schema!(RequiredTopLevelGuards);
+    gen_json_schema!(DirectDeposits);
     gen_json_schema!(AssetName);
     gen_json_schema!(AssetNames);
     gen_json_schema!(Assets);

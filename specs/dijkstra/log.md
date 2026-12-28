@@ -20,6 +20,10 @@ New done entries are added at the top with the next number, written as literal t
 
 ## done
 
+32\. Allowed an empty DirectDeposits map in 01 2.2.5 direct_deposits. Emptiness is checked at transaction building, and body encoding in 02 2.2 transaction_body omits an empty map. See DIJK-0022
+
+31\. Implemented spec entry: 01 2.2.5 direct_deposits
+
 30\. Implemented spec entry: 01 2.2.4 required_top_level_guards
 
 29\. Proposed code was updated ahead of implementation from the drift check. Spec entries changed: 01 2.2.4 required_top_level_guards; 01 2.2.5 direct_deposits; 01 2.2.6.1 account_balance_interval; 01 2.2.6 account_balance_intervals; 01 2.2.8.1.5 max_pledge_leverage; 02 2.2.1 guards; 02 2.2.2.3.1 pool_params; 02 2.2.8.1 protocol_param_update; 02 2.6 language; 02 2.5 script; 03 1.2.1 block_transaction and 2.1 mempool_transaction; 04 1.1.1 header_body; 04 1. block; 04 2.3 transaction_witness_set. JSON-form decisions still open: 02 2.2.2.3.1 pool_params `bls_key` as `Option<Option<BlsKey>>`; 02 2.2.8.1 protocol_param_update `peras_bootstrap_round` as `Option<Option<u32>>`. See DIJK-0018, DIJK-0019, DIJK-0020, DIJK-0021

@@ -134,3 +134,9 @@ REASON: The library will get a major version update for Dijkstra, so a breaking 
 CHANGE: `2.2.8.1 protocol_param_update` in `02_COMPATIBLE_EXPAND.md` makes `set_ref_script_cost_stride`, `set_ref_script_cost_multiplier`, and `set_peras_healing_factor` return `Result<(), JsError>` and reject zero. The proposal had infallible setters that accepted zero. The setters, the CBOR decoder, and JSON decoding share the checks `check_positive_word32` and `check_positive_interval`. Status stays `UNVERIFIED PROPOSAL`.
 
 REASON: Keys 36, 37, and 50 are `positive_word32` and `positive_interval`. An infallible setter could store zero and produce CBOR that the decoder rejects. The serializer stays unchecked because `to_bytes` unwraps the serializer result, so the check belongs on every way in, as `BlockTransactions::add` does in DIJK-0015.
+
+## DIJK-0022
+
+CHANGE: `2.2.5 direct_deposits` in `01_ZERO_CONFLICT.md` lets `DirectDeposits` hold an empty map. The proposal had rejected an empty map in CBOR and JSON decoding through `check_deposits_len`. That check is removed. `new`, CBOR decoding, and JSON decoding all accept an empty map. CBOR decoding still rejects duplicate keys. `2.2 transaction_body` in `02_COMPATIBLE_EXPAND.md` records that body encoding omits key 25 for an empty map. Statuses stay `VERIFIED DONE` in 01 and `VERIFIED PROPOSAL` in 02.
+
+REASON: The user decided that the protocol type should not validate emptiness. Validation moves to transaction building, where `20_BUILDERS.md` already has `TransactionBuilder::set_direct_deposits` reject an empty map. Body encoding omits an empty map, so a built body does not write the empty map that the CDDL forbids. This matches `Withdrawals`, whose decoders also accept an empty map and which body encoding omits when empty. An empty `DirectDeposits` can now round-trip through CBOR and JSON.

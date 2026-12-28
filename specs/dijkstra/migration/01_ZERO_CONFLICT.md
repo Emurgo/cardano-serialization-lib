@@ -1,4 +1,4 @@
-# Zero conflict changes (14/14 verified ; 9/14 done)
+# Zero conflict changes (14/14 verified ; 10/14 done)
 
 A change belongs here only when implementing it adds new files, new types, and new codec impls, and leaves every existing protocol type, field, constructor, and function unchanged.
 
@@ -141,7 +141,7 @@ Conway header field 9 is `protocol_version = [major_protocol_version, uint .size
 
 Conway and earlier eras already used this slot for the same semantics. The first number was already the highest major the producer supports. Conway named the pair `protocol_version`. Dijkstra does not change the meaning. Dijkstra only reflects that existing meaning in the naming. See [header version vs protocol version](../explainers/header-version-vs-protocol-version.md) and [ledger issue 5763](https://github.com/IntersectMBO/cardano-ledger/issues/5763).
 
-Defining the pair is a new type. Do not reuse `ProtocolVersion`. `ProtocolVersion` stays on hard-fork actions. Parent CHANGES.md [1.1.1 header_body](../CHANGES.md#111-header_body) is CHANGING, so storing the new type on `HeaderBody` stays out of this section. That wiring is [04 `header_body`](04_INCOMPATIBLE_CHANGE.md#--1111-header_body).
+Defining the pair is a new type. Do not reuse `ProtocolVersion`. `ProtocolVersion` stays on hard-fork actions. Parent CHANGES.md [1.1.1 header_body](../CHANGES.md#111-header_body) is CHANGING, so storing the new type on `HeaderBody` stays out of this section. That wiring is [04 `header_body`](04_INCOMPATIBLE_CHANGE.md#--111-header_body).
 
 Folder: `rust/src/protocol_types/block/`. New module `header_version_info`. New files:
 
@@ -1697,22 +1697,24 @@ impl Deserialize for RequiredTopLevelGuards {
 
 ---
 
-## [ ] 2.2.5 direct_deposits
+## [x] 2.2.5 direct_deposits
 
-Status: VERIFIED PROPOSAL
+Status: VERIFIED DONE
 
 CHANGES.md: [2.2.5 direct_deposits](../CHANGES.md#225-direct_deposits).
 
+See previous decisions: [DIJK-0022](99_DECISIONS.md#dijk-0022).
+
 CDDL addition: `direct_deposits = {+ reward_account => coin}`. Same map shape as `withdrawals`.
 
-New non-empty map. Defining it is a new type. Parent CHANGES.md [2.2 transaction_body](../CHANGES.md#22-transaction_body) is CHANGING and EXPANDING, so adding body key 25 stays out of this section.
+New map. The CDDL requires at least one entry. Defining it is a new type. Parent CHANGES.md [2.2 transaction_body](../CHANGES.md#22-transaction_body) is CHANGING and EXPANDING, so adding body key 25 stays out of this section.
 
 Folder: `rust/src/protocol_types/`. New module `direct_deposits`. New files:
 
 - `rust/src/protocol_types/direct_deposits.rs`
 - `rust/src/serialization/direct_deposits.rs`
 
-Copy `Withdrawals` from `rust/src/lib.rs` and `Deserialize for Withdrawals` from `rust/src/serialization/general.rs`. After decode, reject an empty map.
+Copy `Withdrawals` from `rust/src/lib.rs` and `Deserialize for Withdrawals` from `rust/src/serialization/general.rs`. `new`, CBOR decoding, and JSON decoding accept an empty map. The CBOR decoder still rejects duplicate keys.
 
 Imports: `use crate::*;` and `hashlink::LinkedHashMap`. Relies on existing `RewardAddress` and `Coin`. Later users: Dijkstra `TransactionBody` key 25, and later `SubTransactionBody` key 25 after nested-tx types land.
 
@@ -1760,22 +1762,6 @@ impl DirectDeposits {
         )
     }
 }
-
-impl DirectDeposits {
-    const MIN_LEN: usize = 1;
-
-    pub(crate) fn check_deposits_len(len: usize) -> Result<(), DeserializeError> {
-        if len < Self::MIN_LEN {
-            return Err(DeserializeFailure::OutOfRange {
-                min: Self::MIN_LEN,
-                max: usize::MAX,
-                found: len,
-            }
-            .into());
-        }
-        Ok(())
-    }
-}
 ```
 
 ```rust
@@ -1803,9 +1789,6 @@ impl Deserialize for DirectDeposits {
         let mut table = LinkedHashMap::new();
         (|| -> Result<_, DeserializeError> {
             let len = raw.map()?;
-            if let cbor_event::Len::Len(n) = len {
-                Self::check_deposits_len(n.min(usize::MAX as u64) as usize)?;
-            }
             while match len {
                 cbor_event::Len::Len(n) => (table.len() as u64) < n,
                 cbor_event::Len::Indefinite => !is_break_tag(raw, "DirectDeposits")?,
@@ -1813,11 +1796,13 @@ impl Deserialize for DirectDeposits {
                 let key = RewardAddress::deserialize(raw)?;
                 let value = Coin::deserialize(raw)?;
                 if table.contains_key(&key) {
-                    return Err(DeserializeFailure::DuplicateKey(Key::Str(key.to_address().to_hex())).into());
+                    return Err(DeserializeFailure::DuplicateKey(Key::Str(
+                        key.to_address().to_hex(),
+                    ))
+                    .into());
                 }
                 table.insert(key, value);
             }
-            Self::check_deposits_len(table.len())?;
             Ok(())
         })()
         .map_err(|e| e.annotate("DirectDeposits"))?;
@@ -1848,8 +1833,6 @@ impl<'de> serde::de::Deserialize<'de> for DirectDeposits {
         let map = <std::collections::BTreeMap<_, _> as serde::de::Deserialize>::deserialize(
             deserializer,
         )?;
-        Self::check_deposits_len(map.len())
-            .map_err(|e| serde::de::Error::custom(e.annotate("DirectDeposits")))?;
         Ok(Self(map.into_iter().collect()))
     }
 }
@@ -1866,6 +1849,10 @@ impl JsonSchema for DirectDeposits {
     }
 }
 ```
+
+`DirectDeposits` does not check that the map has entries. Transaction building validates emptiness later, in [20 `TransactionBuilder`](20_BUILDERS.md#transactionbuilder). When key 25 is wired in [02 `transaction_body`](02_COMPATIBLE_EXPAND.md#--22-transaction_body), body encoding omits key 25 for an empty map. The standalone serializers skip validation, so an empty `DirectDeposits` encodes as `a0` in CBOR and `{}` in JSON. The generated JSON schema has no `minProperties`.
+
+JSON is an object keyed by the bech32 reward address. Both JSON encoding and decoding sort entries by `RewardAddress` order: network first, then script credentials before key credentials, then hash bytes. A JSON round trip can therefore reorder the map. JSON decoding keeps the last value for a duplicate key. Both behaviors match `Withdrawals`.
 
 ---
 

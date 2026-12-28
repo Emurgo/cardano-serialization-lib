@@ -42,6 +42,8 @@ Status: VERIFIED PROPOSAL
 
 CHANGES.md: [2.2 transaction_body](../CHANGES.md#22-transaction_body).
 
+See previous decisions: [DIJK-0022](99_DECISIONS.md#dijk-0022).
+
 CHANGES.md kind: **CHANGING** and **EXPANDING**. This entry keeps only the optional-key expansion for keys 24–27.
 
 Conway CDDL:
@@ -188,6 +190,8 @@ Imports: none beyond `crate::*`. Relies on 01 types `RequiredTopLevelGuards`, `D
             }
         }
 ```
+
+`DirectDeposits` accepts an empty map when it is built or decoded. CBOR encoding of `TransactionBody` omits key 25 when `direct_deposits` is empty, as the code above does. Decoding accepts an empty map at key 25, and re-encoding that body drops the key. Transaction building validates emptiness in [20 `TransactionBuilder`](20_BUILDERS.md#transactionbuilder).
 
 ```rust
 // rust/src/serialization/transaction_body.rs
