@@ -59,5 +59,8 @@ pub use script_ref::*;
 mod block;
 pub use block::*;
 
+mod required_top_level_guards;
+pub use required_top_level_guards::*;
+
 mod pointer;
 pub use pointer::*;

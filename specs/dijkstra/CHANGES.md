@@ -488,7 +488,7 @@ Absent vs top-level body: fee (2), collateral (13), collateral return (16), tota
 
 ### 2.2.4 required_top_level_guards
 
-Verified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--224-required_top_level_guards)
+Verified done in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#x-224-required_top_level_guards)
 
 **ADDING.** `{+ credential => plutus_data/ nil}`
 

@@ -28,3 +28,4 @@ mod numeric;
 mod script_ref;
 mod tx_input;
 mod block;
+mod required_top_level_guards;

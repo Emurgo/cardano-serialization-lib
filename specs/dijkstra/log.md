@@ -20,6 +20,8 @@ New done entries are added at the top with the next number, written as literal t
 
 ## done
 
+30\. Implemented spec entry: 01 2.2.4 required_top_level_guards
+
 29\. Proposed code was updated ahead of implementation from the drift check. Spec entries changed: 01 2.2.4 required_top_level_guards; 01 2.2.5 direct_deposits; 01 2.2.6.1 account_balance_interval; 01 2.2.6 account_balance_intervals; 01 2.2.8.1.5 max_pledge_leverage; 02 2.2.1 guards; 02 2.2.2.3.1 pool_params; 02 2.2.8.1 protocol_param_update; 02 2.6 language; 02 2.5 script; 03 1.2.1 block_transaction and 2.1 mempool_transaction; 04 1.1.1 header_body; 04 1. block; 04 2.3 transaction_witness_set. JSON-form decisions still open: 02 2.2.2.3.1 pool_params `bls_key` as `Option<Option<BlsKey>>`; 02 2.2.8.1 protocol_param_update `peras_bootstrap_round` as `Option<Option<u32>>`. See DIJK-0018, DIJK-0019, DIJK-0020, DIJK-0021
 
 28\. Implemented spec entries: 01 1.1.1.2 header_version_info; 01 1.1.1.3 eb_references_announcement; 01 1.2.2.1 leios_signature; 01 1.2.2 leios_certificate; 01 1.2.3 peras_certificate; 01 1.2 block_body; 01 1.3 eb_references. Verified spec entries: 02 2.2 transaction_body; 02 2.2.1 guards

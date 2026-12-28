@@ -226,7 +226,7 @@ Dijkstra changes:
 
 - [2.2.1 guards](../CHANGES.md#221-guards) in [02](02_COMPATIBLE_EXPAND.md#--221-guards)
 - [2.3.2.2 redeemer_tag](../CHANGES.md#2322-redeemer_tag) in [02](02_COMPATIBLE_EXPAND.md#--2322-redeemer_tag)
-- [2.2.4 required_top_level_guards](../CHANGES.md#224-required_top_level_guards) in [01](01_ZERO_CONFLICT.md#--224-required_top_level_guards)
+- [2.2.4 required_top_level_guards](../CHANGES.md#224-required_top_level_guards) in [01](01_ZERO_CONFLICT.md#x-224-required_top_level_guards)
 
 See previous decisions: [DIJK-0020](99_DECISIONS.md#dijk-0020).
 

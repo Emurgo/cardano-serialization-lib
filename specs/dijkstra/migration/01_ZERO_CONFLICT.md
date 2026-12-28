@@ -1,4 +1,4 @@
-# Zero conflict changes (14/14 verified ; 8/14 done)
+# Zero conflict changes (14/14 verified ; 9/14 done)
 
 A change belongs here only when implementing it adds new files, new types, and new codec impls, and leaves every existing protocol type, field, constructor, and function unchanged.
 
@@ -1484,9 +1484,9 @@ Leave `PoolParams` in `rust/src/protocol_types/certificates/pool_registration.rs
 
 ---
 
-## [ ] 2.2.4 required_top_level_guards
+## [x] 2.2.4 required_top_level_guards
 
-Status: VERIFIED PROPOSAL
+Status: VERIFIED DONE
 
 CHANGES.md: [2.2.4 required_top_level_guards](../CHANGES.md#224-required_top_level_guards).
 
@@ -1534,11 +1534,7 @@ impl RequiredTopLevelGuards {
 
     /// Returns true if the key was already present.
     /// WASM cannot export `Option<Option<PlutusData>>`.
-    pub fn insert(
-        &mut self,
-        key: &Credential,
-        value: Option<PlutusData>,
-    ) -> bool {
+    pub fn insert(&mut self, key: &Credential, value: Option<PlutusData>) -> bool {
         self.0.insert(key.clone(), value).is_some()
     }
 
@@ -1605,9 +1601,8 @@ impl<'de> serde::de::Deserialize<'de> for RequiredTopLevelGuards {
     where
         D: serde::de::Deserializer<'de>,
     {
-        let entries = <Vec<RequiredTopLevelGuard> as serde::de::Deserialize>::deserialize(
-            deserializer,
-        )?;
+        let entries =
+            <Vec<RequiredTopLevelGuard> as serde::de::Deserialize>::deserialize(deserializer)?;
         Self::check_guards_len(entries.len())
             .map_err(|e| serde::de::Error::custom(e.annotate("RequiredTopLevelGuards")))?;
         let mut map = LinkedHashMap::new();

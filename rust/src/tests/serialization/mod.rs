@@ -12,3 +12,4 @@ pub mod block_transactions;
 pub mod block_body;
 pub mod eb_references;
 pub mod bls_key;
+pub mod required_top_level_guards;
