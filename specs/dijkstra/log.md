@@ -20,6 +20,12 @@ New done entries are added at the top with the next number, written as literal t
 
 ## done
 
+36\. Moved 2.2.7 starting_account_balance_intervals from 01 to 00 and marked it verified done. Removed the StartingAccountBalanceIntervals alias, so AccountBalanceIntervals covers both maps. See DIJK-0025
+
+35\. Allowed an empty AccountBalanceIntervals map, and so an empty StartingAccountBalanceIntervals map, in 01 2.2.6 account_balance_intervals and 01 2.2.7 starting_account_balance_intervals. Emptiness is checked at transaction building, and body encoding in 02 2.2 transaction_body omits an empty map. See DIJK-0024
+
+34\. Implemented spec entries: 01 2.2.6.1 account_balance_interval; 01 2.2.6 account_balance_intervals; 01 2.2.7 starting_account_balance_intervals
+
 33\. Verified spec entries: 02 2.2.2.3.1 pool_params; 02 2.2.8.1 protocol_param_update. Merged 02 2.6 language into 02 2.5 script as 2.5 script and 2.6 language. See DIJK-0023
 
 32\. Allowed an empty DirectDeposits map in 01 2.2.5 direct_deposits. Emptiness is checked at transaction building, and body encoding in 02 2.2 transaction_body omits an empty map. See DIJK-0022

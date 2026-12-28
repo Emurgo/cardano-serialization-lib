@@ -1,4 +1,4 @@
-# No change (10/10 verified ; 10/10 done)
+# No change (11/11 verified ; 11/11 done)
 
 This spec lists protocol CDDL changes deemed compatible with the existing library implementation and requiring no implementation change.
 
@@ -36,6 +36,39 @@ No extra Rust type. The bounds live in `EbReferences::check_references_len` in [
 Imports: none beyond `EbReferences`. Relies on `EbReferences` as the concrete map. Later user: none besides `EbReferences`.
 
 If a second concrete map appears later, extract a crate-private helper then. That extraction would edit `eb_references.rs`, which is a new file from this migration.
+
+---
+
+## [x] 2.2.7 starting_account_balance_intervals
+
+Status: VERIFIED DONE
+
+CHANGES.md: [2.2.7 starting_account_balance_intervals](../CHANGES.md#227-starting_account_balance_intervals).
+
+See previous decisions: [DIJK-0024](99_DECISIONS.md#dijk-0024), [DIJK-0025](99_DECISIONS.md#dijk-0025).
+
+Era compatibility: [starting_account_balance_intervals](../../../doc/ERA_COMPATIBILITY.md#starting_account_balance_intervals).
+
+CDDL addition:
+
+```
+starting_account_balance_intervals =
+  {+ reward_account => account_balance_interval}
+```
+
+`starting_account_balance_intervals` is a complete duplicate of `account_balance_intervals`. Both are `{+ reward_account => account_balance_interval}`. The library covers both with the single `AccountBalanceIntervals` type from [01 2.2.6](01_ZERO_CONFLICT.md#x-226-account_balance_intervals). No new type and no alias.
+
+The existing type is in `rust/src/protocol_types/account_balance_intervals.rs`:
+
+```rust
+pub struct AccountBalanceIntervals(pub(crate) LinkedHashMap<RewardAddress, AccountBalanceInterval>);
+```
+
+The codec in `rust/src/serialization/account_balance_intervals.rs` and the JSON form of `AccountBalanceIntervals` already read and write this map. `new`, CBOR decoding, and JSON decoding accept an empty map. Transaction building validates emptiness in [20 `TransactionBuilder`](20_BUILDERS.md#transactionbuilder), and body encoding omits key 27 for an empty map.
+
+Only the top-level body carries this field. The API that makes sense is a setter `.set_starting_account_balance_intervals(AccountBalanceIntervals)`, which names the role of the map in the method and takes the shared type. Parent CHANGES.md [2.2 transaction_body](../CHANGES.md#22-transaction_body) is CHANGING and EXPANDING, so adding body key 27 stays out of this section. [02 `transaction_body`](02_COMPATIBLE_EXPAND.md#--22-transaction_body) adds that setter.
+
+Leave `AccountBalanceIntervals` unchanged here.
 
 ---
 

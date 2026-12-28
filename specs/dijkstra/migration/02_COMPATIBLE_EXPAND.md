@@ -42,7 +42,7 @@ Status: VERIFIED PROPOSAL
 
 CHANGES.md: [2.2 transaction_body](../CHANGES.md#22-transaction_body).
 
-See previous decisions: [DIJK-0022](99_DECISIONS.md#dijk-0022).
+See previous decisions: [DIJK-0022](99_DECISIONS.md#dijk-0022), [DIJK-0024](99_DECISIONS.md#dijk-0024), [DIJK-0025](99_DECISIONS.md#dijk-0025).
 
 CHANGES.md kind: **CHANGING** and **EXPANDING**. This entry keeps only the optional-key expansion for keys 24–27.
 
@@ -94,7 +94,7 @@ Folder: existing modules. Edit:
 
 Add four optional fields on `TransactionBody`. Keep `required_signers` until [2.2.1](#--221-guards). Add getters and setters in the same pattern as `set_donation`. Initialize the new fields to `None` in `new_tx_body`.
 
-Imports: none beyond `crate::*`. Relies on 01 types `RequiredTopLevelGuards`, `DirectDeposits`, `AccountBalanceIntervals`, and `StartingAccountBalanceIntervals`. Later user: nested `sub_transaction_body` keys 24–26, after those types exist.
+Imports: none beyond `crate::*`. Relies on 01 types `RequiredTopLevelGuards`, `DirectDeposits`, and `AccountBalanceIntervals`. Key 27 uses `AccountBalanceIntervals`, as in [00 2.2.7](00_NO_CHANGE.md#x-227-starting_account_balance_intervals). Later user: nested `sub_transaction_body` keys 24–26, after those types exist.
 
 ```rust
 // rust/src/protocol_types/transaction_body.rs
@@ -102,7 +102,7 @@ Imports: none beyond `crate::*`. Relies on 01 types `RequiredTopLevelGuards`, `D
     pub(crate) required_top_level_guards: Option<RequiredTopLevelGuards>,
     pub(crate) direct_deposits: Option<DirectDeposits>,
     pub(crate) account_balance_intervals: Option<AccountBalanceIntervals>,
-    pub(crate) starting_account_balance_intervals: Option<StartingAccountBalanceIntervals>,
+    pub(crate) starting_account_balance_intervals: Option<AccountBalanceIntervals>,
 ```
 
 ```rust
@@ -134,12 +134,12 @@ Imports: none beyond `crate::*`. Relies on 01 types `RequiredTopLevelGuards`, `D
 
     pub fn set_starting_account_balance_intervals(
         &mut self,
-        starting_account_balance_intervals: &StartingAccountBalanceIntervals,
+        starting_account_balance_intervals: &AccountBalanceIntervals,
     ) {
         self.starting_account_balance_intervals = Some(starting_account_balance_intervals.clone());
     }
 
-    pub fn starting_account_balance_intervals(&self) -> Option<StartingAccountBalanceIntervals> {
+    pub fn starting_account_balance_intervals(&self) -> Option<AccountBalanceIntervals> {
         self.starting_account_balance_intervals.clone()
     }
 ```
@@ -192,6 +192,8 @@ Imports: none beyond `crate::*`. Relies on 01 types `RequiredTopLevelGuards`, `D
 ```
 
 `DirectDeposits` accepts an empty map when it is built or decoded. CBOR encoding of `TransactionBody` omits key 25 when `direct_deposits` is empty, as the code above does. Decoding accepts an empty map at key 25, and re-encoding that body drops the key. Transaction building validates emptiness in [20 `TransactionBuilder`](20_BUILDERS.md#transactionbuilder).
+
+`AccountBalanceIntervals` behaves the same way at keys 26 and 27. CBOR encoding of `TransactionBody` omits key 26 when `account_balance_intervals` is empty and key 27 when `starting_account_balance_intervals` is empty. Decoding accepts an empty map at either key, and re-encoding that body drops the key. Transaction building validates emptiness in [20 `TransactionBuilder`](20_BUILDERS.md#transactionbuilder).
 
 ```rust
 // rust/src/serialization/transaction_body.rs
@@ -248,7 +250,7 @@ Imports: none beyond `crate::*`. Relies on 01 types `RequiredTopLevelGuards`, `D
                             starting_account_balance_intervals = Some(
                                 (|| -> Result<_, DeserializeError> {
                                     read_len.read_elems(1)?;
-                                    Ok(StartingAccountBalanceIntervals::deserialize(raw)?)
+                                    Ok(AccountBalanceIntervals::deserialize(raw)?)
                                 })()
                                     .map_err(|e| e.annotate("starting_account_balance_intervals"))?,
                             );

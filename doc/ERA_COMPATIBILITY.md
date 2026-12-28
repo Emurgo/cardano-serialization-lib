@@ -10,6 +10,12 @@ The actual entity that uses it is `EbReferences`. That entity is implemented usi
 
 `wasm_bindgen` cannot export a generic struct. The library already realises generic CDDL containers as concrete collections. `EbReferences` is the only Dijkstra use of this container, so there is no extra Rust type for `nonempty_omap_sized16`. The bounds live on `EbReferences`.
 
+## starting_account_balance_intervals
+
+See [2.2.7 starting_account_balance_intervals](../specs/dijkstra/migration/00_NO_CHANGE.md#x-227-starting_account_balance_intervals).
+
+`starting_account_balance_intervals` is not a separate library type. Its CDDL is a complete duplicate of `account_balance_intervals`, so the library uses `AccountBalanceIntervals` for both. See [DIJK-0025](../specs/dijkstra/migration/99_DECISIONS.md#dijk-0025).
+
 ## max_word32 and positive_word32
 
 See [2.2.8.1.3 max_word32](../specs/dijkstra/migration/00_NO_CHANGE.md#x-22813-max_word32) and [2.2.8.1.2 positive_word32](../specs/dijkstra/migration/00_NO_CHANGE.md#x-22812-positive_word32).

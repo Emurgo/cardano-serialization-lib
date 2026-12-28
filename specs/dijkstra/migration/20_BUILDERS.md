@@ -340,7 +340,8 @@ Dijkstra changes:
 - [2.2 transaction_body](../CHANGES.md#22-transaction_body), keys 24–27, in [02](02_COMPATIBLE_EXPAND.md#--22-transaction_body)
 - [2.2.1 guards](../CHANGES.md#221-guards) in [02](02_COMPATIBLE_EXPAND.md#--221-guards)
 - [2.2.3 sub_transactions](../CHANGES.md#223-sub_transactions) in [04](04_INCOMPATIBLE_CHANGE.md#--223-sub_transactions)
-- [2.2.4 required_top_level_guards](../CHANGES.md#224-required_top_level_guards), [2.2.5 direct_deposits](../CHANGES.md#225-direct_deposits), [2.2.6 account_balance_intervals](../CHANGES.md#226-account_balance_intervals), and [2.2.7 starting_account_balance_intervals](../CHANGES.md#227-starting_account_balance_intervals) in [01](01_ZERO_CONFLICT.md)
+- [2.2.4 required_top_level_guards](../CHANGES.md#224-required_top_level_guards), [2.2.5 direct_deposits](../CHANGES.md#225-direct_deposits), and [2.2.6 account_balance_intervals](../CHANGES.md#226-account_balance_intervals) in [01](01_ZERO_CONFLICT.md)
+- [2.2.7 starting_account_balance_intervals](../CHANGES.md#227-starting_account_balance_intervals) in [00](00_NO_CHANGE.md#x-227-starting_account_balance_intervals)
 - [2.2.8.1 protocol_param_update](../CHANGES.md#2281-protocol_param_update) and [2.2.8.1.1 cost_models](../CHANGES.md#22811-cost_models) in [02](02_COMPATIBLE_EXPAND.md)
 - [2.3 transaction_witness_set](../CHANGES.md#23-transaction_witness_set) in [02](02_COMPATIBLE_EXPAND.md#--23-transaction_witness_set) and [04](04_INCOMPATIBLE_CHANGE.md#--23-transaction_witness_set)
 - [2.3.1 bootstrap_witness](../CHANGES.md#231-bootstrap_witness) in [04](04_INCOMPATIBLE_CHANGE.md#--231-bootstrap_witness)
@@ -348,9 +349,9 @@ Dijkstra changes:
 - [2.5 script](../CHANGES.md#25-script), [2.5.1 native_script](../CHANGES.md#251-native_script), and [2.6 language](../CHANGES.md#26-language) in [02](02_COMPATIBLE_EXPAND.md)
 - [2.1 mempool_transaction](../CHANGES.md#21-mempool_transaction) in [03](03_SERIALIZATION_VARIANCE.md#--121-block_transaction-and-21-mempool_transaction)
 
-See previous decisions: [DIJK-0003](99_DECISIONS.md#dijk-0003), [DIJK-0012](99_DECISIONS.md#dijk-0012), [DIJK-0020](99_DECISIONS.md#dijk-0020).
+See previous decisions: [DIJK-0003](99_DECISIONS.md#dijk-0003), [DIJK-0012](99_DECISIONS.md#dijk-0012), [DIJK-0020](99_DECISIONS.md#dijk-0020), [DIJK-0025](99_DECISIONS.md#dijk-0025).
 
-Entities: creates `Transaction`, `TransactionBody`, `TransactionWitnessSet`, `TransactionOutput`, `NativeScripts`, `PlutusList`, `Redeemers`, `ScriptDataHash`, and fake `BootstrapWitness` values. Uses `AuxiliaryData`, `Costmdls`, `Language`, `Value`, `MultiAsset`, `ScriptRef`, `Certificates`, and `VotingProposals`. Gains `Guards`, `SubTransactions`, `RequiredTopLevelGuards`, `DirectDeposits`, `AccountBalanceIntervals`, `StartingAccountBalanceIntervals`, and `CborTransactionType`.
+Entities: creates `Transaction`, `TransactionBody`, `TransactionWitnessSet`, `TransactionOutput`, `NativeScripts`, `PlutusList`, `Redeemers`, `ScriptDataHash`, and fake `BootstrapWitness` values. Uses `AuxiliaryData`, `Costmdls`, `Language`, `Value`, `MultiAsset`, `ScriptRef`, `Certificates`, and `VotingProposals`. Gains `Guards`, `SubTransactions`, `RequiredTopLevelGuards`, `DirectDeposits`, `AccountBalanceIntervals`, and `CborTransactionType`.
 
 Folder: existing modules. Edit:
 
@@ -372,7 +373,7 @@ Replace `required_signers` with a `GuardsBuilder` and add the new optional field
     pub(crate) required_top_level_guards: Option<RequiredTopLevelGuards>,
     pub(crate) direct_deposits: Option<DirectDeposits>,
     pub(crate) account_balance_intervals: Option<AccountBalanceIntervals>,
-    pub(crate) starting_account_balance_intervals: Option<StartingAccountBalanceIntervals>,
+    pub(crate) starting_account_balance_intervals: Option<AccountBalanceIntervals>,
 ```
 
 ```rust
@@ -409,7 +410,7 @@ Keys 24–27 need no witness from the named account or credential, so plain sett
     }
 ```
 
-Write the same three methods for `required_top_level_guards`, `account_balance_intervals`, and `starting_account_balance_intervals`. Store `AccountBalanceInterval` values as given, so an exact `coin` stays distinct from a range.
+Write the same three methods for `required_top_level_guards`, `account_balance_intervals`, and `starting_account_balance_intervals`. `set_starting_account_balance_intervals` takes `&AccountBalanceIntervals`, and `get_starting_account_balance_intervals` returns `Option<AccountBalanceIntervals>`. Store `AccountBalanceInterval` values as given, so an exact `coin` stays distinct from a range.
 
 Add direct deposits to `get_total_output`, beside `donation`. Coin selection, change calculation, and `validate_balance` all read that total. Balance intervals move no value and add no witness, so they only add size, which `fake_full_tx` already measures.
 

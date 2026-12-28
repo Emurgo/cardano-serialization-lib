@@ -14,3 +14,5 @@ mod eb_references;
 mod bls_key;
 mod required_top_level_guards;
 mod direct_deposits;
+mod account_balance_interval;
+mod account_balance_intervals;

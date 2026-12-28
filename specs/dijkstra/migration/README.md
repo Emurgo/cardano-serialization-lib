@@ -38,9 +38,25 @@ The four combinations are `UNVERIFIED PROPOSAL`, `VERIFIED PROPOSAL`, `UNVERIFIE
 
 | Spec | Verified | Done |
 | --- | --- | --- |
-| 00 | 10/10 | 10/10 |
-| 01 | 14/14 | 10/14 |
+| 00 | 11/11 | 11/11 |
+| 01 | 13/13 | 12/13 |
 | 02 | 4/9 | 0/9 |
 | 03 | 0/1 | 0/1 |
 | 04 | 0/14 | 0/14 |
-| TOTAL | 28/48 | 20/48 |
+| TOTAL | 28/48 | 23/48 |
+
+# How the progress is done
+
+[CHANGES.md](../CHANGES.md) was produced by analyzing the changes in the CDDL protocol definition from Conway to Dijkstra.
+
+Several [explainers](../explainers/) clarify those changes. They draw on research into CIPs, the ledger definition, the node, and similar sources.
+
+The items from CHANGES.md are split across the spec files in this folder by the compatibility of each change. Each item gets a generated proposed solution marked `UNVERIFIED PROPOSAL`.
+
+A human reviews each proposed solution and may change it or move it to a different spec file. Once the human is happy with it, the entry is marked `VERIFIED PROPOSAL`.
+
+The item and its tests are then implemented over several review rounds. The exact code that results may change during that process.
+
+Whenever a human decides to change the proposed approach, a DECISION is recorded in [99_DECISIONS.md](99_DECISIONS.md) for history and later verification.
+
+The parent folder, `specs/dijkstra`, keeps a log in [log.md](../log.md). Check it for all the steps done so far.

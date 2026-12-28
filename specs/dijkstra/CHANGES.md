@@ -512,7 +512,7 @@ Verified done in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#x-225-direct_d
 
 ### 2.2.6 account_balance_intervals
 
-Verified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--226-account_balance_intervals)
+Verified done in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#x-226-account_balance_intervals)
 
 **ADDING.** `{+ reward_account => account_balance_interval}`
 
@@ -524,7 +524,7 @@ Verified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--226-acco
 
 #### 2.2.6.1 account_balance_interval
 
-Verified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--2261-account_balance_interval)
+Verified done in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#x-2261-account_balance_interval)
 
 **ADDING.**
 
@@ -543,7 +543,7 @@ account_balance_interval =
 
 ### 2.2.7 starting_account_balance_intervals
 
-Verified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--227-starting_account_balance_intervals)
+Verified done in [00_no_change](migration/00_NO_CHANGE.md#x-227-starting_account_balance_intervals)
 
 **ADDING.** Same map type as `account_balance_intervals`. Top-level body only.
 

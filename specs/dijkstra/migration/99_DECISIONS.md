@@ -146,3 +146,15 @@ REASON: The user decided that the protocol type should not validate emptiness. V
 CHANGE: `2.6 language` in `02_COMPATIBLE_EXPAND.md` joins `2.5 script` as one combined entry, `2.5 script and 2.6 language`. The combined entry takes the place of `2.6 language`, above `transaction_witness_set` and `auxiliary_data_map`. The proposed code stays the same. Status stays `UNVERIFIED PROPOSAL`.
 
 REASON: Both entries already said they must land together. `PlutusScript::script_namespace` matches every `LanguageKind` variant, so `LanguageKind::PlutusV4` does not compile without the `ScriptHashNamespace::PlutusScriptV4` arm from `2.5 script`. One entry keeps that change in one place. Its position keeps the dependency order from DIJK-0002, so the entries that need `LanguageKind::PlutusV4` still come after it.
+
+## DIJK-0024
+
+CHANGE: `2.2.6 account_balance_intervals` in `01_ZERO_CONFLICT.md` lets `AccountBalanceIntervals` hold an empty map. The implementation had rejected an empty map in CBOR and JSON decoding through `check_intervals_len`. That check is removed. `new`, CBOR decoding, and JSON decoding all accept an empty map. CBOR decoding still rejects duplicate keys. `2.2.7 starting_account_balance_intervals` inherits this behavior through the `StartingAccountBalanceIntervals` alias. `2.2 transaction_body` in `02_COMPATIBLE_EXPAND.md` records that body encoding omits key 26 or key 27 for an empty map. Statuses stay `VERIFIED DONE` in 01 and `VERIFIED PROPOSAL` in 02.
+
+REASON: The user decided that `AccountBalanceIntervals` and `StartingAccountBalanceIntervals` should match `DirectDeposits` after DIJK-0022. Validation moves to transaction building, where `20_BUILDERS.md` already has the `TransactionBuilder` setters for both fields reject an empty map. Body encoding omits an empty map, so a built body does not write the empty map that the CDDL forbids. An empty map can now round-trip through CBOR and JSON.
+
+## DIJK-0025
+
+CHANGE: `2.2.7 starting_account_balance_intervals` moves from `01_ZERO_CONFLICT.md` to `00_NO_CHANGE.md`. The verified proposal had added the alias `pub type StartingAccountBalanceIntervals = AccountBalanceIntervals;`. That alias is removed. `AccountBalanceIntervals` from `2.2.6 account_balance_intervals` covers both CDDL rules. Status stays `VERIFIED DONE`. `2.2 transaction_body` in `02_COMPATIBLE_EXPAND.md` and `TransactionBuilder` in `20_BUILDERS.md` now store key 27 as `AccountBalanceIntervals`, and `set_starting_account_balance_intervals` takes that type.
+
+REASON: `starting_account_balance_intervals` is a complete duplicate of `account_balance_intervals`. Both are `{+ reward_account => account_balance_interval}`. An alias adds a name with no encoding difference, and WASM does not export it. The setter name `set_starting_account_balance_intervals` already says which role the map has. This CDDL change needs no new type and belongs in 00.

@@ -1,4 +1,4 @@
-# Zero conflict changes (14/14 verified ; 10/14 done)
+# Zero conflict changes (13/13 verified ; 12/13 done)
 
 A change belongs here only when implementing it adds new files, new types, and new codec impls, and leaves every existing protocol type, field, constructor, and function unchanged.
 
@@ -1856,9 +1856,9 @@ JSON is an object keyed by the bech32 reward address. Both JSON encoding and dec
 
 ---
 
-## [ ] 2.2.6.1 account_balance_interval
+## [x] 2.2.6.1 account_balance_interval
 
-Status: VERIFIED PROPOSAL
+Status: VERIFIED DONE
 
 CHANGES.md: [2.2.6.1 account_balance_interval](../CHANGES.md#2261-account_balance_interval).
 
@@ -1973,7 +1973,8 @@ impl AccountBalanceInterval {
         inclusive_lower_bound: &Option<Coin>,
         exclusive_upper_bound: &Option<Coin>,
     ) -> Result<(), DeserializeError> {
-        let bounds = inclusive_lower_bound.is_some() as usize + exclusive_upper_bound.is_some() as usize;
+        let bounds =
+            inclusive_lower_bound.is_some() as usize + exclusive_upper_bound.is_some() as usize;
         if bounds < Self::MIN_BOUNDS {
             return Err(DeserializeFailure::OutOfRange {
                 min: Self::MIN_BOUNDS,
@@ -1989,8 +1990,7 @@ impl AccountBalanceInterval {
 fn deserialize_interval<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
 ) -> Result<AccountBalanceIntervalEnum, D::Error> {
-    let interval =
-        <AccountBalanceIntervalEnum as serde::Deserialize>::deserialize(deserializer)?;
+    let interval = <AccountBalanceIntervalEnum as serde::Deserialize>::deserialize(deserializer)?;
     if let AccountBalanceIntervalEnum::Range {
         inclusive_lower_bound,
         exclusive_upper_bound,
@@ -2083,26 +2083,26 @@ impl Deserialize for AccountBalanceInterval {
 
 ---
 
-## [ ] 2.2.6 account_balance_intervals
+## [x] 2.2.6 account_balance_intervals
 
-Status: VERIFIED PROPOSAL
+Status: VERIFIED DONE
 
 CHANGES.md: [2.2.6 account_balance_intervals](../CHANGES.md#226-account_balance_intervals).
 
-See previous decisions: [DIJK-0019](99_DECISIONS.md#dijk-0019).
+See previous decisions: [DIJK-0019](99_DECISIONS.md#dijk-0019), [DIJK-0024](99_DECISIONS.md#dijk-0024), [DIJK-0025](99_DECISIONS.md#dijk-0025).
 
 CDDL addition: `account_balance_intervals = {+ reward_account => account_balance_interval}`.
 
-New non-empty map. Defining it is a new type. Parent CHANGES.md [2.2 transaction_body](../CHANGES.md#22-transaction_body) is CHANGING and EXPANDING, so adding body key 26 stays out of this section.
+New map. The CDDL requires at least one entry. Defining it is a new type. Parent CHANGES.md [2.2 transaction_body](../CHANGES.md#22-transaction_body) is CHANGING and EXPANDING, so adding body key 26 stays out of this section.
 
 Folder: `rust/src/protocol_types/`. New module `account_balance_intervals`. New files:
 
 - `rust/src/protocol_types/account_balance_intervals.rs`
 - `rust/src/serialization/account_balance_intervals.rs`
 
-Same collection style as `DirectDeposits`, with values of type `AccountBalanceInterval`.
+Same collection style as `DirectDeposits`, with values of type `AccountBalanceInterval`. `new`, CBOR decoding, and JSON decoding accept an empty map. The CBOR decoder still rejects duplicate keys.
 
-Imports: `use crate::*;` and `hashlink::LinkedHashMap`. Relies on existing `RewardAddress` and added `AccountBalanceInterval`. Later users: Dijkstra `TransactionBody` keys 26 and 27, `StartingAccountBalanceIntervals`, and later `SubTransactionBody` key 26 after nested-tx types land.
+Imports: `use crate::*;` and `hashlink::LinkedHashMap`. Relies on existing `RewardAddress` and added `AccountBalanceInterval`. Later users: Dijkstra `TransactionBody` keys 26 and 27, and later `SubTransactionBody` key 26 after nested-tx types land. Key 27, [00 2.2.7 starting_account_balance_intervals](00_NO_CHANGE.md#x-227-starting_account_balance_intervals), uses this same type.
 
 ```rust
 // rust/src/protocol_types/account_balance_intervals.rs
@@ -2152,22 +2152,6 @@ impl AccountBalanceIntervals {
         )
     }
 }
-
-impl AccountBalanceIntervals {
-    const MIN_LEN: usize = 1;
-
-    pub(crate) fn check_intervals_len(len: usize) -> Result<(), DeserializeError> {
-        if len < Self::MIN_LEN {
-            return Err(DeserializeFailure::OutOfRange {
-                min: Self::MIN_LEN,
-                max: usize::MAX,
-                found: len,
-            }
-            .into());
-        }
-        Ok(())
-    }
-}
 ```
 
 ```rust
@@ -2195,9 +2179,6 @@ impl Deserialize for AccountBalanceIntervals {
         let mut table = LinkedHashMap::new();
         (|| -> Result<_, DeserializeError> {
             let len = raw.map()?;
-            if let cbor_event::Len::Len(n) = len {
-                Self::check_intervals_len(n.min(usize::MAX as u64) as usize)?;
-            }
             while match len {
                 cbor_event::Len::Len(n) => (table.len() as u64) < n,
                 cbor_event::Len::Indefinite => !is_break_tag(raw, "AccountBalanceIntervals")?,
@@ -2205,11 +2186,13 @@ impl Deserialize for AccountBalanceIntervals {
                 let key = RewardAddress::deserialize(raw)?;
                 let value = AccountBalanceInterval::deserialize(raw)?;
                 if table.contains_key(&key) {
-                    return Err(DeserializeFailure::DuplicateKey(Key::Str(key.to_address().to_hex())).into());
+                    return Err(DeserializeFailure::DuplicateKey(Key::Str(
+                        key.to_address().to_hex(),
+                    ))
+                    .into());
                 }
                 table.insert(key, value);
             }
-            Self::check_intervals_len(table.len())?;
             Ok(())
         })()
         .map_err(|e| e.annotate("AccountBalanceIntervals"))?;
@@ -2240,8 +2223,6 @@ impl<'de> serde::de::Deserialize<'de> for AccountBalanceIntervals {
         let map = <std::collections::BTreeMap<_, _> as serde::de::Deserialize>::deserialize(
             deserializer,
         )?;
-        Self::check_intervals_len(map.len())
-            .map_err(|e| serde::de::Error::custom(e.annotate("AccountBalanceIntervals")))?;
         Ok(Self(map.into_iter().collect()))
     }
 }
@@ -2259,34 +2240,11 @@ impl JsonSchema for AccountBalanceIntervals {
 }
 ```
 
+`AccountBalanceIntervals` does not check that the map has entries. Transaction building validates emptiness later, in [20 `TransactionBuilder`](20_BUILDERS.md#transactionbuilder). When keys 26 and 27 are wired in [02 `transaction_body`](02_COMPATIBLE_EXPAND.md#--22-transaction_body), body encoding omits either key for an empty map. The standalone serializers skip validation, so an empty `AccountBalanceIntervals` encodes as `a0` in CBOR and `{}` in JSON. The generated JSON schema has no `minProperties`.
+
+JSON encoding and decoding sort entries by `RewardAddress` order, and JSON decoding keeps the last value for a duplicate key. Both behaviors match `DirectDeposits`.
+
 Land `AccountBalanceInterval` first.
-
----
-
-## [ ] 2.2.7 starting_account_balance_intervals
-
-Status: VERIFIED PROPOSAL
-
-CHANGES.md: [2.2.7 starting_account_balance_intervals](../CHANGES.md#227-starting_account_balance_intervals).
-
-CDDL addition:
-
-```
-starting_account_balance_intervals =
-  {+ reward_account => account_balance_interval}
-```
-
-Same map type as `account_balance_intervals`. Top-level body only. Defining the alias is a new name for that map. Parent CHANGES.md [2.2 transaction_body](../CHANGES.md#22-transaction_body) is CHANGING and EXPANDING, so adding body key 27 stays out of this section.
-
-No new collection logic. Add this alias at the end of `rust/src/protocol_types/account_balance_intervals.rs`:
-
-```rust
-pub type StartingAccountBalanceIntervals = AccountBalanceIntervals;
-```
-
-Re-export happens through `account_balance_intervals`.
-
-Imports: none beyond `AccountBalanceIntervals`. Relies on added `AccountBalanceIntervals`. Later user: Dijkstra `TransactionBody` key 27. CHANGES.md [2.2](../CHANGES.md#22-transaction_body) is CHANGING and EXPANDING, so that parent edit stays out of this section.
 
 ---
 
