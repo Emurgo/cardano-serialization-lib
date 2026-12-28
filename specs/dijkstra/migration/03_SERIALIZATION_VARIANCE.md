@@ -1,4 +1,4 @@
-# Serialization variance (0/1 verified ; 0/1 done)
+# Serialization variance (1/1 verified ; 0/1 done)
 
 This spec is for entries where existing code already matches the format, but the encoding and decoding approach must be updated for compatibility.
 
@@ -23,7 +23,7 @@ See previous decisions: [DIJK-0003](99_DECISIONS.md#dijk-0003).
 
 ## [ ] 1.2.1 block_transaction and 2.1 mempool_transaction
 
-Status: UNVERIFIED PROPOSAL
+Status: VERIFIED PROPOSAL
 
 CHANGES.md: [1.2.1 block_transaction](../CHANGES.md#121-block_transaction), [2.1 mempool_transaction](../CHANGES.md#21-mempool_transaction).
 

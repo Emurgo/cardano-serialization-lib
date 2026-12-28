@@ -180,7 +180,7 @@ block_body =
 
 ### 1.2.1 block_transaction
 
-Unverified proposal in [03_serialization_variance](migration/03_SERIALIZATION_VARIANCE.md#--121-block_transaction-and-21-mempool_transaction)
+Verified proposal in [03_serialization_variance](migration/03_SERIALIZATION_VARIANCE.md#--121-block_transaction-and-21-mempool_transaction)
 
 **ADDING.** In-block transaction. `is_valid` sits at the end and is set by the block producer. Conway stored bodies, witnesses, aux data, and invalid indexes in separate block fields.
 
@@ -274,7 +274,7 @@ Verified done in [00_no_change](migration/00_NO_CHANGE.md#x-131-nonempty_omap_si
 
 # 2. transaction
 
-Unverified proposal in [03_serialization_variance](migration/03_SERIALIZATION_VARIANCE.md#--121-block_transaction-and-21-mempool_transaction)
+Verified proposal in [03_serialization_variance](migration/03_SERIALIZATION_VARIANCE.md#--121-block_transaction-and-21-mempool_transaction)
 
 **REPLACING.** Conway `transaction` is gone. Submitted transactions use `mempool_transaction`. In-block transactions use `block_transaction` ([1.2.1](#121-block_transaction)).
 
@@ -293,7 +293,7 @@ transaction =
 
 ## 2.1 mempool_transaction
 
-Unverified proposal in [03_serialization_variance](migration/03_SERIALIZATION_VARIANCE.md#--121-block_transaction-and-21-mempool_transaction)
+Verified proposal in [03_serialization_variance](migration/03_SERIALIZATION_VARIANCE.md#--121-block_transaction-and-21-mempool_transaction)
 
 **ADDING.** Replaces Conway `transaction`.
 
@@ -635,7 +635,7 @@ Keys 55–56 usage: fees on reference-input multi-asset and datum bytes. Dijkstr
 
 ##### 2.2.8.1.1 cost_models
 
-Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--25-script-and-26-language)
+Verified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--25-script-and-26-language)
 
 **EXPANDING.** Conway already accepted key 3 through the catch-all `* 3 .. 255 => [* int64]`. Dijkstra names Plutus v4 as `? 3 : [* int64]` and shrinks the catch-all to `* 4 .. 255`. Old encodings stay valid. CDDL comment: Plutus v4 cost-model integer count is TBD.
 
@@ -763,7 +763,7 @@ Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE
 
 ## 2.3 transaction_witness_set
 
-Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--23-transaction_witness_set) for key 8
+Verified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--23-transaction_witness_set) for key 8
 
 Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE.md#--23-transaction_witness_set) for the list-to-set rename and duplicate rejection
 
@@ -845,7 +845,7 @@ Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE
 
 #### 2.3.2.2 redeemer_tag
 
-Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--2322-redeemer_tag)
+Verified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--2322-redeemer_tag)
 
 **EXPANDING.** Adds `6 ; guarding`. Conway was `0 .. 5`.
 
@@ -857,7 +857,7 @@ Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#
 
 ## 2.4 auxiliary_data
 
-Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--241-auxiliary_data_map)
+Verified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--241-auxiliary_data_map)
 
 **EXPANDING** through `auxiliary_data_map`. The three outer formats stay.
 
@@ -869,7 +869,7 @@ Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#
 
 ### 2.4.1 auxiliary_data_map
 
-Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--241-auxiliary_data_map)
+Verified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--241-auxiliary_data_map)
 
 **EXPANDING.** Adds `? 5 : [* plutus_v4_script]`.
 
@@ -881,7 +881,7 @@ Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#
 
 ### 2.4.2 auxiliary_data_array
 
-Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--251-native_script-and-2511-script_require_guard)
+Verified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--251-native_script-and-2511-script_require_guard)
 
 **EXPANDING** through nested `native_script`. See [2.5.1](#251-native_script). The array shape itself stays. Old encodings stay valid.
 
@@ -893,7 +893,7 @@ Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#
 
 ## 2.5 script
 
-Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--25-script-and-26-language)
+Verified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--25-script-and-26-language)
 
 **EXPANDING.** Adds `(4, plutus_v4_script)`. Native scripts also expand. Used in witness sets, `script_ref` on outputs, and auxiliary data.
 
@@ -907,7 +907,7 @@ Dijkstra adds the script arm and `plutus_v4_script`. The hash-tag comment `"\x04
 
 ### 2.5.1 native_script
 
-Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--251-native_script-and-2511-script_require_guard)
+Verified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--251-native_script-and-2511-script_require_guard)
 
 **EXPANDING.** Adds `script_require_guard`. Variants 0–5 stay.
 
@@ -919,7 +919,7 @@ Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#
 
 #### 2.5.1.1 script_require_guard
 
-Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--251-native_script-and-2511-script_require_guard)
+Verified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--251-native_script-and-2511-script_require_guard)
 
 **ADDING.** `(6, credential)`
 
@@ -943,7 +943,7 @@ Verified done in [00_no_change](migration/00_NO_CHANGE.md#x-252-plutus_v4_script
 
 ## 2.6 language
 
-Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--25-script-and-26-language)
+Verified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--25-script-and-26-language)
 
 **EXPANDING.** `0 .. 3` (Conway: `0 .. 2`). Language id 3 is Plutus v4. Used with scripts and cost models.
 

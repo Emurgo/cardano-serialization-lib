@@ -1,4 +1,4 @@
-# Compatible expand changes (4/9 verified ; 0/9 done)
+# Compatible expand changes (9/9 verified ; 0/9 done)
 
 A change belongs here only when implementing it edits an existing protocol type, field, constructor, or function, and only by expanding that entity. Both the old Conway encoding and the new Dijkstra encoding of that entity must still parse into the expanded version.
 
@@ -1100,7 +1100,7 @@ The current `u16` CDDL fields on this map, such as `n_opt`, are stored as `u32`.
 
 ## [ ] 2.5 script and 2.6 language
 
-Status: UNVERIFIED PROPOSAL
+Status: VERIFIED PROPOSAL
 
 CHANGES.md: [2.5 script](../CHANGES.md#25-script), [2.6 language](../CHANGES.md#26-language).
 
@@ -1225,7 +1225,7 @@ Land `LanguageKind::PlutusV4`, `ScriptHashNamespace::PlutusScriptV4`, and the `L
 
 ## [ ] 2.3 transaction_witness_set
 
-Status: UNVERIFIED PROPOSAL
+Status: VERIFIED PROPOSAL
 
 CHANGES.md: [2.3 transaction_witness_set](../CHANGES.md#23-transaction_witness_set).
 
@@ -1365,7 +1365,7 @@ Land [2.5 script and 2.6 language](#--25-script-and-26-language) first.
 
 ## [ ] 2.3.2.2 redeemer_tag
 
-Status: UNVERIFIED PROPOSAL
+Status: VERIFIED PROPOSAL
 
 CHANGES.md: [2.3.2.2 redeemer_tag](../CHANGES.md#2322-redeemer_tag).
 
@@ -1435,7 +1435,7 @@ Leave the redeemers map and array codecs unchanged. Array-form redeemers stay a 
 
 ## [ ] 2.4.1 auxiliary_data_map
 
-Status: UNVERIFIED PROPOSAL
+Status: VERIFIED PROPOSAL
 
 CHANGES.md: [2.4.1 auxiliary_data_map](../CHANGES.md#241-auxiliary_data_map).
 
@@ -1538,7 +1538,7 @@ Land [2.5 script and 2.6 language](#--25-script-and-26-language) first.
 
 ## [ ] 2.5.1 native_script and 2.5.1.1 script_require_guard
 
-Status: UNVERIFIED PROPOSAL
+Status: VERIFIED PROPOSAL
 
 CHANGES.md: [2.5.1 native_script](../CHANGES.md#251-native_script), [2.5.1.1 script_require_guard](../CHANGES.md#2511-script_require_guard).
 

@@ -40,10 +40,10 @@ The four combinations are `UNVERIFIED PROPOSAL`, `VERIFIED PROPOSAL`, `UNVERIFIE
 | --- | --- | --- |
 | 00 | 11/11 | 11/11 |
 | 01 | 13/13 | 12/13 |
-| 02 | 4/9 | 0/9 |
-| 03 | 0/1 | 0/1 |
+| 02 | 9/9 | 0/9 |
+| 03 | 1/1 | 0/1 |
 | 04 | 0/14 | 0/14 |
-| TOTAL | 28/48 | 23/48 |
+| TOTAL | 34/48 | 23/48 |
 
 # How the progress is done
 
