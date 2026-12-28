@@ -11,3 +11,4 @@ mod peras_certificate;
 mod block_transactions;
 mod block_body;
 mod eb_references;
+mod bls_key;

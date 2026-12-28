@@ -104,3 +104,9 @@ REASON: `add` and `From` used to accept any length, so a standalone `BlockTransa
 CHANGE: `1.3 eb_references` in `01_ZERO_CONFLICT.md` makes `EbReferences::keys` return a new `TransactionHashes` wrapper. The proposal returned a bare `Vec<TransactionHash>`. `TransactionHashes` sits next to `ScriptHashes` in `rust/src/lib.rs`, and its codec sits next to the `ScriptHashes` codec in `rust/src/serialization/general.rs`. Status stays `VERIFIED DONE`.
 
 REASON: Every other `keys` method in the crate returns a named collection wrapper, and the crate's collection-wrapper pattern gives lists of custom class types their own `#[wasm_bindgen]` class. A bare `Vec<TransactionHash>` crosses the wasm boundary as up to 65535 separately owned objects that the caller must free one by one. `TransactionHashes` crosses as one object. It lives with the other hash-list wrappers so later users can share it.
+
+## DIJK-0017
+
+CHANGE: `2.2.2.3.1.1 bls_key` in `01_ZERO_CONFLICT.md` keeps the derived serde and `JsonSchema` impls on `BlsKey`. `bls_pubkey` and `bls_possession_proof` stay byte arrays in JSON. A switch to hex strings was considered and rejected. Status stays `VERIFIED DONE`.
+
+REASON: Similar library types encode their byte fields as arrays in JSON. `VRFCert` derives serde for its `output` and `proof` fields, and `LeiosCertificate.signers` uses the same derived form with a `deserialize_with` length check. Keeping derived serde makes `BlsKey` consistent with those types and needs no hand-written serde or schema code. The JSON form has to be settled before release, because changing it later breaks callers.

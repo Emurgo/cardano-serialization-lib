@@ -427,13 +427,13 @@ Dijkstra tuple: `operator, vrf_keyhash, ? bls_key, pledge, cost, margin, reward_
 
 ###### 2.2.2.3.1.1 bls_key
 
-Verified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--222311-bls_key)
+Verified done in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#x-222311-bls_key)
 
 **ADDING.**
 
 **CIP:** [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164)
 
-**Usage:** Pool voting key plus proof of possession. This repo’s CDDL uses 192-byte pubkey and 96-byte proof. See [Leios blocks](explainers/leios-blocks.md).
+**Usage:** Pool voting key plus proof of possession. The ledger CDDL uses uncompressed BLS12-381 points: a 192-byte G2 pubkey and a 96-byte G1 proof. See [Leios blocks](explainers/leios-blocks.md).
 
 **Motivation:** CIP-0164 requires a public key plus a proof of possession, because BLS aggregate signatures are otherwise open to rogue-key attacks. Only a key with a valid proof may occupy a committee seat or contribute to a certificate.
 

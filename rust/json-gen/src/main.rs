@@ -46,6 +46,7 @@ fn main() {
     gen_json_schema!(Relays);
     gen_json_schema!(PoolParams);
     gen_json_schema!(PoolRegistration);
+    gen_json_schema!(BlsKey);
     gen_json_schema!(PoolRetirement);
     gen_json_schema!(GenesisKeyDelegation);
     gen_json_schema!(MoveInstantaneousRewardsCert);

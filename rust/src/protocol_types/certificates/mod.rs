@@ -13,6 +13,9 @@ pub use move_instantaneous_rewards_cert::*;
 mod pool_registration;
 pub use pool_registration::*;
 
+mod bls_key;
+pub use bls_key::*;
+
 mod pool_retirement;
 pub use pool_retirement::*;
 

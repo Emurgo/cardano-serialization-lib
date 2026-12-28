@@ -8,6 +8,7 @@ mod drep_update;
 mod genesis_key_delegation;
 mod move_instantaneous_rewards_cert;
 mod pool_registration;
+mod bls_key;
 mod pool_retirement;
 mod stake_and_vote_delegation;
 mod stake_delegation;

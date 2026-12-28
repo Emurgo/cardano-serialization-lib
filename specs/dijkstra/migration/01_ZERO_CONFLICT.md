@@ -1,4 +1,4 @@
-# Zero conflict changes (14/14 verified ; 7/14 done)
+# Zero conflict changes (14/14 verified ; 8/14 done)
 
 A change belongs here only when implementing it adds new files, new types, and new codec impls, and leaves every existing protocol type, field, constructor, and function unchanged.
 
@@ -1317,11 +1317,13 @@ The CBOR serializer always writes canonical form, so an indefinite map or a non-
 
 ---
 
-## [ ] 2.2.2.3.1.1 bls_key
+## [x] 2.2.2.3.1.1 bls_key
 
-Status: VERIFIED PROPOSAL
+Status: VERIFIED DONE
 
 CHANGES.md: [2.2.2.3.1.1 bls_key](../CHANGES.md#222311-bls_key).
+
+See previous decisions: [DIJK-0017](99_DECISIONS.md#dijk-0017).
 
 CDDL addition:
 
@@ -1329,7 +1331,7 @@ CDDL addition:
 bls_key = [bls_pubkey : bytes .size 192, bls_possession_proof : bytes .size 96]
 ```
 
-New 2-tuple of fixed-size byte strings. This repo CDDL uses 192-byte pubkey and 96-byte proof. Defining `BlsKey` is a new type. Parent CHANGES.md [2.2.2.3.1 pool_params](../CHANGES.md#22231-pool_params) is EXPANDING, so inserting the optional field into `PoolParams` stays out of this section.
+New 2-tuple of fixed-size byte strings. The ledger CDDL encodes `bls_pubkey` as a 192-byte uncompressed BLS12-381 G2 point and `bls_possession_proof` as a 96-byte uncompressed BLS12-381 G1 point. CIP-0164 describes the same fields in compressed form, with 96 and 48 bytes. Defining `BlsKey` is a new type. Parent CHANGES.md [2.2.2.3.1 pool_params](../CHANGES.md#22231-pool_params) is EXPANDING, so inserting the optional field into `PoolParams` stays out of this section.
 
 Folder: `rust/src/protocol_types/certificates/`. New module `bls_key`. New files:
 
@@ -1343,10 +1345,23 @@ Imports: `use crate::*;`. Relies on no other protocol type. Later user: Dijkstra
 use crate::*;
 
 #[wasm_bindgen]
-#[derive(Clone, Debug, Hash, Eq, Ord, PartialEq, PartialOrd, serde::Serialize, serde::Deserialize, JsonSchema)]
+#[derive(
+    Clone,
+    Debug,
+    Hash,
+    Eq,
+    Ord,
+    PartialEq,
+    PartialOrd,
+    serde::Serialize,
+    serde::Deserialize,
+    JsonSchema,
+)]
 pub struct BlsKey {
-    bls_pubkey: Vec<u8>,
-    bls_possession_proof: Vec<u8>,
+    #[serde(deserialize_with = "deserialize_bls_pubkey")]
+    pub(crate) bls_pubkey: Vec<u8>,
+    #[serde(deserialize_with = "deserialize_bls_possession_proof")]
+    pub(crate) bls_possession_proof: Vec<u8>,
 }
 
 impl_to_from!(BlsKey);
@@ -1354,6 +1369,14 @@ impl_to_from!(BlsKey);
 impl BlsKey {
     pub const PUBKEY_LEN: usize = 192;
     pub const PROOF_LEN: usize = 96;
+
+    pub(crate) fn check_pubkey_len(bls_pubkey: &[u8]) -> Result<(), DeserializeError> {
+        check_fixed_len(bls_pubkey, Self::PUBKEY_LEN)
+    }
+
+    pub(crate) fn check_proof_len(bls_possession_proof: &[u8]) -> Result<(), DeserializeError> {
+        check_fixed_len(bls_possession_proof, Self::PROOF_LEN)
+    }
 }
 
 #[wasm_bindgen]
@@ -1366,31 +1389,51 @@ impl BlsKey {
         self.bls_possession_proof.clone()
     }
 
-    pub fn new(bls_pubkey: Vec<u8>, bls_possession_proof: Vec<u8>) -> Result<Self, JsError> {
-        if bls_pubkey.len() != Self::PUBKEY_LEN {
-            return Err(JsError::from_str(&format!(
-                "bls_pubkey len must be {} - found {}",
-                Self::PUBKEY_LEN,
-                bls_pubkey.len()
-            )));
-        }
-        if bls_possession_proof.len() != Self::PROOF_LEN {
-            return Err(JsError::from_str(&format!(
-                "bls_possession_proof len must be {} - found {}",
-                Self::PROOF_LEN,
-                bls_possession_proof.len()
-            )));
-        }
+    pub fn new(bls_pubkey: Vec<u8>, bls_possession_proof: Vec<u8>) -> Result<BlsKey, JsError> {
+        Self::check_pubkey_len(&bls_pubkey).map_err(|e| e.annotate("BlsKey.bls_pubkey"))?;
+        Self::check_proof_len(&bls_possession_proof)
+            .map_err(|e| e.annotate("BlsKey.bls_possession_proof"))?;
         Ok(Self {
             bls_pubkey,
             bls_possession_proof,
         })
     }
 }
+
+fn check_fixed_len(bytes: &[u8], expected: usize) -> Result<(), DeserializeError> {
+    if bytes.len() != expected {
+        return Err(DeserializeFailure::OutOfRange {
+            min: expected,
+            max: expected,
+            found: bytes.len(),
+        }
+        .into());
+    }
+    Ok(())
+}
+
+fn deserialize_bls_pubkey<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Vec<u8>, D::Error> {
+    let bls_pubkey = <Vec<u8> as serde::Deserialize>::deserialize(deserializer)?;
+    BlsKey::check_pubkey_len(&bls_pubkey)
+        .map_err(|e| serde::de::Error::custom(e.annotate("bls_pubkey")))?;
+    Ok(bls_pubkey)
+}
+
+fn deserialize_bls_possession_proof<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Vec<u8>, D::Error> {
+    let bls_possession_proof = <Vec<u8> as serde::Deserialize>::deserialize(deserializer)?;
+    BlsKey::check_proof_len(&bls_possession_proof)
+        .map_err(|e| serde::de::Error::custom(e.annotate("bls_possession_proof")))?;
+    Ok(bls_possession_proof)
+}
 ```
 
 ```rust
 // rust/src/serialization/certificates/bls_key.rs
+use crate::serialization::utils::{check_len, check_len_indefinite};
 use crate::*;
 
 impl cbor_event::se::Serialize for BlsKey {
@@ -1408,33 +1451,21 @@ impl cbor_event::se::Serialize for BlsKey {
 impl Deserialize for BlsKey {
     fn deserialize<R: BufRead + Seek>(raw: &mut Deserializer<R>) -> Result<Self, DeserializeError> {
         (|| -> Result<_, DeserializeError> {
-            let _len = raw.array()?;
+            let len = raw.array()?;
+            check_len(len, 2, "(bls_pubkey, bls_possession_proof)")?;
             let bls_pubkey = (|| -> Result<_, DeserializeError> {
                 let bytes = raw.bytes()?;
-                if bytes.len() != BlsKey::PUBKEY_LEN {
-                    return Err(DeserializeFailure::CBOR(cbor_event::Error::WrongLen(
-                        BlsKey::PUBKEY_LEN as u64,
-                        cbor_event::Len::Len(bytes.len() as u64),
-                        "bls pubkey length",
-                    ))
-                    .into());
-                }
+                Self::check_pubkey_len(&bytes)?;
                 Ok(bytes)
             })()
             .map_err(|e| e.annotate("bls_pubkey"))?;
             let bls_possession_proof = (|| -> Result<_, DeserializeError> {
                 let bytes = raw.bytes()?;
-                if bytes.len() != BlsKey::PROOF_LEN {
-                    return Err(DeserializeFailure::CBOR(cbor_event::Error::WrongLen(
-                        BlsKey::PROOF_LEN as u64,
-                        cbor_event::Len::Len(bytes.len() as u64),
-                        "bls possession proof length",
-                    ))
-                    .into());
-                }
+                Self::check_proof_len(&bytes)?;
                 Ok(bytes)
             })()
             .map_err(|e| e.annotate("bls_possession_proof"))?;
+            check_len_indefinite(raw, len)?;
             Ok(Self {
                 bls_pubkey,
                 bls_possession_proof,
@@ -1444,6 +1475,10 @@ impl Deserialize for BlsKey {
     }
 }
 ```
+
+A definite array length other than 2 fails. An indefinite array is accepted when a break follows the two fields. Indefinite byte strings are accepted. The CBOR serializer always writes definite form, so indefinite input re-encodes to different bytes. `new`, CBOR decoding, and JSON decoding share the same length checks and reject a `bls_pubkey` other than 192 bytes and a `bls_possession_proof` other than 96 bytes.
+
+JSON decoding reads each whole array before it checks the length, as `LeiosCertificate` does. JSON does not give the array length up front, and the crate uses no custom serde visitors. The generated JSON schema has no `minItems` or `maxItems` of 192 for `bls_pubkey` or 96 for `bls_possession_proof`, because the crate uses no `schemars` attributes.
 
 Leave `PoolParams` in `rust/src/protocol_types/certificates/pool_registration.rs` unchanged.
 

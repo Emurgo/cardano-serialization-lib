@@ -58,7 +58,7 @@ See [2.2.2.3 pool_registration_cert](../CHANGES.md#2223-pool_registration_cert).
 
 Voting needs a third pool key beside VRF and KES. It rides in optional `bls_key` on pool params: pubkey plus proof of possession, to stop rogue-key attacks on BLS aggregates. Omit or `nil` keeps Conway registrations valid. A top-stake pool with no valid key still sits on the committee, but that seat cannot sign.
 
-CIP-0164 CDDL uses compressed MinSig sizes: 96-byte G2 key, 48-byte proof. This repo’s CDDL uses 192-byte pubkey and 96-byte proof. Treat that as a local encoding difference.
+CIP-0164 CDDL uses compressed MinSig sizes: 96-byte G2 key, 48-byte proof. The upstream ledger CDDL uses uncompressed BLS12-381 points: a 192-byte G2 pubkey and a 96-byte G1 proof. This library follows the ledger encoding.
 
 ### header_version_info
 
