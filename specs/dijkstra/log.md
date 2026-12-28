@@ -20,6 +20,8 @@ New done entries are added at the top with the next number, written as literal t
 
 ## done
 
+38\. Implemented spec entry: 01 2.2.8.1.5 max_pledge_leverage
+
 37\. Remaining 02 and 03 spec entries marked verified (2026-12-28)
 
 36\. Moved 2.2.7 starting_account_balance_intervals from 01 to 00 and marked it verified done. Removed the StartingAccountBalanceIntervals alias, so AccountBalanceIntervals covers both maps. See DIJK-0025

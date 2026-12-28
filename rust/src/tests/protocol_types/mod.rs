@@ -16,3 +16,5 @@ mod required_top_level_guards;
 mod direct_deposits;
 mod account_balance_interval;
 mod account_balance_intervals;
+mod max_pledge_leverage;
+

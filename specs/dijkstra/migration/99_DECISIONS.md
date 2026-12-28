@@ -158,3 +158,9 @@ REASON: The user decided that `AccountBalanceIntervals` and `StartingAccountBala
 CHANGE: `2.2.7 starting_account_balance_intervals` moves from `01_ZERO_CONFLICT.md` to `00_NO_CHANGE.md`. The verified proposal had added the alias `pub type StartingAccountBalanceIntervals = AccountBalanceIntervals;`. That alias is removed. `AccountBalanceIntervals` from `2.2.6 account_balance_intervals` covers both CDDL rules. Status stays `VERIFIED DONE`. `2.2 transaction_body` in `02_COMPATIBLE_EXPAND.md` and `TransactionBuilder` in `20_BUILDERS.md` now store key 27 as `AccountBalanceIntervals`, and `set_starting_account_balance_intervals` takes that type.
 
 REASON: `starting_account_balance_intervals` is a complete duplicate of `account_balance_intervals`. Both are `{+ reward_account => account_balance_interval}`. An alias adds a name with no encoding difference, and WASM does not export it. The setter name `set_starting_account_balance_intervals` already says which role the map has. This CDDL change needs no new type and belongs in 00.
+
+## DIJK-0026
+
+CHANGE: `2.2.8.1.5 max_pledge_leverage` in `01_ZERO_CONFLICT.md` lets JSON decoding treat a missing `value` as uncapped. The stricter decoder required `value`, including `null`. Decoding is derived serde again: `{}` and a bare `UnitInterval` object decode as uncapped. JSON encoding still writes `{ "value": null }` when uncapped and `{ "value": { ... } }` when capped. The generated schema no longer lists `value` as required. Status stays `VERIFIED DONE`.
+
+REASON: `Nonce` and `NoConfidenceAction` also store only `Option<T>` and use derived serde, so a missing inner field decodes as `None`. Requiring `value` on `MaxPledgeLeverage` made this wrapper stricter than those nearby types. The user chose simpler consistency with `Nonce` and `NoConfidenceAction`.

@@ -32,6 +32,7 @@ fn main() {
 
     // lib.rs
     gen_json_schema!(UnitInterval);
+    gen_json_schema!(MaxPledgeLeverage);
     gen_json_schema!(Transaction);
     gen_json_schema!(TransactionInputs);
     gen_json_schema!(TransactionOutputs);

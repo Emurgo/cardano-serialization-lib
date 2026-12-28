@@ -681,7 +681,7 @@ Verified done in [00_no_change](migration/00_NO_CHANGE.md#x-22814-positive_inter
 
 ##### 2.2.8.1.5 max_pledge_leverage
 
-Verified proposal in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#--22815-max_pledge_leverage)
+Verified done in [01_zero_conflict](migration/01_ZERO_CONFLICT.md#x-22815-max_pledge_leverage)
 
 **ADDING.** `nonnegative_interval/ nil`
 

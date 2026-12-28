@@ -1,4 +1,4 @@
-# Zero conflict changes (13/13 verified ; 12/13 done)
+# Zero conflict changes (13/13 verified ; 13/13 done)
 
 A change belongs here only when implementing it adds new files, new types, and new codec impls, and leaves every existing protocol type, field, constructor, and function unchanged.
 
@@ -2248,11 +2248,13 @@ Land `AccountBalanceInterval` first.
 
 ---
 
-## [ ] 2.2.8.1.5 max_pledge_leverage
+## [x] 2.2.8.1.5 max_pledge_leverage
 
-Status: VERIFIED PROPOSAL
+Status: VERIFIED DONE
 
 CHANGES.md: [2.2.8.1.5 max_pledge_leverage](../CHANGES.md#22815-max_pledge_leverage).
+
+See previous decisions: [DIJK-0026](99_DECISIONS.md#dijk-0026).
 
 CDDL addition: `max_pledge_leverage = nonnegative_interval/ nil`.
 
@@ -2265,6 +2267,8 @@ Folder: `rust/src/protocol_types/numeric/`. New module `max_pledge_leverage`. Ne
 
 Represent `nil` as `None` inside the wrapper so wasm can export the type.
 
+JSON encoding is the named object `{ "value": interval | null }`. JSON decoding treats a missing `value` as uncapped, so `{}` and a bare `UnitInterval` object decode as `None`. That matches `Nonce` and `NoConfidenceAction`. See DIJK-0026. Extra keys stay ignored.
+
 Imports: `use crate::*;`. Relies on existing `UnitInterval`. Later user: Dijkstra `ProtocolParamUpdate` key 38.
 
 ```rust
@@ -2273,6 +2277,8 @@ use crate::*;
 
 // This wrapper is needed because an omitted field has a separate meaning
 // from a field set to nil, and WASM cannot handle Option<Option<T>>.
+// JSON decode treats a missing `value` as uncapped, matching Nonce and
+// NoConfidenceAction.
 #[wasm_bindgen]
 #[derive(
     Clone,
