@@ -63,3 +63,13 @@ If several sub-transactions list the same script with different datums, the scri
 Plutus V4 exposes those datums on the top transaction info, keyed by the transaction that supplied each one.
 
 CIP-0118 says the field is sub-transaction only. Current CDDL and Haskell put key 24 on both bodies. The Agda record `TxBody` has `txRequiredTopLevelGuards` with no `InSubLevel`, and later Agda prose says the field is required by top- or sub-level transactions. Opening Agda prose still says only sub-level transactions can include required top-level guards.
+
+## Top-level transaction with no sub-transactions
+
+A top-level transaction can set `required_top_level_guards` even when it has no sub-transactions. No source states this case explicitly. CIP-0118 calls the field sub-transaction only. CDDL and Haskell put key 24 on the top-level body, and Haskell and Agda check that field whether or not sub-transactions exist.
+
+Every credential in the top-level `required_top_level_guards` must also be in that transaction's `guards`. A Plutus credential needs a datum and a separate guarding redeemer. A key or native-script credential must use `nil`.
+
+Plutus V4 scripts can read the datums. `txInfoRequiredTopLevelGuards` shows the whole map. A top-level guard also gets its own datum in `TopTxInfo.topTxInfoDatums`, keyed by the top-level transaction id.
+
+In Haskell, any non-empty `required_top_level_guards` fails if the top-level body runs a Plutus V1 to V3 script. Agda has no such check on this field. It rejects those scripts when `guards` holds a script credential, and it allows a map of key hashes alone.
