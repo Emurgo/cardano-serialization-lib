@@ -397,7 +397,7 @@ Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE
 
 #### 2.2.2.3 pool_registration_cert
 
-Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--22231-pool_params)
+Verified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--22231-pool_params)
 
 **EXPANDING** through `pool_params`. Cert tag 3 stays.
 
@@ -409,7 +409,7 @@ Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#
 
 ##### 2.2.2.3.1 pool_params
 
-Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--22231-pool_params)
+Verified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--22231-pool_params)
 
 **EXPANDING.** Optional `bls_key` is inserted after `vrf_keyhash`. Later fields shift by one when the new field is present.
 
@@ -567,7 +567,7 @@ Governance actions keep Conway tags. Nested `protocol_param_update` and `protoco
 
 #### 2.2.8.1 protocol_param_update
 
-Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--2281-protocol_param_update)
+Verified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--2281-protocol_param_update)
 
 **EXPANDING.** Keys 0–33 stay. Keys 34–56 are **ADDING**.
 
@@ -635,7 +635,7 @@ Keys 55–56 usage: fees on reference-input multi-asset and datum bytes. Dijkstr
 
 ##### 2.2.8.1.1 cost_models
 
-Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--26-language)
+Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--25-script-and-26-language)
 
 **EXPANDING.** Conway already accepted key 3 through the catch-all `* 3 .. 255 => [* int64]`. Dijkstra names Plutus v4 as `? 3 : [* int64]` and shrinks the catch-all to `* 4 .. 255`. Old encodings stay valid. CDDL comment: Plutus v4 cost-model integer count is TBD.
 
@@ -893,7 +893,7 @@ Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#
 
 ## 2.5 script
 
-Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--25-script)
+Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--25-script-and-26-language)
 
 **EXPANDING.** Adds `(4, plutus_v4_script)`. Native scripts also expand. Used in witness sets, `script_ref` on outputs, and auxiliary data.
 
@@ -943,7 +943,7 @@ Verified done in [00_no_change](migration/00_NO_CHANGE.md#x-252-plutus_v4_script
 
 ## 2.6 language
 
-Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--26-language)
+Unverified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--25-script-and-26-language)
 
 **EXPANDING.** `0 .. 3` (Conway: `0 .. 2`). Language id 3 is Plutus v4. Used with scripts and cost models.
 

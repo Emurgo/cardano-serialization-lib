@@ -140,3 +140,9 @@ REASON: Keys 36, 37, and 50 are `positive_word32` and `positive_interval`. An in
 CHANGE: `2.2.5 direct_deposits` in `01_ZERO_CONFLICT.md` lets `DirectDeposits` hold an empty map. The proposal had rejected an empty map in CBOR and JSON decoding through `check_deposits_len`. That check is removed. `new`, CBOR decoding, and JSON decoding all accept an empty map. CBOR decoding still rejects duplicate keys. `2.2 transaction_body` in `02_COMPATIBLE_EXPAND.md` records that body encoding omits key 25 for an empty map. Statuses stay `VERIFIED DONE` in 01 and `VERIFIED PROPOSAL` in 02.
 
 REASON: The user decided that the protocol type should not validate emptiness. Validation moves to transaction building, where `20_BUILDERS.md` already has `TransactionBuilder::set_direct_deposits` reject an empty map. Body encoding omits an empty map, so a built body does not write the empty map that the CDDL forbids. This matches `Withdrawals`, whose decoders also accept an empty map and which body encoding omits when empty. An empty `DirectDeposits` can now round-trip through CBOR and JSON.
+
+## DIJK-0023
+
+CHANGE: `2.6 language` in `02_COMPATIBLE_EXPAND.md` joins `2.5 script` as one combined entry, `2.5 script and 2.6 language`. The combined entry takes the place of `2.6 language`, above `transaction_witness_set` and `auxiliary_data_map`. The proposed code stays the same. Status stays `UNVERIFIED PROPOSAL`.
+
+REASON: Both entries already said they must land together. `PlutusScript::script_namespace` matches every `LanguageKind` variant, so `LanguageKind::PlutusV4` does not compile without the `ScriptHashNamespace::PlutusScriptV4` arm from `2.5 script`. One entry keeps that change in one place. Its position keeps the dependency order from DIJK-0002, so the entries that need `LanguageKind::PlutusV4` still come after it.

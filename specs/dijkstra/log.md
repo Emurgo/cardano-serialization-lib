@@ -20,6 +20,8 @@ New done entries are added at the top with the next number, written as literal t
 
 ## done
 
+33\. Verified spec entries: 02 2.2.2.3.1 pool_params; 02 2.2.8.1 protocol_param_update. Merged 02 2.6 language into 02 2.5 script as 2.5 script and 2.6 language. See DIJK-0023
+
 32\. Allowed an empty DirectDeposits map in 01 2.2.5 direct_deposits. Emptiness is checked at transaction building, and body encoding in 02 2.2 transaction_body omits an empty map. See DIJK-0022
 
 31\. Implemented spec entry: 01 2.2.5 direct_deposits

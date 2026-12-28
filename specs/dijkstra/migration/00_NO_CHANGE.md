@@ -288,7 +288,7 @@ pub struct PlutusScript {
 
 The codec in `rust/src/serialization/plutus/plutus_script.rs` writes and reads `bytes`. The container that holds the script supplies the version. The JSON form already carries `language`. No separate codec file for a new type.
 
-Parent CHANGES.md [2.5 script](../CHANGES.md#25-script) is EXPANDING, and [2.6 language](../CHANGES.md#26-language) is EXPANDING. Those edits stay out of this section. [02 2.6 language](02_COMPATIBLE_EXPAND.md#--26-language) adds `LanguageKind::PlutusV4`. [02 2.5 script](02_COMPATIBLE_EXPAND.md#--25-script) adds `PlutusScript::new_v4`, `PlutusScript::from_bytes_v4`, and the `"\x04"` hash tag. [02 2.3](02_COMPATIBLE_EXPAND.md#--23-transaction_witness_set) and [02 2.4.1](02_COMPATIBLE_EXPAND.md#--241-auxiliary_data_map) store v4 scripts in `PlutusScripts`.
+Parent CHANGES.md [2.5 script](../CHANGES.md#25-script) is EXPANDING, and [2.6 language](../CHANGES.md#26-language) is EXPANDING. Those edits stay out of this section. [02 2.5 script and 2.6 language](02_COMPATIBLE_EXPAND.md#--25-script-and-26-language) adds `LanguageKind::PlutusV4`, `PlutusScript::new_v4`, `PlutusScript::from_bytes_v4`, and the `"\x04"` hash tag. [02 2.3](02_COMPATIBLE_EXPAND.md#--23-transaction_witness_set) and [02 2.4.1](02_COMPATIBLE_EXPAND.md#--241-auxiliary_data_map) store v4 scripts in `PlutusScripts`.
 
 Leave `PlutusScript` and `LanguageKind` unchanged here.
 

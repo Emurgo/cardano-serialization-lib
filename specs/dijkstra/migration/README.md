@@ -40,7 +40,7 @@ The four combinations are `UNVERIFIED PROPOSAL`, `VERIFIED PROPOSAL`, `UNVERIFIE
 | --- | --- | --- |
 | 00 | 10/10 | 10/10 |
 | 01 | 14/14 | 10/14 |
-| 02 | 2/10 | 0/10 |
+| 02 | 4/9 | 0/9 |
 | 03 | 0/1 | 0/1 |
 | 04 | 0/14 | 0/14 |
-| TOTAL | 26/49 | 20/49 |
+| TOTAL | 28/48 | 20/48 |

@@ -1,4 +1,4 @@
-# Compatible expand changes (2/10 verified ; 0/10 done)
+# Compatible expand changes (4/9 verified ; 0/9 done)
 
 A change belongs here only when implementing it edits an existing protocol type, field, constructor, or function, and only by expanding that entity. Both the old Conway encoding and the new Dijkstra encoding of that entity must still parse into the expanded version.
 
@@ -16,7 +16,7 @@ Each subsection below:
 - gives the Rust declaration and the code to add or edit
 - states imports and type dependencies in both directions
 
-Land the 01 types first. Land order inside this file follows dependencies: language first, then script and witness and auxiliary-data expansions that need `LanguageKind::PlutusV4`, then the remaining expansions.
+Land the 01 types first. Land order inside this file follows dependencies: the combined script and language entry first, then the witness and auxiliary-data expansions that need `LanguageKind::PlutusV4`, then the remaining expansions.
 
 These CHANGES.md sections stay out:
 
@@ -28,7 +28,7 @@ These CHANGES.md sections stay out:
 - [2.7 withdrawals](../CHANGES.md#27-withdrawals): no CDDL change
 - [2.4 auxiliary_data](../CHANGES.md#24-auxiliary_data) and [2.4.2 auxiliary_data_array](../CHANGES.md#242-auxiliary_data_array): the outer formats stay; the map expand is [2.4.1](#--241-auxiliary_data_map); the array expand follows [2.5.1](#--251-native_script-and-2511-script_require_guard)
 - [2.2.2.3 pool_registration_cert](../CHANGES.md#2223-pool_registration_cert): the cert tag stays; the expand is [2.2.2.3.1](#--22231-pool_params)
-- [2.2.8.1.1 cost_models](../CHANGES.md#22811-cost_models): `Costmdls` already keys by `Language`; naming key 3 is the language expand in [2.6](#--26-language)
+- [2.2.8.1.1 cost_models](../CHANGES.md#22811-cost_models): `Costmdls` already keys by `Language`; naming key 3 is the language expand in [2.5 and 2.6](#--25-script-and-26-language)
 
 Key 23 `sub_transactions` on `transaction_body` stays out of [2.2](#--22-transaction_body). Adding keys 24–27 does not need that type.
 
@@ -486,7 +486,7 @@ Land this before any later nested-tx body that stores `guards`.
 
 ## [ ] 2.2.2.3.1 pool_params
 
-Status: UNVERIFIED PROPOSAL
+Status: VERIFIED PROPOSAL
 
 CHANGES.md: [2.2.2.3.1 pool_params](../CHANGES.md#22231-pool_params). Parent cert: [2.2.2.3 pool_registration_cert](../CHANGES.md#2223-pool_registration_cert).
 
@@ -673,7 +673,7 @@ impl cbor_event::se::Serialize for PoolRegistration {
 
 ## [ ] 2.2.8.1 protocol_param_update
 
-Status: UNVERIFIED PROPOSAL
+Status: VERIFIED PROPOSAL
 
 CHANGES.md: [2.2.8.1 protocol_param_update](../CHANGES.md#2281-protocol_param_update).
 
@@ -1096,33 +1096,59 @@ The current `u16` CDDL fields on this map, such as `n_opt`, are stored as `u32`.
 
 ---
 
-## [ ] 2.6 language
+## [ ] 2.5 script and 2.6 language
 
 Status: UNVERIFIED PROPOSAL
 
-CHANGES.md: [2.6 language](../CHANGES.md#26-language).
+CHANGES.md: [2.5 script](../CHANGES.md#25-script), [2.6 language](../CHANGES.md#26-language).
 
-CHANGES.md kind: **EXPANDING**. `0 .. 3` (Conway: `0 .. 2`).
+See previous decisions: [DIJK-0012](99_DECISIONS.md#dijk-0012), [DIJK-0023](99_DECISIONS.md#dijk-0023).
+
+CHANGES.md kind: **EXPANDING** for both. `script` adds `(4, plutus_v4_script)`. `language` becomes `0 .. 3` (Conway: `0 .. 2`).
 
 Conway CDDL:
 
 ```
+script =
+  [  0, native_script
+  // 1, plutus_v1_script
+  // 2, plutus_v2_script
+  // 3, plutus_v3_script
+  ]
+
 language = 0 .. 2
 ```
 
 Dijkstra CDDL:
 
 ```
+script =
+  [  0, native_script
+  // 1, plutus_v1_script
+  // 2, plutus_v2_script
+  // 3, plutus_v3_script
+  // 4, plutus_v4_script
+  ]
+
 language = 0 .. 3
 ```
 
-Keep this entry. Ids 0–2 stay valid. Id 3 is new. After `LanguageKind::from_u64` accepts 3, Conway language ids still parse and Dijkstra id 3 also parses. `Costmdls` keys by `Language`, so this expand also lets a cost model at key 3 parse. Conway cost-model encodings that use only keys 0–2 still parse.
+Keep this entry. Script arms 0–3 stay. Arm 4 is new. This library stores CDDL `script` in `ScriptRef`. After `ScriptRef` accepts tag 4, Conway refs still parse and Dijkstra v4 refs also parse. Native-script expansion is [2.5.1](#--251-native_script-and-2511-script_require_guard).
 
-This expand also lets `Costmdls` store and decode a cost model at key 3. CHANGES.md [2.2.8.1.1 cost_models](../CHANGES.md#22811-cost_models) names that key. `Costmdls` already uses `Language` as the map key, so it needs no struct change after this entry. `language_views_encoding` already treats every non-v1 language like v2 and v3.
+Language ids 0–2 stay valid. Id 3 is new. After `LanguageKind::from_u64` accepts 3, Conway language ids still parse and Dijkstra id 3 also parses.
 
-Folder: existing modules. Edit `rust/src/protocol_types/plutus/language.rs`. In the same change, edit `rust/src/lib.rs` and `rust/src/protocol_types/plutus/plutus_script.rs` for the hash namespace. The codec in `rust/src/serialization/plutus/language.rs` already calls `LanguageKind::from_u64` and `kind() as u64`.
+This expand also lets `Costmdls` store and decode a cost model at key 3. CHANGES.md [2.2.8.1.1 cost_models](../CHANGES.md#22811-cost_models) names that key. `Costmdls` already uses `Language` as the map key, so it needs no struct change after this entry. Conway cost-model encodings that use only keys 0–2 still parse. `language_views_encoding` already treats every non-v1 language like v2 and v3.
 
-Imports: none. Relies on no new type. Later users: [2.3](#--23-transaction_witness_set), [2.4.1](#--241-auxiliary_data_map), [2.5](#--25-script), and `Costmdls`.
+Folder: existing modules. Edit:
+
+- `rust/src/protocol_types/plutus/language.rs`
+- `rust/src/lib.rs` (`ScriptHashNamespace`)
+- `rust/src/protocol_types/plutus/plutus_script.rs`
+- `rust/src/serialization/script_ref.rs`
+
+The codec in `rust/src/serialization/plutus/language.rs` already calls `LanguageKind::from_u64` and `kind() as u64`.
+
+Imports: none beyond `crate::*`. Relies on no new type. `plutus_v4_script` is a `PlutusScript` with language v4, as in [00 2.5.2](00_NO_CHANGE.md#x-252-plutus_v4_script). `ScriptRef` keeps wrapping `PlutusScript`. Later users: [2.3](#--23-transaction_witness_set), [2.4.1](#--241-auxiliary_data_map), `Costmdls`, and reference scripts on outputs.
 
 ```rust
 // rust/src/protocol_types/plutus/language.rs
@@ -1153,9 +1179,43 @@ impl LanguageKind {
     }
 ```
 
-Land `ScriptHashNamespace::PlutusScriptV4` and the `LanguageKind::PlutusV4` arm of `PlutusScript::script_namespace` together with this entry. Both are proposed in [2.5 script](#--25-script). `script_namespace` matches every `LanguageKind` variant, so `PlutusV4` alone does not compile.
+```rust
+// rust/src/lib.rs
+pub enum ScriptHashNamespace {
+    NativeScript = 0,
+    PlutusScript = 1,
+    PlutusScriptV2 = 2,
+    PlutusScriptV3 = 3,
+    PlutusScriptV4 = 4,
+}
+```
 
-`PlutusScript::hash` prefixes the script bytes with that namespace value. The v4 namespace is `4`, so a v4 script hashes with the `"\x04"` tag, and `ScriptRef` writes tag 4 for it. `ScriptHashNamespace` has no exhaustive match, so the new variant needs no other arm.
+```rust
+// rust/src/protocol_types/plutus/plutus_script.rs
+    pub fn new_v4(bytes: Vec<u8>) -> PlutusScript {
+        Self::new_with_version(bytes, &Language::new_plutus_v4())
+    }
+
+    pub fn from_bytes_v4(bytes: Vec<u8>) -> Result<PlutusScript, JsError> {
+        Self::from_bytes_with_version(bytes, &Language::new_plutus_v4())
+    }
+```
+
+```rust
+// rust/src/protocol_types/plutus/plutus_script.rs
+            LanguageKind::PlutusV4 => ScriptHashNamespace::PlutusScriptV4,
+```
+
+```rust
+// rust/src/serialization/script_ref.rs
+                4 => ScriptRefEnum::PlutusScript(
+                    PlutusScript::deserialize(raw)?.clone_as_version(&Language::new_plutus_v4()),
+                ),
+```
+
+Serialize already writes `plutus_script.script_namespace()`. After the hash-namespace arm exists, v4 refs encode as tag 4, and `PlutusScript::hash` uses the `"\x04"` tag for v4 scripts. The `PlutusScript` CBOR codec and JSON form need no change.
+
+Land `LanguageKind::PlutusV4`, `ScriptHashNamespace::PlutusScriptV4`, and the `LanguageKind::PlutusV4` arm of `PlutusScript::script_namespace` together. `script_namespace` matches every `LanguageKind` variant, so `PlutusV4` alone does not compile. `ScriptHashNamespace` has no exhaustive match, so the new variant needs no other arm.
 
 `Languages::list` currently returns v1 and v2 only. Leave that helper unchanged. Cost-model encode and decode follow `Language`.
 
@@ -1235,7 +1295,7 @@ Also check the v4 set type in `has_transaction_witnesses_set_tag` in `rust/src/u
         }
 ```
 
-Imports: none beyond `crate::*`. Relies on [2.6 language](#--26-language) and on existing `PlutusScripts`. This library stores v4 scripts as `PlutusScript` with language v4, matching v1–v3, as in [00 2.5.2](00_NO_CHANGE.md#x-252-plutus_v4_script). Later user: none in this file.
+Imports: none beyond `crate::*`. Relies on [2.5 script and 2.6 language](#--25-script-and-26-language) and on existing `PlutusScripts`. This library stores v4 scripts as `PlutusScript` with language v4, matching v1–v3, as in [00 2.5.2](00_NO_CHANGE.md#x-252-plutus_v4_script). Later user: none in this file.
 
 ```rust
 // rust/src/protocol_types/witnesses/transaction_witnesses_set.rs
@@ -1297,7 +1357,7 @@ Imports: none beyond `crate::*`. Relies on [2.6 language](#--26-language) and on
         }
 ```
 
-Land [2.6 language](#--26-language) first.
+Land [2.5 script and 2.6 language](#--25-script-and-26-language) first.
 
 ---
 
@@ -1412,7 +1472,7 @@ Keep this entry. The three outer `auxiliary_data` formats stay. A Conway map omi
 
 Folder: existing modules. Edit `rust/src/serialization/metadata.rs`. `AuxiliaryData` already holds one `PlutusScripts` list.
 
-Imports: none beyond `crate::*`. Relies on [2.6 language](#--26-language). Later user: none in this file.
+Imports: none beyond `crate::*`. Relies on [2.5 script and 2.6 language](#--25-script-and-26-language). Later user: none in this file.
 
 ```rust
 // rust/src/serialization/metadata.rs
@@ -1470,90 +1530,7 @@ The current count starts at 1 because key 2 is always written when `plutus_scrip
 
 Also fix the existing key-4 duplicate check, which currently reports `Key::Uint(3)`. That is a local bug, not part of the expansion. Leave it unless the same edit is already open.
 
-Land [2.6 language](#--26-language) first.
-
----
-
-## [ ] 2.5 script
-
-Status: UNVERIFIED PROPOSAL
-
-CHANGES.md: [2.5 script](../CHANGES.md#25-script).
-
-See previous decisions: [DIJK-0012](99_DECISIONS.md#dijk-0012).
-
-CHANGES.md kind: **EXPANDING**. Adds `(4, plutus_v4_script)`.
-
-Conway CDDL:
-
-```
-script =
-  [  0, native_script
-  // 1, plutus_v1_script
-  // 2, plutus_v2_script
-  // 3, plutus_v3_script
-  ]
-```
-
-Dijkstra CDDL:
-
-```
-script =
-  [  0, native_script
-  // 1, plutus_v1_script
-  // 2, plutus_v2_script
-  // 3, plutus_v3_script
-  // 4, plutus_v4_script
-  ]
-```
-
-Keep this entry. Arms 0–3 stay. Arm 4 is new. This library stores CDDL `script` in `ScriptRef`. After `ScriptRef` accepts tag 4, Conway refs still parse and Dijkstra v4 refs also parse. Native-script expansion is [2.5.1](#--251-native_script-and-2511-script_require_guard).
-
-Folder: existing modules. Edit:
-
-- `rust/src/lib.rs` (`ScriptHashNamespace`)
-- `rust/src/protocol_types/plutus/plutus_script.rs`
-- `rust/src/serialization/script_ref.rs`
-
-Imports: none beyond `crate::*`. Relies on [2.6 language](#--26-language). `plutus_v4_script` is a `PlutusScript` with language v4, as in [00 2.5.2](00_NO_CHANGE.md#x-252-plutus_v4_script). `ScriptRef` keeps wrapping `PlutusScript`. Later users: reference scripts on outputs.
-
-```rust
-// rust/src/lib.rs
-pub enum ScriptHashNamespace {
-    NativeScript = 0,
-    PlutusScript = 1,
-    PlutusScriptV2 = 2,
-    PlutusScriptV3 = 3,
-    PlutusScriptV4 = 4,
-}
-```
-
-```rust
-// rust/src/protocol_types/plutus/plutus_script.rs
-    pub fn new_v4(bytes: Vec<u8>) -> PlutusScript {
-        Self::new_with_version(bytes, &Language::new_plutus_v4())
-    }
-
-    pub fn from_bytes_v4(bytes: Vec<u8>) -> Result<PlutusScript, JsError> {
-        Self::from_bytes_with_version(bytes, &Language::new_plutus_v4())
-    }
-```
-
-```rust
-// rust/src/protocol_types/plutus/plutus_script.rs
-            LanguageKind::PlutusV4 => ScriptHashNamespace::PlutusScriptV4,
-```
-
-```rust
-// rust/src/serialization/script_ref.rs
-                4 => ScriptRefEnum::PlutusScript(
-                    PlutusScript::deserialize(raw)?.clone_as_version(&Language::new_plutus_v4()),
-                ),
-```
-
-Serialize already writes `plutus_script.script_namespace()`. After the hash-namespace arm exists, v4 refs encode as tag 4, and `PlutusScript::hash` uses the `"\x04"` tag for v4 scripts. The `PlutusScript` CBOR codec and JSON form need no change.
-
-Land `ScriptHashNamespace::PlutusScriptV4` and the `script_namespace` arm together with [2.6 language](#--26-language), because that match must stay exhaustive. The constructors and the `ScriptRef` arm can follow once [2.6 language](#--26-language) has landed.
+Land [2.5 script and 2.6 language](#--25-script-and-26-language) first.
 
 ---
 
