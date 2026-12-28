@@ -212,6 +212,9 @@ Imports: none beyond `crate::*`. Relies on [1.1.1.1](#--1111-vrf_cert), [01 `Hea
 
 ```rust
 // rust/src/protocol_types/block/header_body.rs
+    // JSON field rename: old name `protocol_version`, new name `header_version_info`.
+    // Inside it, `major` becomes `highest_supported_major_version`
+    // and `minor` becomes `self_reported_software_tag`.
     pub(crate) header_version_info: HeaderVersionInfo,
     pub(crate) block_body_contains_leios_cert: bool,
     pub(crate) eb_references_announcement: Option<EbReferencesAnnouncement>,
@@ -371,6 +374,8 @@ Imports: none beyond `crate::*`. Relies on [1.1.1 header_body](#--1111-header_bo
 // rust/src/protocol_types/block/block.rs
 pub struct Block {
     pub(crate) header: Header,
+    // JSON field change: old names `transaction_bodies`, `transaction_witness_sets`,
+    // `auxiliary_data_set`, and `invalid_transactions`; new name `block_body`.
     pub(crate) block_body: BlockBody,
 }
 ```
@@ -1450,31 +1455,141 @@ These decoders also accept an empty array today. Dijkstra `nonempty_set` require
 
 Folder: existing modules. Edit:
 
+- `rust/src/serialization/witnesses/transaction_witnesses_set.rs`
 - `rust/src/serialization/witnesses/vkeywitnesses.rs`
 - `rust/src/serialization/native_scripts.rs`
 - `rust/src/serialization/witnesses/bootstrap_witnesses.rs`
 - `rust/src/serialization/plutus/plutus_data.rs`
 - `rust/src/serialization/plutus/plutus_scripts.rs`
+- `rust/src/serialization/utils.rs`
 
-On decode, if an element is already present, return `DuplicateKey` instead of dropping or keeping the repeat. Keep the tagged and untagged set forms. For `Vkeywitnesses` and `BootstrapWitnesses`, `add` already returns `false` on a duplicate. For `NativeScripts` and `PlutusList`, check presence before `add`, because those `add` methods always push.
+Put duplicate rejection in witness-set-only decoders. Leave the existing `Deserialize` impls and `PlutusScripts::deserialize_with_version` as they are. `NativeScripts::deserialize` also reads native-script children and auxiliary data, `PlutusList::deserialize` also reads Plutus data lists and constructors, and the `PlutusScripts` decoders also read auxiliary data. Those uses allow duplicates.
 
-Keys 3, 6, and 7 were already `nonempty_set` in Conway. Apply the same duplicate reject in `PlutusScripts` decode, including `deserialize_with_version`.
+Add a `pub(crate)` `deserialize_as_witness_set` decoder to each collection. It reads the same tagged or untagged array and returns `DuplicateKey` when an element repeats. Call these decoders only from the `deserialize` function in `rust/src/serialization/witnesses/transaction_witnesses_set.rs`, which also serves `FixedTxWitnessesSet`.
 
-Imports: none beyond `crate::*`. Relies on [2.3.1](#--231-bootstrap_witness) for the chain-code tighten on key 2 elements. Later user: `Transaction` and [2.2.3.1](#--2231-sub_transaction).
+`Vkeywitnesses` and `BootstrapWitnesses` drop duplicates while decoding, so their witness-set decoders must check each element as they read it. `NativeScripts`, `PlutusList`, and `PlutusScripts` keep every element, so their witness-set decoders call the existing decoder and then check the result. Nested native-script children and nested Plutus lists still go through the existing decoders.
+
+Keys 3, 6, and 7 were already `nonempty_set` in Conway. Apply the same witness-set-only decoder there, and on key 8 from [02 2.3](02_COMPATIBLE_EXPAND.md#--23-transaction_witness_set).
+
+Imports: add `DeserializeFailure` and `Key` to `vkeywitnesses.rs` and `bootstrap_witnesses.rs`, and `is_break_tag` to both. Relies on [2.3.1](#--231-bootstrap_witness) for the chain-code tighten on key 2 elements. Later user: `Transaction` and [2.2.3.1](#--2231-sub_transaction).
 
 ```rust
 // rust/src/serialization/witnesses/vkeywitnesses.rs
+use crate::{CborSetType, DeserializeError, DeserializeFailure, Key, Vkeywitness, Vkeywitnesses};
+use crate::serialization::utils::{is_break_tag, skip_set_tag};
+
+impl Vkeywitnesses {
+    pub(crate) fn deserialize_as_witness_set<R: BufRead + Seek>(
+        raw: &mut Deserializer<R>,
+    ) -> Result<Self, DeserializeError> {
+        (|| -> Result<_, DeserializeError> {
+            let has_set_tag = skip_set_tag(raw)?;
+            let mut wits = Vkeywitnesses::new();
+            let mut total = 0u64;
+            let len = raw.array()?;
+            while match len {
+                cbor_event::Len::Len(n) => total < n,
+                cbor_event::Len::Indefinite => !is_break_tag(raw, "Vkeywitnesses")?,
+            } {
                 let witness = Vkeywitness::deserialize(raw)?;
                 if !wits.add(&witness) {
-                    return Err(DeserializeFailure::DuplicateKey(Key::Str(String::from(
-                        "Vkeywitness",
-                    )))
-                    .into());
+                    return Err(
+                        DeserializeFailure::DuplicateKey(Key::Str(witness.to_hex())).into()
+                    );
                 }
                 total += 1;
+            }
+            wits.set_set_type(if has_set_tag {
+                CborSetType::Tagged
+            } else {
+                CborSetType::Untagged
+            });
+            Ok(wits)
+        })()
+        .map_err(|e| e.annotate("Vkeywitnesses"))
+    }
+}
 ```
 
-Apply the same reject in `NativeScripts`, `BootstrapWitnesses`, `PlutusList`, and `PlutusScripts` deserialize. After this change, a repeated element fails. A unique list still parses.
+Write `BootstrapWitnesses::deserialize_as_witness_set` the same way with `BootstrapWitnesses::new`, `BootstrapWitness::deserialize`, and `add`.
+
+```rust
+// rust/src/serialization/utils.rs
+pub(super) fn check_no_duplicates<T: Ord>(
+    elements: &[T],
+    to_hex: impl Fn(&T) -> String,
+) -> Result<(), DeserializeError> {
+    let mut seen = std::collections::BTreeSet::new();
+    for element in elements {
+        if !seen.insert(element) {
+            return Err(DeserializeFailure::DuplicateKey(Key::Str(to_hex(element))).into());
+        }
+    }
+    Ok(())
+}
+```
+
+```rust
+// rust/src/serialization/native_scripts.rs
+use crate::serialization::utils::{check_no_duplicates, is_break_tag, skip_set_tag};
+
+impl NativeScripts {
+    pub(crate) fn deserialize_as_witness_set<R: BufRead + Seek>(
+        raw: &mut Deserializer<R>,
+    ) -> Result<Self, DeserializeError> {
+        let scripts = Self::deserialize(raw)?;
+        check_no_duplicates(&scripts.scripts, NativeScript::to_hex)
+            .map_err(|e| e.annotate("NativeScripts"))?;
+        Ok(scripts)
+    }
+}
+```
+
+```rust
+// rust/src/serialization/plutus/plutus_data.rs
+impl PlutusList {
+    pub(crate) fn deserialize_as_witness_set<R: BufRead + Seek>(
+        raw: &mut Deserializer<R>,
+    ) -> Result<Self, DeserializeError> {
+        let list = Self::deserialize(raw)?;
+        crate::serialization::utils::check_no_duplicates(&list.elems, PlutusData::to_hex)
+            .map_err(|e| e.annotate("PlutusList"))?;
+        Ok(list)
+    }
+}
+```
+
+```rust
+// rust/src/serialization/plutus/plutus_scripts.rs
+use crate::serialization::utils::{check_no_duplicates, is_break_tag, skip_set_tag};
+
+impl PlutusScripts {
+    pub(crate) fn deserialize_as_witness_set<R: BufRead + Seek>(
+        raw: &mut Deserializer<R>,
+        version: &Language,
+    ) -> Result<Self, DeserializeError> {
+        let scripts = Self::deserialize_with_version(raw, version)?;
+        check_no_duplicates(&scripts.view(version), |script| script.to_hex())
+            .map_err(|e| e.annotate("PlutusScripts"))?;
+        Ok(scripts)
+    }
+}
+```
+
+```rust
+// rust/src/serialization/witnesses/transaction_witnesses_set.rs
+// replace the collection decoder in each arm
+// 0: Vkeywitnesses::deserialize_as_witness_set(raw)
+// 1: NativeScripts::deserialize_as_witness_set(raw)
+// 2: BootstrapWitnesses::deserialize_as_witness_set(raw)
+// 3: PlutusScripts::deserialize_as_witness_set(raw, &Language::new_plutus_v1())
+// 4: PlutusList::deserialize_as_witness_set(raw)
+// 6: PlutusScripts::deserialize_as_witness_set(raw, &Language::new_plutus_v2())
+// 7: PlutusScripts::deserialize_as_witness_set(raw, &Language::new_plutus_v3())
+// 8: PlutusScripts::deserialize_as_witness_set(raw, &Language::new_plutus_v4())
+```
+
+After this change, a repeated element inside a witness set fails. A unique list still parses. The same collections outside a witness set keep their current behavior.
 
 CHANGES.md [3. Removed types](../CHANGES.md#3-removed-types) lists `nonempty_list`. This entry covers that row.
 

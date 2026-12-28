@@ -1490,6 +1490,8 @@ Status: VERIFIED PROPOSAL
 
 CHANGES.md: [2.2.4 required_top_level_guards](../CHANGES.md#224-required_top_level_guards).
 
+See previous decisions: [DIJK-0018](99_DECISIONS.md#dijk-0018).
+
 CDDL addition: `required_top_level_guards = {+ credential => plutus_data/ nil}`.
 
 New non-empty map from credential to optional Plutus data. Defining the map leaves body key 24 on `TransactionBody` as later work. CHANGES.md [2.2](../CHANGES.md#22-transaction_body) is CHANGING and EXPANDING, so that parent edit stays out of this section.
@@ -1510,7 +1512,7 @@ use hashlink::LinkedHashMap;
 
 #[wasm_bindgen]
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub struct RequiredTopLevelGuards(LinkedHashMap<Credential, Option<PlutusData>>);
+pub struct RequiredTopLevelGuards(pub(crate) LinkedHashMap<Credential, Option<PlutusData>>);
 
 impl_to_from!(RequiredTopLevelGuards);
 
@@ -1558,10 +1560,88 @@ impl RequiredTopLevelGuards {
         creds
     }
 }
+
+impl RequiredTopLevelGuards {
+    const MIN_LEN: usize = 1;
+
+    pub(crate) fn check_guards_len(len: usize) -> Result<(), DeserializeError> {
+        if len < Self::MIN_LEN {
+            return Err(DeserializeFailure::OutOfRange {
+                min: Self::MIN_LEN,
+                max: usize::MAX,
+                found: len,
+            }
+            .into());
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize, JsonSchema)]
+struct RequiredTopLevelGuard {
+    credential: Credential,
+    plutus_data: Option<PlutusData>,
+}
+
+impl serde::Serialize for RequiredTopLevelGuards {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        let vec = self
+            .0
+            .iter()
+            .map(|(k, v)| RequiredTopLevelGuard {
+                credential: k.clone(),
+                plutus_data: v.clone(),
+            })
+            .collect::<Vec<RequiredTopLevelGuard>>();
+        vec.serialize(serializer)
+    }
+}
+
+impl<'de> serde::de::Deserialize<'de> for RequiredTopLevelGuards {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::de::Deserializer<'de>,
+    {
+        let entries = <Vec<RequiredTopLevelGuard> as serde::de::Deserialize>::deserialize(
+            deserializer,
+        )?;
+        Self::check_guards_len(entries.len())
+            .map_err(|e| serde::de::Error::custom(e.annotate("RequiredTopLevelGuards")))?;
+        let mut map = LinkedHashMap::new();
+        for entry in entries {
+            if map.contains_key(&entry.credential) {
+                return Err(serde::de::Error::custom(format!(
+                    "duplicate required_top_level_guards key {}",
+                    entry.credential.to_hex()
+                )));
+            }
+            map.insert(entry.credential, entry.plutus_data);
+        }
+        Ok(Self(map))
+    }
+}
+
+impl JsonSchema for RequiredTopLevelGuards {
+    fn schema_name() -> String {
+        String::from("RequiredTopLevelGuards")
+    }
+    fn json_schema(gen: &mut schemars::gen::SchemaGenerator) -> schemars::schema::Schema {
+        Vec::<RequiredTopLevelGuard>::json_schema(gen)
+    }
+    fn is_referenceable() -> bool {
+        Vec::<RequiredTopLevelGuard>::is_referenceable()
+    }
+}
 ```
+
+JSON is a list of `{ "credential": ..., "plutus_data": ... }` objects in map order. `plutus_data` is `null` for `nil`. This follows `MIRToStakeCredentials` and `Committee`, the existing maps keyed by `Credential`.
 
 ```rust
 // rust/src/serialization/required_top_level_guards.rs
+use crate::serialization::utils::is_break_tag;
 use crate::*;
 use hashlink::LinkedHashMap;
 
@@ -1587,13 +1667,13 @@ impl Deserialize for RequiredTopLevelGuards {
         let mut table = LinkedHashMap::new();
         (|| -> Result<_, DeserializeError> {
             let len = raw.map()?;
+            if let cbor_event::Len::Len(n) = len {
+                Self::check_guards_len(n.min(usize::MAX as u64) as usize)?;
+            }
             while match len {
-                cbor_event::Len::Len(n) => table.len() < n as usize,
-                cbor_event::Len::Indefinite => true,
+                cbor_event::Len::Len(n) => (table.len() as u64) < n,
+                cbor_event::Len::Indefinite => !is_break_tag(raw, "RequiredTopLevelGuards")?,
             } {
-                if crate::serialization::utils::is_break_tag(raw, "RequiredTopLevelGuards")? {
-                    break;
-                }
                 let key = Credential::deserialize(raw)?;
                 let value = match raw.cbor_type()? != CBORType::Special {
                     true => Some(PlutusData::deserialize(raw)?),
@@ -1604,19 +1684,12 @@ impl Deserialize for RequiredTopLevelGuards {
                         None
                     }
                 };
-                if table.insert(key, value).is_some() {
-                    return Err(DeserializeFailure::DuplicateKey(Key::Str(String::from(
-                        "Credential",
-                    )))
-                    .into());
+                if table.contains_key(&key) {
+                    return Err(DeserializeFailure::DuplicateKey(Key::Str(key.to_hex())).into());
                 }
+                table.insert(key, value);
             }
-            if table.is_empty() {
-                return Err(DeserializeFailure::CustomError(String::from(
-                    "required_top_level_guards must be nonempty",
-                ))
-                .into());
-            }
+            Self::check_guards_len(table.len())?;
             Ok(())
         })()
         .map_err(|e| e.annotate("RequiredTopLevelGuards"))?;
@@ -1655,7 +1728,7 @@ use hashlink::LinkedHashMap;
 
 #[wasm_bindgen]
 #[derive(Clone, Debug, Default, Eq, Ord, PartialEq, PartialOrd)]
-pub struct DirectDeposits(LinkedHashMap<RewardAddress, Coin>);
+pub struct DirectDeposits(pub(crate) LinkedHashMap<RewardAddress, Coin>);
 
 impl_to_from!(DirectDeposits);
 
@@ -1692,10 +1765,27 @@ impl DirectDeposits {
         )
     }
 }
+
+impl DirectDeposits {
+    const MIN_LEN: usize = 1;
+
+    pub(crate) fn check_deposits_len(len: usize) -> Result<(), DeserializeError> {
+        if len < Self::MIN_LEN {
+            return Err(DeserializeFailure::OutOfRange {
+                min: Self::MIN_LEN,
+                max: usize::MAX,
+                found: len,
+            }
+            .into());
+        }
+        Ok(())
+    }
+}
 ```
 
 ```rust
 // rust/src/serialization/direct_deposits.rs
+use crate::serialization::utils::is_break_tag;
 use crate::*;
 use hashlink::LinkedHashMap;
 
@@ -1718,28 +1808,21 @@ impl Deserialize for DirectDeposits {
         let mut table = LinkedHashMap::new();
         (|| -> Result<_, DeserializeError> {
             let len = raw.map()?;
+            if let cbor_event::Len::Len(n) = len {
+                Self::check_deposits_len(n.min(usize::MAX as u64) as usize)?;
+            }
             while match len {
-                cbor_event::Len::Len(n) => table.len() < n as usize,
-                cbor_event::Len::Indefinite => true,
+                cbor_event::Len::Len(n) => (table.len() as u64) < n,
+                cbor_event::Len::Indefinite => !is_break_tag(raw, "DirectDeposits")?,
             } {
-                if crate::serialization::utils::is_break_tag(raw, "DirectDeposits")? {
-                    break;
-                }
                 let key = RewardAddress::deserialize(raw)?;
                 let value = Coin::deserialize(raw)?;
-                if table.insert(key.clone(), value).is_some() {
-                    return Err(DeserializeFailure::DuplicateKey(Key::Str(String::from(
-                        "RewardAddress",
-                    )))
-                    .into());
+                if table.contains_key(&key) {
+                    return Err(DeserializeFailure::DuplicateKey(Key::Str(key.to_address().to_hex())).into());
                 }
+                table.insert(key, value);
             }
-            if table.is_empty() {
-                return Err(DeserializeFailure::CustomError(String::from(
-                    "direct_deposits must be nonempty",
-                ))
-                .into());
-            }
+            Self::check_deposits_len(table.len())?;
             Ok(())
         })()
         .map_err(|e| e.annotate("DirectDeposits"))?;
@@ -1770,9 +1853,8 @@ impl<'de> serde::de::Deserialize<'de> for DirectDeposits {
         let map = <std::collections::BTreeMap<_, _> as serde::de::Deserialize>::deserialize(
             deserializer,
         )?;
-        if map.is_empty() {
-            return Err(serde::de::Error::custom("direct_deposits must be nonempty"));
-        }
+        Self::check_deposits_len(map.len())
+            .map_err(|e| serde::de::Error::custom(e.annotate("DirectDeposits")))?;
         Ok(Self(map.into_iter().collect()))
     }
 }
@@ -1835,7 +1917,9 @@ pub(crate) enum AccountBalanceIntervalEnum {
 
 #[wasm_bindgen]
 #[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize, JsonSchema)]
-pub struct AccountBalanceInterval(pub(crate) AccountBalanceIntervalEnum);
+pub struct AccountBalanceInterval(
+    #[serde(deserialize_with = "deserialize_interval")] pub(crate) AccountBalanceIntervalEnum,
+);
 
 impl_to_from!(AccountBalanceInterval);
 
@@ -1848,12 +1932,9 @@ impl AccountBalanceInterval {
     pub fn new_range(
         inclusive_lower_bound: Option<Coin>,
         exclusive_upper_bound: Option<Coin>,
-    ) -> Result<Self, JsError> {
-        if inclusive_lower_bound.is_none() && exclusive_upper_bound.is_none() {
-            return Err(JsError::from_str(
-                "account_balance_interval range needs at least one bound",
-            ));
-        }
+    ) -> Result<AccountBalanceInterval, JsError> {
+        Self::check_range_bounds(&inclusive_lower_bound, &exclusive_upper_bound)
+            .map_err(|e| e.annotate("AccountBalanceInterval"))?;
         Ok(Self(AccountBalanceIntervalEnum::Range {
             inclusive_lower_bound,
             exclusive_upper_bound,
@@ -1901,10 +1982,48 @@ impl AccountBalanceInterval {
         }
     }
 }
+
+impl AccountBalanceInterval {
+    const MIN_BOUNDS: usize = 1;
+    const MAX_BOUNDS: usize = 2;
+
+    pub(crate) fn check_range_bounds(
+        inclusive_lower_bound: &Option<Coin>,
+        exclusive_upper_bound: &Option<Coin>,
+    ) -> Result<(), DeserializeError> {
+        let bounds = inclusive_lower_bound.is_some() as usize + exclusive_upper_bound.is_some() as usize;
+        if bounds < Self::MIN_BOUNDS {
+            return Err(DeserializeFailure::OutOfRange {
+                min: Self::MIN_BOUNDS,
+                max: Self::MAX_BOUNDS,
+                found: bounds,
+            }
+            .into());
+        }
+        Ok(())
+    }
+}
+
+fn deserialize_interval<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<AccountBalanceIntervalEnum, D::Error> {
+    let interval =
+        <AccountBalanceIntervalEnum as serde::Deserialize>::deserialize(deserializer)?;
+    if let AccountBalanceIntervalEnum::Range {
+        inclusive_lower_bound,
+        exclusive_upper_bound,
+    } = &interval
+    {
+        AccountBalanceInterval::check_range_bounds(inclusive_lower_bound, exclusive_upper_bound)
+            .map_err(|e| serde::de::Error::custom(e.annotate("AccountBalanceInterval")))?;
+    }
+    Ok(interval)
+}
 ```
 
 ```rust
 // rust/src/serialization/account_balance_interval.rs
+use crate::serialization::utils::{check_len, check_len_indefinite};
 use crate::*;
 
 impl cbor_event::se::Serialize for AccountBalanceInterval {
@@ -1942,16 +2061,7 @@ impl Deserialize for AccountBalanceInterval {
                 ))),
                 CBORType::Array => {
                     let len = raw.array()?;
-                    if let cbor_event::Len::Len(n) = len {
-                        if n != 2 {
-                            return Err(DeserializeFailure::CBOR(cbor_event::Error::WrongLen(
-                                2,
-                                len,
-                                "AccountBalanceInterval range",
-                            ))
-                            .into());
-                        }
-                    }
+                    check_len(len, 2, "(inclusive_lower_bound, exclusive_upper_bound)")?;
                     let inclusive_lower_bound = match raw.cbor_type()? != CBORType::Special {
                         true => Some(Coin::deserialize(raw)?),
                         false => {
@@ -1970,19 +2080,8 @@ impl Deserialize for AccountBalanceInterval {
                             None
                         }
                     };
-                    if inclusive_lower_bound.is_none() && exclusive_upper_bound.is_none() {
-                        return Err(DeserializeFailure::CustomError(String::from(
-                            "account_balance_interval range needs at least one bound",
-                        ))
-                        .into());
-                    }
-                    match len {
-                        cbor_event::Len::Len(_) => {}
-                        cbor_event::Len::Indefinite => match raw.special()? {
-                            CBORSpecial::Break => {}
-                            _ => return Err(DeserializeFailure::EndingBreakMissing.into()),
-                        },
-                    }
+                    Self::check_range_bounds(&inclusive_lower_bound, &exclusive_upper_bound)?;
+                    check_len_indefinite(raw, len)?;
                     Ok(Self(AccountBalanceIntervalEnum::Range {
                         inclusive_lower_bound,
                         exclusive_upper_bound,
@@ -2008,6 +2107,8 @@ Status: VERIFIED PROPOSAL
 
 CHANGES.md: [2.2.6 account_balance_intervals](../CHANGES.md#226-account_balance_intervals).
 
+See previous decisions: [DIJK-0019](99_DECISIONS.md#dijk-0019).
+
 CDDL addition: `account_balance_intervals = {+ reward_account => account_balance_interval}`.
 
 New non-empty map. Defining it is a new type. Parent CHANGES.md [2.2 transaction_body](../CHANGES.md#22-transaction_body) is CHANGING and EXPANDING, so adding body key 26 stays out of this section.
@@ -2028,7 +2129,7 @@ use hashlink::LinkedHashMap;
 
 #[wasm_bindgen]
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub struct AccountBalanceIntervals(LinkedHashMap<RewardAddress, AccountBalanceInterval>);
+pub struct AccountBalanceIntervals(pub(crate) LinkedHashMap<RewardAddress, AccountBalanceInterval>);
 
 impl_to_from!(AccountBalanceIntervals);
 
@@ -2069,10 +2170,27 @@ impl AccountBalanceIntervals {
         )
     }
 }
+
+impl AccountBalanceIntervals {
+    const MIN_LEN: usize = 1;
+
+    pub(crate) fn check_intervals_len(len: usize) -> Result<(), DeserializeError> {
+        if len < Self::MIN_LEN {
+            return Err(DeserializeFailure::OutOfRange {
+                min: Self::MIN_LEN,
+                max: usize::MAX,
+                found: len,
+            }
+            .into());
+        }
+        Ok(())
+    }
+}
 ```
 
 ```rust
 // rust/src/serialization/account_balance_intervals.rs
+use crate::serialization::utils::is_break_tag;
 use crate::*;
 use hashlink::LinkedHashMap;
 
@@ -2095,32 +2213,66 @@ impl Deserialize for AccountBalanceIntervals {
         let mut table = LinkedHashMap::new();
         (|| -> Result<_, DeserializeError> {
             let len = raw.map()?;
+            if let cbor_event::Len::Len(n) = len {
+                Self::check_intervals_len(n.min(usize::MAX as u64) as usize)?;
+            }
             while match len {
-                cbor_event::Len::Len(n) => table.len() < n as usize,
-                cbor_event::Len::Indefinite => true,
+                cbor_event::Len::Len(n) => (table.len() as u64) < n,
+                cbor_event::Len::Indefinite => !is_break_tag(raw, "AccountBalanceIntervals")?,
             } {
-                if crate::serialization::utils::is_break_tag(raw, "AccountBalanceIntervals")? {
-                    break;
-                }
                 let key = RewardAddress::deserialize(raw)?;
                 let value = AccountBalanceInterval::deserialize(raw)?;
-                if table.insert(key, value).is_some() {
-                    return Err(DeserializeFailure::DuplicateKey(Key::Str(String::from(
-                        "RewardAddress",
-                    )))
-                    .into());
+                if table.contains_key(&key) {
+                    return Err(DeserializeFailure::DuplicateKey(Key::Str(key.to_address().to_hex())).into());
                 }
+                table.insert(key, value);
             }
-            if table.is_empty() {
-                return Err(DeserializeFailure::CustomError(String::from(
-                    "account_balance_intervals must be nonempty",
-                ))
-                .into());
-            }
+            Self::check_intervals_len(table.len())?;
             Ok(())
         })()
         .map_err(|e| e.annotate("AccountBalanceIntervals"))?;
         Ok(Self(table))
+    }
+}
+```
+
+Copy the `serde` and `JsonSchema` impls from `DirectDeposits`. JSON is an object keyed by the bech32 reward address, as in `Withdrawals`.
+
+```rust
+// rust/src/protocol_types/account_balance_intervals.rs
+impl serde::Serialize for AccountBalanceIntervals {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        let map = self.0.iter().collect::<std::collections::BTreeMap<_, _>>();
+        map.serialize(serializer)
+    }
+}
+
+impl<'de> serde::de::Deserialize<'de> for AccountBalanceIntervals {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::de::Deserializer<'de>,
+    {
+        let map = <std::collections::BTreeMap<_, _> as serde::de::Deserialize>::deserialize(
+            deserializer,
+        )?;
+        Self::check_intervals_len(map.len())
+            .map_err(|e| serde::de::Error::custom(e.annotate("AccountBalanceIntervals")))?;
+        Ok(Self(map.into_iter().collect()))
+    }
+}
+
+impl JsonSchema for AccountBalanceIntervals {
+    fn schema_name() -> String {
+        String::from("AccountBalanceIntervals")
+    }
+    fn json_schema(gen: &mut schemars::gen::SchemaGenerator) -> schemars::schema::Schema {
+        std::collections::BTreeMap::<RewardAddress, AccountBalanceInterval>::json_schema(gen)
+    }
+    fn is_referenceable() -> bool {
+        std::collections::BTreeMap::<RewardAddress, AccountBalanceInterval>::is_referenceable()
     }
 }
 ```
@@ -2195,7 +2347,7 @@ use crate::*;
     JsonSchema,
 )]
 pub struct MaxPledgeLeverage {
-    value: Option<UnitInterval>,
+    pub(crate) value: Option<UnitInterval>,
 }
 
 impl_to_from!(MaxPledgeLeverage);

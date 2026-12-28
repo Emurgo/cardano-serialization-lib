@@ -110,3 +110,27 @@ REASON: Every other `keys` method in the crate returns a named collection wrappe
 CHANGE: `2.2.2.3.1.1 bls_key` in `01_ZERO_CONFLICT.md` keeps the derived serde and `JsonSchema` impls on `BlsKey`. `bls_pubkey` and `bls_possession_proof` stay byte arrays in JSON. A switch to hex strings was considered and rejected. Status stays `VERIFIED DONE`.
 
 REASON: Similar library types encode their byte fields as arrays in JSON. `VRFCert` derives serde for its `output` and `proof` fields, and `LeiosCertificate.signers` uses the same derived form with a `deserialize_with` length check. Keeping derived serde makes `BlsKey` consistent with those types and needs no hand-written serde or schema code. The JSON form has to be settled before release, because changing it later breaks callers.
+
+## DIJK-0018
+
+CHANGE: `2.2.4 required_top_level_guards` in `01_ZERO_CONFLICT.md` gives `RequiredTopLevelGuards` a JSON form: a list of objects with the fields `credential` and `plutus_data`, where `plutus_data` is `null` for `nil`. Hand-written serde and `JsonSchema` impls back that form. The proposal had used `impl_to_from!` without any serde or `JsonSchema` impls. Status stays `VERIFIED PROPOSAL`.
+
+REASON: `impl_to_from!` and the derived JSON on `TransactionBody` need those impls to compile. `Credential` is an object in JSON, so it cannot be a JSON object key. The existing maps keyed by `Credential`, `MIRToStakeCredentials` and `Committee`, use a list of objects with named fields, and this form follows them. The field names come from the CDDL. The tuple-list form of `EbReferences` was not used because that map is keyed by a hash and uses tuples to keep entry order.
+
+## DIJK-0019
+
+CHANGE: `2.2.6 account_balance_intervals` in `01_ZERO_CONFLICT.md` gives `AccountBalanceIntervals` a JSON form: an object keyed by the bech32 reward address, with `AccountBalanceInterval` values. The serde and `JsonSchema` impls copy `DirectDeposits`. The proposal had used `impl_to_from!` without any serde or `JsonSchema` impls. Status stays `VERIFIED PROPOSAL`.
+
+REASON: `impl_to_from!` and the derived JSON on `TransactionBody` need those impls to compile. `Withdrawals` and `DirectDeposits` are keyed by `RewardAddress` and use this object form, so the same key type gets the same JSON form.
+
+## DIJK-0020
+
+CHANGE: `2.2.1 guards` in `02_COMPATIBLE_EXPAND.md` renames the `TransactionBody` JSON field `required_signers` to `guards`. The value takes the `Guards` JSON form. No serde alias keeps the old name. The proposal already stored the field as `guards`, and this decision confirms that the JSON key follows that name. Status stays `VERIFIED PROPOSAL`.
+
+REASON: The library will get a major version update for Dijkstra, so a breaking JSON field rename is acceptable. One name for the Rust field, the CDDL field, and the JSON key keeps the API simple. A compatible JSON form would need custom serde code on `TransactionBody` to carry both names and both value shapes.
+
+## DIJK-0021
+
+CHANGE: `2.2.8.1 protocol_param_update` in `02_COMPATIBLE_EXPAND.md` makes `set_ref_script_cost_stride`, `set_ref_script_cost_multiplier`, and `set_peras_healing_factor` return `Result<(), JsError>` and reject zero. The proposal had infallible setters that accepted zero. The setters, the CBOR decoder, and JSON decoding share the checks `check_positive_word32` and `check_positive_interval`. Status stays `UNVERIFIED PROPOSAL`.
+
+REASON: Keys 36, 37, and 50 are `positive_word32` and `positive_interval`. An infallible setter could store zero and produce CBOR that the decoder rejects. The serializer stays unchecked because `to_bytes` unwraps the serializer result, so the check belongs on every way in, as `BlockTransactions::add` does in DIJK-0015.

@@ -113,11 +113,14 @@ Current deserialize already accepts the Conway 4-tuple and the 3-tuple with no f
 
 Default format in the transaction builder for now is `LegacyTx`, with the valid flag always set to true by default. `TransactionBuilder::build_tx_unsafe` already builds `is_valid: true`. After this change it also sets `serialization_format: Some(CborTransactionType::LegacyTx)`. Later, when Dijkstra is on mainnet, the default becomes `MempoolTx`.
 
-The parser must detect and record the format. After body and witnesses:
+The parser must detect and record the format. Reject a definite array length other than 3 or 4 before reading fields. After body and witnesses:
 
-- third item is a bool: `LegacyTx`. Read the bool into `is_valid`, including `false`. Then read aux or `nil`. Array must end.
-- third item is aux or `nil`, and the array then ends: `MempoolTx`. Store `is_valid = true`.
-- third item is aux or `nil`, and the next item is a bool: `BlockTx`. Store that bool as `is_valid`. Array must end.
+- third item is a bool: `LegacyTx`. Require length 4. Read the bool into `is_valid`, including `false`. Then read aux or `nil`. Array must end.
+- third item is aux or `nil`, and the definite length is 3: `MempoolTx`. Store `is_valid = true`.
+- third item is aux or `nil`, and the definite length is 4: `BlockTx`. Read the next item as the bool `is_valid`.
+- third item is aux or `nil`, and the array is indefinite: peek the next item. A break means `MempoolTx`. A bool means `BlockTx`.
+
+Use the definite length for a definite array. Peeking past a definite 3-array reads the next item of the enclosing container or hits EOF.
 
 The serializer must output according to the recorded format:
 
@@ -173,7 +176,11 @@ impl cbor_event::se::Serialize for Transaction {
         &self,
         serializer: &'se mut Serializer<W>,
     ) -> cbor_event::Result<&'se mut Serializer<W>> {
-        match self.serialization_format.unwrap_or(CborTransactionType::LegacyTx) {
+        match self
+            .serialization_format
+            .clone()
+            .unwrap_or(CborTransactionType::LegacyTx)
+        {
             CborTransactionType::LegacyTx => {
                 serializer.write_array(cbor_event::Len::Len(4))?;
                 self.body.serialize(serializer)?;
@@ -202,10 +209,55 @@ impl cbor_event::se::Serialize for Transaction {
 }
 ```
 
-Update `DeserializeEmbeddedGroup for Transaction` so it records `LegacyTx`, `MempoolTx`, or `BlockTx` from the rules above. Require the array to end after the last field of that format. Set `serialization_format` to `Some` of the detected variant.
+Update `Deserialize for Transaction` and `DeserializeEmbeddedGroup for Transaction` so they record `LegacyTx`, `MempoolTx`, or `BlockTx` from the rules above. Require the array to end after the last field of that format. Set `serialization_format` to `Some` of the detected variant.
 
 ```rust
 // rust/src/serialization/general.rs
+use crate::serialization::utils::{check_len, check_len_indefinite, is_break_tag};
+
+impl Deserialize for Transaction {
+    fn deserialize<R: BufRead + Seek>(raw: &mut Deserializer<R>) -> Result<Self, DeserializeError> {
+        (|| -> Result<_, DeserializeError> {
+            let len = raw.array()?;
+            let ret = Self::deserialize_as_embedded_group(raw, len)?;
+            check_len_indefinite(raw, len)?;
+            Ok(ret)
+        })()
+        .map_err(|e| e.annotate("Transaction"))
+    }
+}
+
+impl DeserializeEmbeddedGroup for Transaction {
+    fn deserialize_as_embedded_group<R: BufRead + Seek>(
+        raw: &mut Deserializer<R>,
+        len: cbor_event::Len,
+    ) -> Result<Self, DeserializeError> {
+        if len != cbor_event::Len::Len(3) {
+            check_len(len, 4, "Transaction")?;
+        }
+        let body = (|| -> Result<_, DeserializeError> { Ok(TransactionBody::deserialize(raw)?) })()
+            .map_err(|e| e.annotate("body"))?;
+        let witness_set =
+            (|| -> Result<_, DeserializeError> { Ok(TransactionWitnessSet::deserialize(raw)?) })()
+                .map_err(|e| e.annotate("witness_set"))?;
+        let (detected_format, is_valid, auxiliary_data) = if next_is_bool(raw)? {
+            check_len(len, 4, "Transaction")?;
+            let is_valid = deserialize_is_valid(raw)?;
+            let auxiliary_data = deserialize_auxiliary_data(raw)?;
+            (CborTransactionType::LegacyTx, is_valid, auxiliary_data)
+        } else {
+            let auxiliary_data = deserialize_auxiliary_data(raw)?;
+            let has_trailing_flag = match len {
+                cbor_event::Len::Len(n) => n == 4,
+                cbor_event::Len::Indefinite => !next_is_break(raw)?,
+            };
+            if has_trailing_flag {
+                let is_valid = deserialize_is_valid(raw)?;
+                (CborTransactionType::BlockTx, is_valid, auxiliary_data)
+            } else {
+                (CborTransactionType::MempoolTx, true, auxiliary_data)
+            }
+        };
         Ok(Transaction {
             body,
             witness_set,
@@ -213,12 +265,89 @@ Update `DeserializeEmbeddedGroup for Transaction` so it records `LegacyTx`, `Mem
             auxiliary_data,
             serialization_format: Some(detected_format),
         })
+    }
+}
+
+// Peek helpers leave the reader where it was.
+pub(super) fn next_is_bool<R: BufRead + Seek>(
+    raw: &mut Deserializer<R>,
+) -> Result<bool, DeserializeError> {
+    Ok(matches!(peek_special(raw)?, Some(CBORSpecial::Bool(_))))
+}
+
+pub(super) fn next_is_break<R: BufRead + Seek>(
+    raw: &mut Deserializer<R>,
+) -> Result<bool, DeserializeError> {
+    Ok(peek_special(raw)? == Some(CBORSpecial::Break))
+}
+
+fn peek_special<R: BufRead + Seek>(
+    raw: &mut Deserializer<R>,
+) -> Result<Option<CBORSpecial>, DeserializeError> {
+    if raw.cbor_type()? != CBORType::Special {
+        return Ok(None);
+    }
+    let start = raw.as_mut_ref().seek(SeekFrom::Current(0)).unwrap();
+    let special = raw.special()?;
+    raw.as_mut_ref().seek(SeekFrom::Start(start)).unwrap();
+    Ok(Some(special))
+}
 ```
 
-`BlockTransactions` keeps its own `block_transaction` codec. Share that one codec with the `BlockTx` format: make `serialize_block_transaction` `pub(crate)` and call it from the `BlockTx` serializer arm. Move the aux and `is_valid` reads of `deserialize_block_transaction` into a shared `pub(crate)` helper that the `BlockTx` detection path also calls. `BlockTransactions` still always writes the `block_transaction` form. Its decoder records `BlockTx`, so `get(i).to_bytes()` writes the form the transaction arrived in.
+Move the `block_transaction` codec from `rust/src/serialization/block/block_transactions.rs` into `rust/src/serialization/general.rs`, beside the `Transaction` codec. `serialization::block` and `serialization::block::block_transactions` are private modules, so `pub(crate)` alone would not expose the codec to `general.rs`. Make the moved functions `pub(super)` and import them from `block_transactions.rs`. The `BlockTx` serializer arm calls `serialize_block_transaction`. Both decoders call `deserialize_auxiliary_data` and `deserialize_is_valid`. `BlockTransactions` still always writes the `block_transaction` form. Its decoder records `BlockTx`, so `get(i).to_bytes()` writes the form the transaction arrived in.
 
 ```rust
-// rust/src/serialization/block/block_transactions.rs — deserialize_block_transaction
+// rust/src/serialization/general.rs
+pub(super) fn serialize_block_transaction<'se, W: Write>(
+    tx: &Transaction,
+    serializer: &'se mut Serializer<W>,
+) -> cbor_event::Result<&'se mut Serializer<W>> {
+    // unchanged body, moved from block_transactions.rs
+}
+
+pub(super) fn deserialize_auxiliary_data<R: BufRead + Seek>(
+    raw: &mut Deserializer<R>,
+) -> Result<Option<AuxiliaryData>, DeserializeError> {
+    (|| -> Result<_, DeserializeError> {
+        Ok(match raw.cbor_type()? != CBORType::Special {
+            true => Some(AuxiliaryData::deserialize(raw)?),
+            false => {
+                if raw.special()? != CBORSpecial::Null {
+                    return Err(DeserializeFailure::ExpectedNull.into());
+                }
+                None
+            }
+        })
+    })()
+    .map_err(|e| e.annotate("auxiliary_data"))
+}
+
+pub(super) fn deserialize_is_valid<R: BufRead + Seek>(
+    raw: &mut Deserializer<R>,
+) -> Result<bool, DeserializeError> {
+    (|| -> Result<_, DeserializeError> {
+        match raw.special()? {
+            CBORSpecial::Bool(b) => Ok(b),
+            _ => Err(DeserializeFailure::ExpectedBool.into()),
+        }
+    })()
+    .map_err(|e| e.annotate("is_valid"))
+}
+
+pub(super) fn deserialize_block_transaction<R: BufRead + Seek>(
+    raw: &mut Deserializer<R>,
+) -> Result<Transaction, DeserializeError> {
+    (|| -> Result<_, DeserializeError> {
+        let len = raw.array()?;
+        check_len(len, 4, "Transaction")?;
+        let body = (|| -> Result<_, DeserializeError> { Ok(TransactionBody::deserialize(raw)?) })()
+            .map_err(|e| e.annotate("body"))?;
+        let witness_set =
+            (|| -> Result<_, DeserializeError> { Ok(TransactionWitnessSet::deserialize(raw)?) })()
+                .map_err(|e| e.annotate("witness_set"))?;
+        let auxiliary_data = deserialize_auxiliary_data(raw)?;
+        let is_valid = deserialize_is_valid(raw)?;
+        check_len_indefinite(raw, len)?;
         Ok(Transaction {
             body,
             witness_set,
@@ -226,6 +355,15 @@ Update `DeserializeEmbeddedGroup for Transaction` so it records `LegacyTx`, `Mem
             auxiliary_data,
             serialization_format: Some(CborTransactionType::BlockTx),
         })
+    })()
+    .map_err(|e| e.annotate("Transaction"))
+}
+```
+
+```rust
+// rust/src/serialization/block/block_transactions.rs
+use crate::serialization::general::{deserialize_block_transaction, serialize_block_transaction};
+use crate::serialization::utils::is_break_tag;
 ```
 
 Once this spec and its `CborTransactionType` encoding types land, `BlockTransactions` must also either reject any encoding type except `BlockTx`, or change the encoding type to `BlockTx` on the accepted clone. Apply that choice in `rust/src/protocol_types/block/block_transactions.rs`, where `add`, `TryFrom<Vec<Transaction>>`, and JSON decoding accept transactions.
@@ -267,4 +405,4 @@ Once this spec and its `CborTransactionType` encoding types land, `BlockTransact
 
 `Transaction::new` sets the same default format and `is_valid: true`. When Dijkstra is on mainnet, change both defaults to `CborTransactionType::MempoolTx`.
 
-`FixedTransaction` deserialize currently follows the Conway 4-tuple and the same 3-tuple-tolerant path. Apply the same detect rules, record the format if `FixedTransaction` gains the field, and write the matching tuple on serialize. Keep original body and aux bytes for hashing. `CborCalculator::get_bare_tx_size` currently sizes every tx as a 4-array with a 1-byte `is_valid`. Size `MempoolTx` as a 3-array with no flag. Size `BlockTx` as a 4-array with the flag after aux. When the builder default is still `LegacyTx`, keep today’s 4-array size.
+`FixedTransaction` deserialize currently follows the Conway 4-tuple and the same 3-tuple-tolerant path. Apply the same detect rules, using the definite length to tell `MempoolTx` from `BlockTx` and checking the length with `check_len` and `check_len_indefinite`. Reuse `next_is_bool`, `next_is_break`, and `deserialize_is_valid` from `general.rs`. Record the format if `FixedTransaction` gains the field, and write the matching tuple on serialize. Keep original body and aux bytes for hashing. `CborCalculator::get_bare_tx_size` currently sizes every tx as a 4-array with a 1-byte `is_valid`. Size `MempoolTx` as a 3-array with no flag. Size `BlockTx` as a 4-array with the flag after aux. When the builder default is still `LegacyTx`, keep today’s 4-array size.

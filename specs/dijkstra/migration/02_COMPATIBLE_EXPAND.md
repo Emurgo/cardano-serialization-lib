@@ -281,6 +281,8 @@ Status: VERIFIED PROPOSAL
 
 CHANGES.md: [2.2.1 guards](../CHANGES.md#221-guards).
 
+See previous decisions: [DIJK-0020](99_DECISIONS.md#dijk-0020).
+
 CHANGES.md kind: **REPLACING** `required_signers`.
 
 Conway CDDL:
@@ -422,8 +424,11 @@ impl Deserialize for Guards {
 // replace
 //     pub(crate) required_signers: Option<Ed25519KeyHashes>,
 // with
+    // JSON field rename: old name `required_signers`, new name `guards`.
     pub(crate) guards: Option<Guards>,
 ```
+
+`TransactionBody` derives serde, so the JSON key also changes from `required_signers` to `guards`. The value takes the `Guards` form, `{ "KeyHashes": [...] }` or `{ "Credentials": [...] }`. Add no serde alias for `required_signers`.
 
 ```rust
 // rust/src/protocol_types/transaction_body.rs
@@ -534,6 +539,8 @@ Imports: none beyond `crate::*`. Relies on 01 type `BlsKey`. Later user: none in
 // add on PoolParams after vrf_keyhash
     pub(crate) bls_key: Option<Option<BlsKey>>,
 ```
+
+Open JSON decision: derived serde writes both `None` and `Some(None)` as `null`, so JSON loses an explicit `nil`. Choose a wrapper like `MaxPledgeLeverage` or a custom serde form before release.
 
 ```rust
 // rust/src/protocol_types/certificates/pool_registration.rs
@@ -666,6 +673,8 @@ Status: UNVERIFIED PROPOSAL
 
 CHANGES.md: [2.2.8.1 protocol_param_update](../CHANGES.md#2281-protocol_param_update).
 
+See previous decisions: [DIJK-0021](99_DECISIONS.md#dijk-0021).
+
 CHANGES.md kind: **EXPANDING**. Keys 0–33 stay. Keys 34–56 are **ADDING**.
 
 Conway CDDL: optional keys `0`–`11` and `16`–`33`. Highest Conway key is `? 33 : nonnegative_interval`.
@@ -681,14 +690,16 @@ Folder: existing modules. Edit:
 
 Add one `Option` field per new key. Key 53 is `nil / uint .size 4`, so omit, `nil`, and a number are distinct: store `Option<Option<u32>>`. Do not export that nested `Option` from WASM. Getter `has_peras_bootstrap_round` reports whether the key is present. Getter `peras_bootstrap_round` returns the number or `None` when the key is omitted or `nil`. Key 38 uses `Option<MaxPledgeLeverage>`, which already distinguishes omit from `nil`. `MaxPledgeLeverage` must derive `Hash` and `Ord` because `ProtocolParamUpdate` derives those traits.
 
-Imports: none beyond `crate::*`. Relies on 01 type `MaxPledgeLeverage`, and on existing `Slot32`, `u32`, `u16`, `UnitInterval`, `ExUnits`, and `Coin`. Key 36 uses `u32` with a decoder reject of `0`, or `NonZeroU32`, as in [00 2.2.8.1.2](00_NO_CHANGE.md#x-22812-positive_word32). Keys 37 and 50 use `UnitInterval` and reject a zero numerator or denominator, as in [00 2.2.8.1.4](00_NO_CHANGE.md#x-22814-positive_interval). Key 49 uses existing `Slot32`, as in [00 2.2.8.1.6](00_NO_CHANGE.md#x-22816-slot_interval). Later user: none in this file.
+Imports: none beyond `crate::*`. Relies on 01 type `MaxPledgeLeverage`, and on existing `Slot32`, `u32`, `u16`, `UnitInterval`, `ExUnits`, and `Coin`. Key 36 uses `u32` and rejects `0`, as in [00 2.2.8.1.2](00_NO_CHANGE.md#x-22812-positive_word32). Keys 37 and 50 use `UnitInterval` and reject a zero numerator or denominator, as in [00 2.2.8.1.4](00_NO_CHANGE.md#x-22814-positive_interval). Key 49 uses existing `Slot32`, as in [00 2.2.8.1.6](00_NO_CHANGE.md#x-22816-slot_interval). Later user: none in this file.
 
 ```rust
 // rust/src/protocol_types/protocol_param_update.rs
 // add after ref_script_coins_per_byte
     pub(crate) max_ref_script_size_per_block: Option<u32>,
     pub(crate) max_ref_script_size_per_tx: Option<u32>,
+    #[serde(default, deserialize_with = "deserialize_positive_word32")]
     pub(crate) ref_script_cost_stride: Option<u32>,
+    #[serde(default, deserialize_with = "deserialize_positive_interval")]
     pub(crate) ref_script_cost_multiplier: Option<UnitInterval>,
     pub(crate) max_pledge_leverage: Option<MaxPledgeLeverage>,
     pub(crate) min_pool_margin: Option<UnitInterval>,
@@ -702,6 +713,7 @@ Imports: none beyond `crate::*`. Relies on 01 type `MaxPledgeLeverage`, and on e
     pub(crate) max_endorser_block_ex_units: Option<ExUnits>,
     pub(crate) max_ref_script_size_per_endorser_block: Option<u32>,
     pub(crate) peras_min_candidate_block_age: Option<Slot32>,
+    #[serde(default, deserialize_with = "deserialize_positive_interval")]
     pub(crate) peras_healing_factor: Option<UnitInterval>,
     pub(crate) peras_certificate_boost: Option<u16>,
     pub(crate) peras_target_committee_size: Option<u16>,
@@ -711,7 +723,60 @@ Imports: none beyond `crate::*`. Relies on 01 type `MaxPledgeLeverage`, and on e
     pub(crate) minfee_ref_inputs_datum_byte: Option<Coin>,
 ```
 
-Add matching getters and setters on `impl ProtocolParamUpdate`, following `set_ref_script_coins_per_byte`. Existing setters take `&UnitInterval` or a scalar.
+Open JSON decision: derived serde writes both `None` and `Some(None)` of `peras_bootstrap_round` as `null`, so JSON loses an explicit `nil`. Choose a wrapper like `MaxPledgeLeverage` or a custom serde form before release.
+
+Keys 36, 37, and 50 share these checks across their setters, the CBOR decoder, and JSON decoding. `serde(default)` keeps an omitted JSON field loading as `None`.
+
+```rust
+// rust/src/protocol_types/protocol_param_update.rs
+impl ProtocolParamUpdate {
+    const MIN_POSITIVE: u32 = 1;
+
+    pub(crate) fn check_positive_word32(value: u32) -> Result<(), DeserializeError> {
+        if value < Self::MIN_POSITIVE {
+            return Err(DeserializeFailure::OutOfRange {
+                min: Self::MIN_POSITIVE as usize,
+                max: u32::MAX as usize,
+                found: value as usize,
+            }
+            .into());
+        }
+        Ok(())
+    }
+
+    pub(crate) fn check_positive_interval(value: &UnitInterval) -> Result<(), DeserializeError> {
+        if value.numerator().is_zero() || value.denominator().is_zero() {
+            return Err(DeserializeFailure::CustomError(String::from(
+                "positive_interval needs a nonzero numerator and denominator",
+            ))
+            .into());
+        }
+        Ok(())
+    }
+}
+
+fn deserialize_positive_word32<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<u32>, D::Error> {
+    let value = <Option<u32> as serde::Deserialize>::deserialize(deserializer)?;
+    if let Some(value) = value {
+        ProtocolParamUpdate::check_positive_word32(value).map_err(serde::de::Error::custom)?;
+    }
+    Ok(value)
+}
+
+fn deserialize_positive_interval<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<UnitInterval>, D::Error> {
+    let value = <Option<UnitInterval> as serde::Deserialize>::deserialize(deserializer)?;
+    if let Some(value) = &value {
+        ProtocolParamUpdate::check_positive_interval(value).map_err(serde::de::Error::custom)?;
+    }
+    Ok(value)
+}
+```
+
+Add matching getters and setters on `impl ProtocolParamUpdate`, following `set_ref_script_coins_per_byte`. Existing setters take `&UnitInterval` or a scalar. The setters for keys 36, 37, and 50 return `Result<(), JsError>` and reject zero.
 
 ```rust
 // rust/src/protocol_types/protocol_param_update.rs
@@ -729,15 +794,21 @@ Add matching getters and setters on `impl ProtocolParamUpdate`, following `set_r
         self.max_ref_script_size_per_tx
     }
 
-    pub fn set_ref_script_cost_stride(&mut self, ref_script_cost_stride: u32) {
+    pub fn set_ref_script_cost_stride(&mut self, ref_script_cost_stride: u32) -> Result<(), JsError> {
+        Self::check_positive_word32(ref_script_cost_stride)
+            .map_err(|e| e.annotate("ProtocolParamUpdate.ref_script_cost_stride"))?;
         self.ref_script_cost_stride = Some(ref_script_cost_stride);
+        Ok(())
     }
     pub fn ref_script_cost_stride(&self) -> Option<u32> {
         self.ref_script_cost_stride
     }
 
-    pub fn set_ref_script_cost_multiplier(&mut self, ref_script_cost_multiplier: &UnitInterval) {
+    pub fn set_ref_script_cost_multiplier(&mut self, ref_script_cost_multiplier: &UnitInterval) -> Result<(), JsError> {
+        Self::check_positive_interval(ref_script_cost_multiplier)
+            .map_err(|e| e.annotate("ProtocolParamUpdate.ref_script_cost_multiplier"))?;
         self.ref_script_cost_multiplier = Some(ref_script_cost_multiplier.clone());
+        Ok(())
     }
     pub fn ref_script_cost_multiplier(&self) -> Option<UnitInterval> {
         self.ref_script_cost_multiplier.clone()
@@ -827,8 +898,11 @@ Add matching getters and setters on `impl ProtocolParamUpdate`, following `set_r
         self.peras_min_candidate_block_age
     }
 
-    pub fn set_peras_healing_factor(&mut self, peras_healing_factor: &UnitInterval) {
+    pub fn set_peras_healing_factor(&mut self, peras_healing_factor: &UnitInterval) -> Result<(), JsError> {
+        Self::check_positive_interval(peras_healing_factor)
+            .map_err(|e| e.annotate("ProtocolParamUpdate.peras_healing_factor"))?;
         self.peras_healing_factor = Some(peras_healing_factor.clone());
+        Ok(())
     }
     pub fn peras_healing_factor(&self) -> Option<UnitInterval> {
         self.peras_healing_factor.clone()
@@ -1002,8 +1076,8 @@ Add deserialize locals and arms 34–56 in the same duplicate-key pattern as key
 | Key | Decoder |
 |---|---|
 | 34, 35, 40–42, 45, 46, 48 | `u32` |
-| 36 | `u32`, reject `0` |
-| 37, 50 | `UnitInterval`, reject zero parts. After `UnitInterval::deserialize`, fail if `numerator().is_zero()` or `denominator().is_zero()`. Current `UnitInterval` decode does not check that. |
+| 36 | `u32`, then `ProtocolParamUpdate::check_positive_word32` |
+| 37, 50 | `UnitInterval`, then `ProtocolParamUpdate::check_positive_interval`. Current `UnitInterval` decode does not check that. |
 | 38 | `MaxPledgeLeverage` |
 | 39, 44, 54 | `UnitInterval` |
 | 43, 51, 52 | `u16` via `unsigned_integer` then cast, or existing `u16` helpers if present |
@@ -1042,7 +1116,7 @@ Keep this entry. Ids 0–2 stay valid. Id 3 is new. After `LanguageKind::from_u6
 
 This expand also lets `Costmdls` store and decode a cost model at key 3. CHANGES.md [2.2.8.1.1 cost_models](../CHANGES.md#22811-cost_models) names that key. `Costmdls` already uses `Language` as the map key, so it needs no struct change after this entry. `language_views_encoding` already treats every non-v1 language like v2 and v3.
 
-Folder: existing modules. Edit `rust/src/protocol_types/plutus/language.rs`. The codec in `rust/src/serialization/plutus/language.rs` already calls `LanguageKind::from_u64` and `kind() as u64`.
+Folder: existing modules. Edit `rust/src/protocol_types/plutus/language.rs`. In the same change, edit `rust/src/lib.rs` and `rust/src/protocol_types/plutus/plutus_script.rs` for the hash namespace. The codec in `rust/src/serialization/plutus/language.rs` already calls `LanguageKind::from_u64` and `kind() as u64`.
 
 Imports: none. Relies on no new type. Later users: [2.3](#--23-transaction_witness_set), [2.4.1](#--241-auxiliary_data_map), [2.5](#--25-script), and `Costmdls`.
 
@@ -1074,6 +1148,10 @@ impl LanguageKind {
         Self(LanguageKind::PlutusV4)
     }
 ```
+
+Land `ScriptHashNamespace::PlutusScriptV4` and the `LanguageKind::PlutusV4` arm of `PlutusScript::script_namespace` together with this entry. Both are proposed in [2.5 script](#--25-script). `script_namespace` matches every `LanguageKind` variant, so `PlutusV4` alone does not compile.
+
+`PlutusScript::hash` prefixes the script bytes with that namespace value. The v4 namespace is `4`, so a v4 script hashes with the `"\x04"` tag, and `ScriptRef` writes tag 4 for it. `ScriptHashNamespace` has no exhaustive match, so the new variant needs no other arm.
 
 `Languages::list` currently returns v1 and v2 only. Leave that helper unchanged. Cost-model encode and decode follow `Language`.
 
@@ -1471,7 +1549,7 @@ pub enum ScriptHashNamespace {
 
 Serialize already writes `plutus_script.script_namespace()`. After the hash-namespace arm exists, v4 refs encode as tag 4, and `PlutusScript::hash` uses the `"\x04"` tag for v4 scripts. The `PlutusScript` CBOR codec and JSON form need no change.
 
-Land [2.6 language](#--26-language) first.
+Land `ScriptHashNamespace::PlutusScriptV4` and the `script_namespace` arm together with [2.6 language](#--26-language), because that match must stay exhaustive. The constructors and the `ScriptRef` arm can follow once [2.6 language](#--26-language) has landed.
 
 ---
 
