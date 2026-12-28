@@ -15,5 +15,6 @@ This folder is about the new protocol version.
   - [migration/02_COMPATIBLE_EXPAND.md](migration/02_COMPATIBLE_EXPAND.md) lists backward-compatible expansions of existing entities.
   - [migration/03_SERIALIZATION_VARIANCE.md](migration/03_SERIALIZATION_VARIANCE.md) lists entries where existing code already matches the format, but encoding and decoding must be updated.
   - [migration/04_INCOMPATIBLE_CHANGE.md](migration/04_INCOMPATIBLE_CHANGE.md) lists remaining changes where old bytes fail, or where old types are removed.
+  - [migration/20_BUILDERS.md](migration/20_BUILDERS.md) is a draft proposal for adapting builders to Dijkstra changes.
   - [migration/99_DECISIONS.md](migration/99_DECISIONS.md) is the append-only decision log.
 - [log.md](log.md) tracks human attention and effort through the migration.
