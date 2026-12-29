@@ -224,7 +224,7 @@ Imports: none beyond `crate::*`. Relies on no new type. Later user: [Transaction
 
 Dijkstra changes:
 
-- [2.2.1 guards](../CHANGES.md#221-guards) in [02](02_COMPATIBLE_EXPAND.md#--221-guards)
+- [2.2.1 guards](../CHANGES.md#221-guards) in [02](02_COMPATIBLE_EXPAND.md#x-221-guards)
 - [2.3.2.2 redeemer_tag](../CHANGES.md#2322-redeemer_tag) in [02](02_COMPATIBLE_EXPAND.md#--2322-redeemer_tag)
 - [2.2.4 required_top_level_guards](../CHANGES.md#224-required_top_level_guards) in [01](01_ZERO_CONFLICT.md#x-224-required_top_level_guards)
 
@@ -338,7 +338,7 @@ Imports: `use crate::*;` and `hashlink::LinkedHashMap`. Relies on 02 `Guards` an
 Dijkstra changes:
 
 - [2.2 transaction_body](../CHANGES.md#22-transaction_body), keys 24–27, in [02](02_COMPATIBLE_EXPAND.md#x-22-transaction_body)
-- [2.2.1 guards](../CHANGES.md#221-guards) in [02](02_COMPATIBLE_EXPAND.md#--221-guards)
+- [2.2.1 guards](../CHANGES.md#221-guards) in [02](02_COMPATIBLE_EXPAND.md#x-221-guards)
 - [2.2.3 sub_transactions](../CHANGES.md#223-sub_transactions) in [04](04_INCOMPATIBLE_CHANGE.md#--223-sub_transactions)
 - [2.2.4 required_top_level_guards](../CHANGES.md#224-required_top_level_guards), [2.2.5 direct_deposits](../CHANGES.md#225-direct_deposits), and [2.2.6 account_balance_intervals](../CHANGES.md#226-account_balance_intervals) in [01](01_ZERO_CONFLICT.md)
 - [2.2.7 starting_account_balance_intervals](../CHANGES.md#227-starting_account_balance_intervals) in [00](00_NO_CHANGE.md#x-227-starting_account_balance_intervals)
@@ -619,7 +619,7 @@ Dijkstra changes:
 
 - [2.2.3.2 sub_transaction_body](../CHANGES.md#2232-sub_transaction_body) in [04](04_INCOMPATIBLE_CHANGE.md#--2232-sub_transaction_body)
 - [2.2.3.1 sub_transaction](../CHANGES.md#2231-sub_transaction) in [04](04_INCOMPATIBLE_CHANGE.md#--2231-sub_transaction)
-- [2.2.1 guards](../CHANGES.md#221-guards) in [02](02_COMPATIBLE_EXPAND.md#--221-guards)
+- [2.2.1 guards](../CHANGES.md#221-guards) in [02](02_COMPATIBLE_EXPAND.md#x-221-guards)
 - [2.2.4 required_top_level_guards](../CHANGES.md#224-required_top_level_guards), [2.2.5 direct_deposits](../CHANGES.md#225-direct_deposits), and [2.2.6 account_balance_intervals](../CHANGES.md#226-account_balance_intervals) in [01](01_ZERO_CONFLICT.md)
 
 Entities: creates `SubTransaction`, `SubTransactionBody`, `TransactionWitnessSet`, and `ScriptDataHash`. Uses `TransactionInputs`, `TransactionOutput`, `Guards`, `RequiredTopLevelGuards`, `DirectDeposits`, `AccountBalanceIntervals`, `AuxiliaryData`, and `Costmdls`.

@@ -2337,7 +2337,7 @@ impl TransactionBuilder {
                 .transpose()?,
             script_data_hash: self.script_data_hash.clone(),
             collateral: self.collateral.inputs_option(),
-            required_signers: self.required_signers.to_option(),
+            guards: self.required_signers.to_option().map(|hashes| Guards::new_key_hashes(&hashes)),
             network_id: None,
             collateral_return: self.collateral_return.clone(),
             total_collateral: self.total_collateral.clone(),

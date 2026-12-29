@@ -1211,8 +1211,12 @@ pub(crate) fn has_transaction_body_set_tag(body: &TransactionBody) -> Result<Tra
             CborSetType::Untagged => has_no_tag = true,
         }
     });
-    body.required_signers.as_ref().map(|required_signers| {
-        match required_signers.get_set_type() {
+    body.guards.as_ref().map(|guards| {
+        let set_type = match &guards.0 {
+            GuardsEnum::KeyHashes(hashes) => hashes.get_set_type(),
+            GuardsEnum::Credentials(creds) => creds.get_set_type(),
+        };
+        match set_type {
             CborSetType::Tagged => has_tag = true,
             CborSetType::Untagged => has_no_tag = true,
         }

@@ -14,6 +14,7 @@ mod fixed_tx;
 use utils::*;
 mod metadata;
 mod transaction_body;
+mod guards;
 mod protocol_param_update;
 mod tx_inputs;
 mod credentials;

@@ -15,7 +15,7 @@ impl cbor_event::se::Serialize for TransactionBody {
                 + opt64_non_empty(&self.mint)
                 + opt64(&self.script_data_hash)
                 + opt64_non_empty(&self.collateral)
-                + opt64_non_empty(&self.required_signers)
+                + opt64_non_empty(&self.guards)
                 + opt64(&self.network_id)
                 + opt64(&self.collateral_return)
                 + opt64(&self.total_collateral)
@@ -79,7 +79,7 @@ impl cbor_event::se::Serialize for TransactionBody {
                 field.serialize(serializer)?;
             }
         }
-        if let Some(field) = &self.required_signers {
+        if let Some(field) = &self.guards {
             if !field.is_none_or_empty() {
                 serializer.write_unsigned_integer(14)?;
                 field.serialize(serializer)?;
@@ -169,7 +169,7 @@ impl Deserialize for TransactionBody {
             let mut mint = None;
             let mut script_data_hash = None;
             let mut collateral = None;
-            let mut required_signers = None;
+            let mut guards = None;
             let mut network_id = None;
             let mut collateral_return = None;
             let mut total_collateral = None;
@@ -332,15 +332,15 @@ impl Deserialize for TransactionBody {
                             );
                         }
                         14 => {
-                            if required_signers.is_some() {
+                            if guards.is_some() {
                                 return Err(DeserializeFailure::DuplicateKey(Key::Uint(14)).into());
                             }
-                            required_signers = Some(
+                            guards = Some(
                                 (|| -> Result<_, DeserializeError> {
                                     read_len.read_elems(1)?;
-                                    Ok(Ed25519KeyHashes::deserialize(raw)?)
+                                    Ok(Guards::deserialize(raw)?)
                                 })()
-                                    .map_err(|e| e.annotate("required_signers"))?,
+                                    .map_err(|e| e.annotate("guards"))?,
                             );
                         }
                         15 => {
@@ -542,7 +542,7 @@ impl Deserialize for TransactionBody {
                 mint,
                 script_data_hash,
                 collateral,
-                required_signers,
+                guards,
                 network_id,
                 collateral_return,
                 total_collateral,

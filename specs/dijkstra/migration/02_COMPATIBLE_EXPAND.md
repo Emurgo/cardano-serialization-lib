@@ -1,4 +1,4 @@
-# Compatible expand changes (9/9 verified ; 1/9 done)
+# Compatible expand changes (9/9 verified ; 2/9 done)
 
 A change belongs here only when implementing it edits an existing protocol type, field, constructor, or function, and only by expanding that entity. Both the old Conway encoding and the new Dijkstra encoding of that entity must still parse into the expanded version.
 
@@ -85,14 +85,14 @@ Dijkstra CDDL adds:
 
 and changes key 14 to `guards`.
 
-Keep this entry for keys 24–27 only. A Conway body omits those keys and still parses after the map decoder accepts them. A Dijkstra body that adds only those optional keys also parses. Key 14 stays `required_signers` in this entry. A Dijkstra body whose key 14 is a credential ordered set needs [2.2.1](#--221-guards). Key 23 stays out. Nested CHANGING encodings on outputs, certificates, and `proposal_procedures` stay out.
+Keep this entry for keys 24–27 only. A Conway body omits those keys and still parses after the map decoder accepts them. A Dijkstra body that adds only those optional keys also parses. Key 14 stays `required_signers` in this entry. A Dijkstra body whose key 14 is a credential ordered set needs [2.2.1](#x-221-guards). Key 23 stays out. Nested CHANGING encodings on outputs, certificates, and `proposal_procedures` stay out.
 
 Folder: existing modules. Edit:
 
 - `rust/src/protocol_types/transaction_body.rs`
 - `rust/src/serialization/transaction_body.rs`
 
-Add four optional fields on `TransactionBody`. Keep `required_signers` until [2.2.1](#--221-guards). Add getters and setters in the same pattern as `set_donation`. Initialize the new fields to `None` in `new_tx_body`.
+Add four optional fields on `TransactionBody`. Keep `required_signers` until [2.2.1](#x-221-guards). Add getters and setters in the same pattern as `set_donation`. Initialize the new fields to `None` in `new_tx_body`.
 
 Imports: none beyond `crate::*`. Relies on 01 types `RequiredTopLevelGuards`, `DirectDeposits`, and `AccountBalanceIntervals`. Key 27 uses `AccountBalanceIntervals`, as in [00 2.2.7](00_NO_CHANGE.md#x-227-starting_account_balance_intervals). Later user: nested `sub_transaction_body` keys 24–26, after those types exist.
 
@@ -281,9 +281,9 @@ Imports: none beyond `crate::*`. Relies on 01 types `RequiredTopLevelGuards`, `D
 
 ---
 
-## [ ] 2.2.1 guards
+## [x] 2.2.1 guards
 
-Status: VERIFIED PROPOSAL
+Status: VERIFIED DONE
 
 CHANGES.md: [2.2.1 guards](../CHANGES.md#221-guards).
 

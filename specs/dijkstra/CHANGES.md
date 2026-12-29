@@ -341,7 +341,7 @@ Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE
 
 ### 2.2.1 guards
 
-Verified proposal in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#--221-guards)
+Verified done in [02_compatible_expand](migration/02_COMPATIBLE_EXPAND.md#x-221-guards)
 
 **REPLACING** `required_signers`.
 

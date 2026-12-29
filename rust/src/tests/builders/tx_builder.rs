@@ -4437,7 +4437,7 @@ fn test_required_signers() {
     let mut tx_builder = fake_reallistic_tx_builder();
     tx_builder.set_fee(&BigNum(42));
     let tx1: TransactionBody = tx_builder.build().unwrap();
-    assert!(tx1.required_signers.is_none());
+    assert!(tx1.guards.is_none());
 
     let s1 = fake_key_hash(1);
     let s2 = fake_key_hash(22);
@@ -4448,9 +4448,9 @@ fn test_required_signers() {
     tx_builder.add_required_signer(&s2);
 
     let tx1: TransactionBody = tx_builder.build().unwrap();
-    assert!(tx1.required_signers.is_some());
+    assert!(tx1.required_signers().is_some());
 
-    let rs: Ed25519KeyHashes = tx1.required_signers.unwrap();
+    let rs: Ed25519KeyHashes = tx1.required_signers().unwrap();
     assert_eq!(rs.len(), 3);
     assert!(rs.contains(&s1));
     assert!(rs.contains(&s2));

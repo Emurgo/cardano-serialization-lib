@@ -15,7 +15,8 @@ pub struct TransactionBody {
     pub(crate) mint: Option<Mint>,
     pub(crate) script_data_hash: Option<ScriptDataHash>,
     pub(crate) collateral: Option<TransactionInputs>,
-    pub(crate) required_signers: Option<Ed25519KeyHashes>,
+    // JSON field rename: old name `required_signers`, new name `guards`.
+    pub(crate) guards: Option<Guards>,
     pub(crate) network_id: Option<NetworkId>,
     pub(crate) collateral_return: Option<TransactionOutput>,
     pub(crate) total_collateral: Option<Coin>,
@@ -175,12 +176,22 @@ impl TransactionBody {
         self.collateral.clone()
     }
 
+    /// Use `.set_guards` instead starting with Dijkstra.
     pub fn set_required_signers(&mut self, required_signers: &Ed25519KeyHashes) {
-        self.required_signers = Some(required_signers.clone())
+        self.guards = Some(Guards::new_key_hashes(required_signers));
     }
 
+    /// Use `.guards` instead starting with Dijkstra.
     pub fn required_signers(&self) -> Option<Ed25519KeyHashes> {
-        self.required_signers.clone()
+        self.guards.as_ref().and_then(|guards| guards.key_hashes())
+    }
+
+    pub fn set_guards(&mut self, guards: &Guards) {
+        self.guards = Some(guards.clone());
+    }
+
+    pub fn guards(&self) -> Option<Guards> {
+        self.guards.clone()
     }
 
     pub fn set_network_id(&mut self, network_id: &NetworkId) {
@@ -321,7 +332,7 @@ impl TransactionBody {
             mint: None,
             script_data_hash: None,
             collateral: None,
-            required_signers: None,
+            guards: None,
             network_id: None,
             collateral_return: None,
             total_collateral: None,

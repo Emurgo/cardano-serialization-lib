@@ -18,7 +18,7 @@ Each subsection below:
 
 Land order follows dependencies: a type or tighten appears above the entry that uses it.
 
-Land [01](01_ZERO_CONFLICT.md) `HeaderVersionInfo`, `EbReferencesAnnouncement`, and `BlockBody` before the header and block entries in this file. Land [02 `guards`](02_COMPATIBLE_EXPAND.md#--221-guards) before [2.2.3.2 sub_transaction_body](#--2232-sub_transaction_body). Land 01 `RequiredTopLevelGuards`, `DirectDeposits`, and `AccountBalanceIntervals` before that body as well. Nested body, certificate, output, witness, and redeemer entries can land on their own.
+Land [01](01_ZERO_CONFLICT.md) `HeaderVersionInfo`, `EbReferencesAnnouncement`, and `BlockBody` before the header and block entries in this file. Land [02 `guards`](02_COMPATIBLE_EXPAND.md#x-221-guards) before [2.2.3.2 sub_transaction_body](#--2232-sub_transaction_body). Land 01 `RequiredTopLevelGuards`, `DirectDeposits`, and `AccountBalanceIntervals` before that body as well. Nested body, certificate, output, witness, and redeemer entries can land on their own.
 
 New entries start as `UNVERIFIED PROPOSAL`.
 
@@ -713,7 +713,7 @@ mod sub_transaction_body;
 
 Follow the `TransactionBody` map codec in `rust/src/serialization/transaction_body.rs`. Require keys 0 and 1. Key 0 is `set<transaction_input>`, so an empty input set is valid. Reject keys 2, 13, 16, 17, 23, and 27 as unknown. Store key 14 as `Option<Guards>`. Map key 21 to `current_treasury_value` and key 22 to `donation`, same as `TransactionBody`. Store keys 24–26 as the 01 map types.
 
-Imports: `use crate::*;`. Relies on [02 `guards`](02_COMPATIBLE_EXPAND.md#--221-guards), 01 `RequiredTopLevelGuards`, `DirectDeposits`, and `AccountBalanceIntervals`, and existing input, output, cert, withdrawal, mint, and governance types. Later user: [2.2.3.1 sub_transaction](#--2231-sub_transaction).
+Imports: `use crate::*;`. Relies on [02 `guards`](02_COMPATIBLE_EXPAND.md#x-221-guards), 01 `RequiredTopLevelGuards`, `DirectDeposits`, and `AccountBalanceIntervals`, and existing input, output, cert, withdrawal, mint, and governance types. Later user: [2.2.3.1 sub_transaction](#--2231-sub_transaction).
 
 ```rust
 // rust/src/protocol_types/sub_transaction_body.rs
@@ -889,7 +889,7 @@ impl SubTransactionBody {
 
 The serialize map length counts keys 0 and 1 plus each present optional key. Deserialize uses the same duplicate-key and unknown-key pattern as `TransactionBody`, and fails if key 0 or key 1 is missing. Do not require fee. A later builder can wrap this type the same way `TransactionBuilder` wraps `TransactionBody`. This entry does not add that builder.
 
-Land [02 `guards`](02_COMPATIBLE_EXPAND.md#--221-guards) and the 01 maps for keys 24–26 first. Leave `TransactionBody` unchanged in this entry.
+Land [02 `guards`](02_COMPATIBLE_EXPAND.md#x-221-guards) and the 01 maps for keys 24–26 first. Leave `TransactionBody` unchanged in this entry.
 
 ---
 
