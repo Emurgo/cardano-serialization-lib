@@ -19,3 +19,4 @@ pub mod account_balance_intervals;
 pub mod max_pledge_leverage;
 mod guards;
 
+mod vrf_cert;

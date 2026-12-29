@@ -98,7 +98,7 @@ Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE
 
 #### 1.1.1.1 vrf_cert
 
-Verified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE.md#--1111-vrf_cert)
+Verified done in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE.md#x-1111-vrf_cert)
 
 **CHANGING.** First element was unconstrained `bytes`. Dijkstra requires `bytes .size 64`.
 

@@ -1,4 +1,4 @@
-# Incompatible changes (1/14 verified ; 0/14 done)
+# Incompatible changes (1/14 verified ; 1/14 done)
 
 This spec is for remaining CHANGES.md entries that are not covered by [00 no change](00_NO_CHANGE.md), [01 zero conflict](01_ZERO_CONFLICT.md), [02 compatible expand](02_COMPATIBLE_EXPAND.md), or [03 serialization variance](03_SERIALIZATION_VARIANCE.md). These are changes where the existing encoding or type cannot keep accepting the old bytes, or where old types are removed.
 
@@ -26,9 +26,9 @@ See previous decisions: [DIJK-0004](99_DECISIONS.md#dijk-0004).
 
 ---
 
-## [ ] 1.1.1.1 vrf_cert
+## [x] 1.1.1.1 vrf_cert
 
-Status: VERIFIED PROPOSAL
+Status: VERIFIED DONE
 
 CHANGES.md: [1.1.1.1 vrf_cert](../CHANGES.md#1111-vrf_cert).
 
@@ -211,7 +211,7 @@ Current serialize always writes length 15. That count matches the older two-VRF 
 
 Deprecated `new` can stay on the Conway path, or convert `ProtocolVersion` into `HeaderVersionInfo` if one constructor remains.
 
-Imports: none beyond `crate::*`. Relies on [1.1.1.1](#--1111-vrf_cert), [01 `HeaderVersionInfo`](01_ZERO_CONFLICT.md#x-1112-header_version_info), and 01 `EbReferencesAnnouncement`. Later user: Dijkstra `Header`, then [1. block](#--1-block).
+Imports: none beyond `crate::*`. Relies on [1.1.1.1](#x-1111-vrf_cert), [01 `HeaderVersionInfo`](01_ZERO_CONFLICT.md#x-1112-header_version_info), and 01 `EbReferencesAnnouncement`. Later user: Dijkstra `Header`, then [1. block](#--1-block).
 
 ```rust
 // rust/src/protocol_types/block/header_body.rs
@@ -316,7 +316,7 @@ Imports: none beyond `crate::*`. Relies on [1.1.1.1](#--1111-vrf_cert), [01 `Hea
 
 Historical Conway headers need the current decoder, which stops after `protocol_version`. Keep that path for pre-Dijkstra eras. That Conway path can keep `ProtocolVersion`. `VersionedBlock` already carries `era_code`. Era 7 is Conway. Add a Dijkstra era arm that uses this header codec. Do not make one `HeaderBody` decoder guess the era from leftover bytes alone: a Conway header ends after field 9, and a Dijkstra header always carries fields 10 and 11.
 
-Land [1.1.1.1](#--1111-vrf_cert), 01 `HeaderVersionInfo`, and 01 `EbReferencesAnnouncement` first.
+Land [1.1.1.1](#x-1111-vrf_cert), 01 `HeaderVersionInfo`, and 01 `EbReferencesAnnouncement` first.
 
 ---
 
