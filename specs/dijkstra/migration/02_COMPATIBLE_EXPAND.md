@@ -1,4 +1,4 @@
-# Compatible expand changes (9/9 verified ; 0/9 done)
+# Compatible expand changes (9/9 verified ; 1/9 done)
 
 A change belongs here only when implementing it edits an existing protocol type, field, constructor, or function, and only by expanding that entity. Both the old Conway encoding and the new Dijkstra encoding of that entity must still parse into the expanded version.
 
@@ -30,15 +30,15 @@ These CHANGES.md sections stay out:
 - [2.2.2.3 pool_registration_cert](../CHANGES.md#2223-pool_registration_cert): the cert tag stays; the expand is [2.2.2.3.1](#--22231-pool_params)
 - [2.2.8.1.1 cost_models](../CHANGES.md#22811-cost_models): `Costmdls` already keys by `Language`; naming key 3 is the language expand in [2.5 and 2.6](#--25-script-and-26-language)
 
-Key 23 `sub_transactions` on `transaction_body` stays out of [2.2](#--22-transaction_body). Adding keys 24–27 does not need that type.
+Key 23 `sub_transactions` on `transaction_body` stays out of [2.2](#x-22-transaction_body). Adding keys 24–27 does not need that type.
 
 See previous decisions: [DIJK-0002](99_DECISIONS.md#dijk-0002).
 
 ---
 
-## [ ] 2.2 transaction_body
+## [x] 2.2 transaction_body
 
-Status: VERIFIED PROPOSAL
+Status: VERIFIED DONE
 
 CHANGES.md: [2.2 transaction_body](../CHANGES.md#22-transaction_body).
 

@@ -20,6 +20,8 @@ New done entries are added at the top with the next number, written as literal t
 
 ## done
 
+39\. Implemented spec entry: 02 2.2 transaction_body
+
 38\. Implemented spec entry: 01 2.2.8.1.5 max_pledge_leverage
 
 37\. Remaining 02 and 03 spec entries marked verified (2026-12-28)

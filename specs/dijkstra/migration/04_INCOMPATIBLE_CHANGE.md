@@ -1044,7 +1044,7 @@ and `transaction_body` gains `? 23 : sub_transactions`.
 
 Keep this entry. Defining `SubTransactions` is a new ordered set. Adding optional key 23 edits existing `TransactionBody`. Current body decode treats key 23 as unknown and fails. A Conway body omits key 23 and still parses after the decoder accepts that key. An empty set is invalid.
 
-[02 `transaction_body`](02_COMPATIBLE_EXPAND.md#--22-transaction_body) adds keys 24–27 only. Key 23 stayed out of that entry.
+[02 `transaction_body`](02_COMPATIBLE_EXPAND.md#x-22-transaction_body) adds keys 24–27 only. Key 23 stayed out of that entry.
 
 Folder: new collection modules, then edit the body.
 
@@ -1229,7 +1229,7 @@ impl Deserialize for SubTransactions {
 
 Deserialize: skip optional set tag, record tagged or untagged form, read the array, reject a duplicate `SubTransaction`, reject an empty list. Serialize writes tag 258 only when `cbor_set_type` is `Tagged`.
 
-On `TransactionBody`, add `sub_transactions: Option<SubTransactions>`, getters and setters, serialize key 23 when present and nonempty, count that key in the map length, and deserialize key 23. Current decode ends optional keys at 22 and treats 23 as unknown. Key 23 on a body that omits it still parses after the decoder accepts the key. [02 `transaction_body`](02_COMPATIBLE_EXPAND.md#--22-transaction_body) adds keys 24–27. If that entry has already landed, add key 23 beside those fields.
+On `TransactionBody`, add `sub_transactions: Option<SubTransactions>`, getters and setters, serialize key 23 when present and nonempty, count that key in the map length, and deserialize key 23. Current decode accepts keys 24–27 and treats 23 as unknown. Key 23 on a body that omits it still parses after the decoder accepts the key. [02 `transaction_body`](02_COMPATIBLE_EXPAND.md#x-22-transaction_body) adds keys 24–27. If that entry has already landed, add key 23 beside those fields.
 
 ```rust
 // rust/src/serialization/transaction_body.rs

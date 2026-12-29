@@ -1850,7 +1850,7 @@ impl JsonSchema for DirectDeposits {
 }
 ```
 
-`DirectDeposits` does not check that the map has entries. Transaction building validates emptiness later, in [20 `TransactionBuilder`](20_BUILDERS.md#transactionbuilder). When key 25 is wired in [02 `transaction_body`](02_COMPATIBLE_EXPAND.md#--22-transaction_body), body encoding omits key 25 for an empty map. The standalone serializers skip validation, so an empty `DirectDeposits` encodes as `a0` in CBOR and `{}` in JSON. The generated JSON schema has no `minProperties`.
+`DirectDeposits` does not check that the map has entries. Transaction building validates emptiness later, in [20 `TransactionBuilder`](20_BUILDERS.md#transactionbuilder). When key 25 is wired in [02 `transaction_body`](02_COMPATIBLE_EXPAND.md#x-22-transaction_body), body encoding omits key 25 for an empty map. The standalone serializers skip validation, so an empty `DirectDeposits` encodes as `a0` in CBOR and `{}` in JSON. The generated JSON schema has no `minProperties`.
 
 JSON is an object keyed by the bech32 reward address. Both JSON encoding and decoding sort entries by `RewardAddress` order: network first, then script credentials before key credentials, then hash bytes. A JSON round trip can therefore reorder the map. JSON decoding keeps the last value for a duplicate key. Both behaviors match `Withdrawals`.
 
@@ -2240,7 +2240,7 @@ impl JsonSchema for AccountBalanceIntervals {
 }
 ```
 
-`AccountBalanceIntervals` does not check that the map has entries. Transaction building validates emptiness later, in [20 `TransactionBuilder`](20_BUILDERS.md#transactionbuilder). When keys 26 and 27 are wired in [02 `transaction_body`](02_COMPATIBLE_EXPAND.md#--22-transaction_body), body encoding omits either key for an empty map. The standalone serializers skip validation, so an empty `AccountBalanceIntervals` encodes as `a0` in CBOR and `{}` in JSON. The generated JSON schema has no `minProperties`.
+`AccountBalanceIntervals` does not check that the map has entries. Transaction building validates emptiness later, in [20 `TransactionBuilder`](20_BUILDERS.md#transactionbuilder). When keys 26 and 27 are wired in [02 `transaction_body`](02_COMPATIBLE_EXPAND.md#x-22-transaction_body), body encoding omits either key for an empty map. The standalone serializers skip validation, so an empty `AccountBalanceIntervals` encodes as `a0` in CBOR and `{}` in JSON. The generated JSON schema has no `minProperties`.
 
 JSON encoding and decoding sort entries by `RewardAddress` order, and JSON decoding keeps the last value for a duplicate key. Both behaviors match `DirectDeposits`.
 

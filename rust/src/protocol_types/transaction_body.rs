@@ -24,6 +24,10 @@ pub struct TransactionBody {
     pub(crate) voting_proposals: Option<VotingProposals>,
     pub(crate) donation: Option<Coin>,
     pub(crate) current_treasury_value: Option<Coin>,
+    pub(crate) required_top_level_guards: Option<RequiredTopLevelGuards>,
+    pub(crate) direct_deposits: Option<DirectDeposits>,
+    pub(crate) account_balance_intervals: Option<AccountBalanceIntervals>,
+    pub(crate) starting_account_balance_intervals: Option<AccountBalanceIntervals>,
 }
 
 impl_to_from!(TransactionBody);
@@ -235,6 +239,47 @@ impl TransactionBody {
         self.current_treasury_value.clone()
     }
 
+    pub fn set_required_top_level_guards(
+        &mut self,
+        required_top_level_guards: &RequiredTopLevelGuards,
+    ) {
+        self.required_top_level_guards = Some(required_top_level_guards.clone());
+    }
+
+    pub fn required_top_level_guards(&self) -> Option<RequiredTopLevelGuards> {
+        self.required_top_level_guards.clone()
+    }
+
+    pub fn set_direct_deposits(&mut self, direct_deposits: &DirectDeposits) {
+        self.direct_deposits = Some(direct_deposits.clone());
+    }
+
+    pub fn direct_deposits(&self) -> Option<DirectDeposits> {
+        self.direct_deposits.clone()
+    }
+
+    pub fn set_account_balance_intervals(
+        &mut self,
+        account_balance_intervals: &AccountBalanceIntervals,
+    ) {
+        self.account_balance_intervals = Some(account_balance_intervals.clone());
+    }
+
+    pub fn account_balance_intervals(&self) -> Option<AccountBalanceIntervals> {
+        self.account_balance_intervals.clone()
+    }
+
+    pub fn set_starting_account_balance_intervals(
+        &mut self,
+        starting_account_balance_intervals: &AccountBalanceIntervals,
+    ) {
+        self.starting_account_balance_intervals = Some(starting_account_balance_intervals.clone());
+    }
+
+    pub fn starting_account_balance_intervals(&self) -> Option<AccountBalanceIntervals> {
+        self.starting_account_balance_intervals.clone()
+    }
+
     /// !!! DEPRECATED !!!
     /// This constructor uses outdated slot number format for the ttl value.
     /// Use `.new_tx_body` and then `.set_ttl` instead
@@ -285,6 +330,10 @@ impl TransactionBody {
             voting_proposals: None,
             donation: None,
             current_treasury_value: None,
+            required_top_level_guards: None,
+            direct_deposits: None,
+            account_balance_intervals: None,
+            starting_account_balance_intervals: None,
         }
     }
 }

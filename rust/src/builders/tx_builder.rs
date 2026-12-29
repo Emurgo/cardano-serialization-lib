@@ -2346,6 +2346,10 @@ impl TransactionBuilder {
             voting_proposals: self.voting_proposals.as_ref().map(|x| x.build()),
             donation: self.donation.clone(),
             current_treasury_value: self.current_treasury_value.clone(),
+            required_top_level_guards: None,
+            direct_deposits: None,
+            account_balance_intervals: None,
+            starting_account_balance_intervals: None,
         };
         // we must build a tx with fake data (of correct size) to check the final Transaction size
         let full_tx = fake_full_tx(self, built)?;

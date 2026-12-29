@@ -66,7 +66,7 @@ pub struct AccountBalanceIntervals(pub(crate) LinkedHashMap<RewardAddress, Accou
 
 The codec in `rust/src/serialization/account_balance_intervals.rs` and the JSON form of `AccountBalanceIntervals` already read and write this map. `new`, CBOR decoding, and JSON decoding accept an empty map. Transaction building validates emptiness in [20 `TransactionBuilder`](20_BUILDERS.md#transactionbuilder), and body encoding omits key 27 for an empty map.
 
-Only the top-level body carries this field. The API that makes sense is a setter `.set_starting_account_balance_intervals(AccountBalanceIntervals)`, which names the role of the map in the method and takes the shared type. Parent CHANGES.md [2.2 transaction_body](../CHANGES.md#22-transaction_body) is CHANGING and EXPANDING, so adding body key 27 stays out of this section. [02 `transaction_body`](02_COMPATIBLE_EXPAND.md#--22-transaction_body) adds that setter.
+Only the top-level body carries this field. The API that makes sense is a setter `.set_starting_account_balance_intervals(AccountBalanceIntervals)`, which names the role of the map in the method and takes the shared type. Parent CHANGES.md [2.2 transaction_body](../CHANGES.md#22-transaction_body) is CHANGING and EXPANDING, so adding body key 27 stays out of this section. [02 `transaction_body`](02_COMPATIBLE_EXPAND.md#x-22-transaction_body) adds that setter.
 
 Leave `AccountBalanceIntervals` unchanged here.
 

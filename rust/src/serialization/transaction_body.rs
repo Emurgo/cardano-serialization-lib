@@ -23,7 +23,11 @@ impl cbor_event::se::Serialize for TransactionBody {
                 + opt64_non_empty(&self.voting_procedures)
                 + opt64_non_empty(&self.voting_proposals)
                 + opt64(&self.donation)
-                + opt64(&self.current_treasury_value),
+                + opt64(&self.current_treasury_value)
+                + opt64_non_empty(&self.required_top_level_guards)
+                + opt64_non_empty(&self.direct_deposits)
+                + opt64_non_empty(&self.account_balance_intervals)
+                + opt64_non_empty(&self.starting_account_balance_intervals),
         ))?;
         serializer.write_unsigned_integer(0)?;
         self.inputs.serialize(serializer)?;
@@ -119,6 +123,30 @@ impl cbor_event::se::Serialize for TransactionBody {
             serializer.write_unsigned_integer(22)?;
             field.serialize(serializer)?;
         }
+        if let Some(field) = &self.required_top_level_guards {
+            if !field.is_none_or_empty() {
+                serializer.write_unsigned_integer(24)?;
+                field.serialize(serializer)?;
+            }
+        }
+        if let Some(field) = &self.direct_deposits {
+            if !field.is_none_or_empty() {
+                serializer.write_unsigned_integer(25)?;
+                field.serialize(serializer)?;
+            }
+        }
+        if let Some(field) = &self.account_balance_intervals {
+            if !field.is_none_or_empty() {
+                serializer.write_unsigned_integer(26)?;
+                field.serialize(serializer)?;
+            }
+        }
+        if let Some(field) = &self.starting_account_balance_intervals {
+            if !field.is_none_or_empty() {
+                serializer.write_unsigned_integer(27)?;
+                field.serialize(serializer)?;
+            }
+        }
         Ok(serializer)
     }
 }
@@ -150,6 +178,10 @@ impl Deserialize for TransactionBody {
             let mut voting_proposals = None;
             let mut current_treasury_value = None;
             let mut donation = None;
+            let mut required_top_level_guards = None;
+            let mut direct_deposits = None;
+            let mut account_balance_intervals = None;
+            let mut starting_account_balance_intervals = None;
             let mut read = 0;
             while match len {
                 cbor_event::Len::Len(n) => read < n as usize,
@@ -407,6 +439,54 @@ impl Deserialize for TransactionBody {
                                     .map_err(|e| e.annotate("donation"))?,
                             );
                         }
+                        24 => {
+                            if required_top_level_guards.is_some() {
+                                return Err(DeserializeFailure::DuplicateKey(Key::Uint(24)).into());
+                            }
+                            required_top_level_guards = Some(
+                                (|| -> Result<_, DeserializeError> {
+                                    read_len.read_elems(1)?;
+                                    Ok(RequiredTopLevelGuards::deserialize(raw)?)
+                                })()
+                                    .map_err(|e| e.annotate("required_top_level_guards"))?,
+                            );
+                        }
+                        25 => {
+                            if direct_deposits.is_some() {
+                                return Err(DeserializeFailure::DuplicateKey(Key::Uint(25)).into());
+                            }
+                            direct_deposits = Some(
+                                (|| -> Result<_, DeserializeError> {
+                                    read_len.read_elems(1)?;
+                                    Ok(DirectDeposits::deserialize(raw)?)
+                                })()
+                                    .map_err(|e| e.annotate("direct_deposits"))?,
+                            );
+                        }
+                        26 => {
+                            if account_balance_intervals.is_some() {
+                                return Err(DeserializeFailure::DuplicateKey(Key::Uint(26)).into());
+                            }
+                            account_balance_intervals = Some(
+                                (|| -> Result<_, DeserializeError> {
+                                    read_len.read_elems(1)?;
+                                    Ok(AccountBalanceIntervals::deserialize(raw)?)
+                                })()
+                                    .map_err(|e| e.annotate("account_balance_intervals"))?,
+                            );
+                        }
+                        27 => {
+                            if starting_account_balance_intervals.is_some() {
+                                return Err(DeserializeFailure::DuplicateKey(Key::Uint(27)).into());
+                            }
+                            starting_account_balance_intervals = Some(
+                                (|| -> Result<_, DeserializeError> {
+                                    read_len.read_elems(1)?;
+                                    Ok(AccountBalanceIntervals::deserialize(raw)?)
+                                })()
+                                    .map_err(|e| e.annotate("starting_account_balance_intervals"))?,
+                            );
+                        }
                         unknown_key => {
                             return Err(
                                 DeserializeFailure::UnknownKey(Key::Uint(unknown_key)).into()
@@ -471,6 +551,10 @@ impl Deserialize for TransactionBody {
                 voting_proposals,
                 donation,
                 current_treasury_value,
+                required_top_level_guards,
+                direct_deposits,
+                account_balance_intervals,
+                starting_account_balance_intervals,
             })
         })()
             .map_err(|e| e.annotate("TransactionBody"))
