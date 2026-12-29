@@ -152,7 +152,7 @@ Copy `ProtocolVersion` from `rust/src/lib.rs` and its codec from `rust/src/seria
 
 The `HeaderVersionInfo` declaration must include comments and docs. Those comments must say how this type is semantically different from `ProtocolVersion`. Conway and earlier eras already used this slot for the same meaning. Dijkstra only reflects that existing meaning in the type and method names. `ProtocolVersion` remains the era protocol version used by hard-fork actions. Link [CIP-0164](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0164), [CIP-0203](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0203), and especially [ledger issue 5763](https://github.com/IntersectMBO/cardano-ledger/issues/5763).
 
-Imports: `use crate::*;`. Relies on existing `u32`. Later user: Dijkstra `HeaderBody` field 9.
+Imports: `use crate::*;`. Relies on existing `u32`. Later user: `HeaderBody` field 9.
 
 ```rust
 // rust/src/protocol_types/block/header_version_info.rs

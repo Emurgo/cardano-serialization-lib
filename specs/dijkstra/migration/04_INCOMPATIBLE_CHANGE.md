@@ -57,7 +57,7 @@ Current type stores `output` as `Vec<u8>` and checks only `PROOF_LEN`. `VRFCert:
 
 Add `OUTPUT_LEN = 64`. Reject any other output length in `new` and in deserialize, same pattern as the proof check.
 
-Imports: none beyond `crate::*`. Relies on no new type. Later user: Dijkstra `HeaderBody` field 5.
+Imports: none beyond `crate::*`. Relies on no new type. Later user: `HeaderBody` field 5.
 
 ```rust
 // rust/src/protocol_types/crypto/vrf_cert.rs
@@ -152,7 +152,7 @@ header_body =
   ]
 ```
 
-Keep this entry. Field 9 stays a 2-tuple of `uint .size 4`. The slot changes to a binary-compatible but different type: [01 `HeaderVersionInfo`](01_ZERO_CONFLICT.md#x-1112-header_version_info). See [DIJK-0005](99_DECISIONS.md#dijk-0005). The incompatible part is the two trailing fields. A Conway header ends after field 9. A Dijkstra decoder that requires fields 10 and 11 rejects that header. A Conway decoder that stops after field 9 rejects a Dijkstra header, or leaves the extra items unread.
+Keep this entry. Field 9 stays a 2-tuple of `uint .size 4`. The slot changes to a binary-compatible but different type: [01 `HeaderVersionInfo`](01_ZERO_CONFLICT.md#x-1112-header_version_info). See [DIJK-0005](99_DECISIONS.md#dijk-0005). The two layouts differ in the two trailing fields. A Conway header ends after field 9. A Dijkstra header always carries fields 10 and 11. One `HeaderBody` type now holds both layouts and records which one it uses in `serialization_format`. See [DIJK-0027](99_DECISIONS.md#dijk-0027).
 
 `Header` itself stays `[header_body, body_signature]`. CHANGES.md [1.1 header](../CHANGES.md#11-header) is a parent whose own tuple did not change.
 
@@ -160,67 +160,103 @@ Folder: existing modules. Edit:
 
 - `rust/src/protocol_types/block/header_body.rs`
 - `rust/src/serialization/block/header_body.rs`
+- `rust/src/tests/serialization/general.rs`, where `test_header_body_roundtrip` builds a `HeaderBody` literal
 
 Current `HeaderBody` stores `protocol_version: ProtocolVersion`. Constructors `new` and `new_headerbody` take that value. Getter `protocol_version` returns it. Serialize writes array length 15 and embeds `protocol_version` as two integers. Deserialize reads `protocol_version` after `operational_cert` and stops.
 
-See previous decisions: [DIJK-0005](99_DECISIONS.md#dijk-0005). On the Dijkstra `HeaderBody`, store `header_version_info: HeaderVersionInfo`. Add getter `header_version_info` that returns that type. Keep getter `protocol_version`, marked deprecated. It converts the stored `header_version_info` into `ProtocolVersion`: major from `highest_supported_major_version`, minor from `self_reported_software_tag`. Dijkstra constructors take `HeaderVersionInfo`. Conway-era `HeaderBody` can keep `ProtocolVersion`.
+See previous decisions: [DIJK-0005](99_DECISIONS.md#dijk-0005), [DIJK-0027](99_DECISIONS.md#dijk-0027), [DIJK-0028](99_DECISIONS.md#dijk-0028). Store `header_version_info: HeaderVersionInfo` on `HeaderBody` for both formats. Add getter `header_version_info` that returns that type. Keep getter `protocol_version`, marked deprecated. It converts the stored `header_version_info` into `ProtocolVersion`: major from `highest_supported_major_version`, minor from `self_reported_software_tag`.
 
 Also add:
 
 - `block_body_contains_leios_cert: bool`
 - `eb_references_announcement: Option<EbReferencesAnnouncement>`
+- `serialization_format: HeaderBodySerdeFormat`, a hidden field that is never serialized. `HeaderBodySerdeFormat` is `Conway` or `Dijkstra`.
 
-After `header_version_info`, serialize the bool, then the announcement or `nil`. Deserialize those two fields. Require the array to end.
+The main goal of `serialization_format` is to preserve the CBOR round trip. The CBOR decoder records the format it reads, and the CBOR encoder writes that format back. `serialization_format` reads it, as on `TransactionOutput`. `set_serialization_format` changes it, as `set_prefer_alonzo_format` does on `AuxiliaryData`. The setter leaves the stored new fields alone. Drop the `PartialEq` derive and implement `PartialEq` by hand so equality ignores the format, as on `TransactionOutput`. JSON does not carry the format, so a `Dijkstra` header stays equal to itself after a JSON round trip.
 
-Current serialize always writes length 15. That count matches the older two-VRF header: seven items through the second VRF, then size, hash, four operational-cert items, two version items. Deserialize already accepts a single `vrf_result`. Keep that dual-VRF read path for historical headers. For a Dijkstra header the CDDL has one `vrf_result`. Write the Dijkstra array length from the fields actually emitted: single VRF, embedded operational cert, embedded version pair, bool, announcement.
+**Constructors.** `new` and `new_headerbody` keep their signatures, convert `ProtocolVersion` into `HeaderVersionInfo`, set the new fields to `false` and `None`, and produce `Conway`. The new `new_dijkstra` takes `HeaderVersionInfo`, the bool, and the optional announcement, and produces `Dijkstra`. This follows `StakeRegistration::new` and `new_with_explicit_deposit`.
 
-`HeaderLeaderCertEnum::NonceAndLeader` stays for old headers. A Dijkstra header uses `VrfResult`. Dijkstra constructors take `HeaderVersionInfo`, the bool, and the optional announcement.
+**CBOR decoding.** One decoder reads both layouts. It does not need `VersionedBlock.era_code` or a separate Conway `HeaderBody`. Keep the current read path through the version pair, including two VRF certs and both the nested and the inline forms of the operational cert and version pair. Then peek at the next byte without consuming it:
+
+- A bool means `Dijkstra`. Require array length 12 (or an indefinite array), a single `vrf_result`, and nested `operational_cert` and `header_version_info`. Then read the bool and the announcement or `nil`.
+- Anything else means `Conway`: end of input for a bare `HeaderBody`, a break in an indefinite array, or the KES signature bytes that follow inside `Header` and `Block`. Set `block_body_contains_leios_cert` to `false` and `eb_references_announcement` to `None`. Leave the definite length unchecked, as today.
+
+The declared length cannot make this choice. The current encoder declares 15 items for a single-VRF header and writes 14, so inside `Header` the KES signature sits where a fifteenth item would be. `is_break_tag` does not fit either, because it fails on a bool.
+
+**CBOR encoding.** Split the encoder by format, as `StakeRegistration` does.
+
+- `Conway`: keep the current encoder. It declares 15 items, writes the operational cert and version pair inline, ends after the version pair, and ignores the two new fields. Real Babbage and Conway headers use 10 items with a nested operational cert and version pair. The Conway fixture in `versioned_block_round_trip_test` starts its header body with `0x8a`. For those headers the decoded value round-trips and the bytes do not. `FixedBlock` still hashes the original header bytes. Real pre-Babbage headers already use the 15-item inline layout.
+- `Dijkstra`: write the 12-item layout from `specs/dijkstra/dijkstra.cddl`, with `operational_cert` and `header_version_info` as nested arrays, then the bool and the announcement or `nil`.
+
+**Two VRF certs in Dijkstra format.** `HeaderLeaderCertEnum::NonceAndLeader` stays for old headers. `check_serialization_format` rejects that pair with `Dijkstra` in the setter and the CBOR decoder. The JSON decoder always produces `Conway`, so it needs no check. The constructors always use `VrfResult`. The encoder stays unchecked because `to_bytes` unwraps the serializer result, as in [DIJK-0021](99_DECISIONS.md#dijk-0021).
+
+**JSON.** JSON compatibility is not provided, because JSON uses named fields while CBOR uses numbered fields. See [DIJK-0028](99_DECISIONS.md#dijk-0028). `HeaderBody` JSON uses one shape for both formats: `header_version_info`, with `highest_supported_major_version` and `self_reported_software_tag`, plus `block_body_contains_leios_cert` and `eb_references_announcement`. The old `protocol_version` key is gone, with no serde alias. The bool is required. A missing announcement decodes as `None`.
+
+Keep the derived serde and `JsonSchema` impls and mark `serialization_format` with `#[serde(skip)]`, as on `TransactionOutput`. The format does not affect JSON. JSON decoding gives `Conway`, the same format as `new` and `new_headerbody`. This follows [03 `Transaction`](03_SERIALIZATION_VARIANCE.md#--121-block_transaction-and-21-mempool_transaction), which also falls back to the legacy encoding when JSON carries no format. `Conway` CBOR drops the two new fields, so call `set_serialization_format` with `Dijkstra` before encoding such a header as Dijkstra CBOR.
+
+Imports: `check_len` and `check_len_indefinite` from `crate::serialization::utils`. Relies on [1.1.1.1](#x-1111-vrf_cert), [01 `HeaderVersionInfo`](01_ZERO_CONFLICT.md#x-1112-header_version_info), and 01 `EbReferencesAnnouncement`. Later user: `Header`, then [1. block](#--1-block).
 
 ```rust
 // rust/src/protocol_types/block/header_body.rs
-    pub fn new_headerbody(
-        block_number: u32,
-        slot: &SlotBigNum,
-        prev_hash: Option<BlockHash>,
-        issuer_vkey: &Vkey,
-        vrf_vkey: &VRFVKey,
-        vrf_result: &VRFCert,
-        block_body_size: u32,
-        block_body_hash: &BlockHash,
-        operational_cert: &OperationalCert,
-        header_version_info: &HeaderVersionInfo,
-        block_body_contains_leios_cert: bool,
-        eb_references_announcement: Option<EbReferencesAnnouncement>,
-    ) -> Self {
-        Self {
-            block_number,
-            slot: slot.clone(),
-            prev_hash,
-            issuer_vkey: issuer_vkey.clone(),
-            vrf_vkey: vrf_vkey.clone(),
-            leader_cert: HeaderLeaderCertEnum::VrfResult(vrf_result.clone()),
-            block_body_size,
-            block_body_hash: block_body_hash.clone(),
-            operational_cert: operational_cert.clone(),
-            header_version_info: header_version_info.clone(),
-            block_body_contains_leios_cert,
-            eb_references_announcement,
-        }
-    }
+#[wasm_bindgen]
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub enum HeaderBodySerdeFormat {
+    // Used by JSON decoding, which carries no format.
+    #[default]
+    Conway = 0,
+    Dijkstra = 1,
+}
 ```
 
-Deprecated `new` can stay on the Conway path, or convert `ProtocolVersion` into `HeaderVersionInfo` if one constructor remains.
-
-Imports: none beyond `crate::*`. Relies on [1.1.1.1](#x-1111-vrf_cert), [01 `HeaderVersionInfo`](01_ZERO_CONFLICT.md#x-1112-header_version_info), and 01 `EbReferencesAnnouncement`. Later user: Dijkstra `Header`, then [1. block](#--1-block).
-
 ```rust
 // rust/src/protocol_types/block/header_body.rs
+#[wasm_bindgen]
+#[derive(Clone, Eq, Debug, serde::Serialize, serde::Deserialize, JsonSchema)]
+pub struct HeaderBody {
+    pub(crate) block_number: u32,
+    pub(crate) slot: SlotBigNum,
+    pub(crate) prev_hash: Option<BlockHash>,
+    pub(crate) issuer_vkey: Vkey,
+    pub(crate) vrf_vkey: VRFVKey,
+    pub(crate) leader_cert: HeaderLeaderCertEnum,
+    pub(crate) block_body_size: u32,
+    pub(crate) block_body_hash: BlockHash,
+    pub(crate) operational_cert: OperationalCert,
     // JSON field rename: old name `protocol_version`, new name `header_version_info`.
     // Inside it, `major` becomes `highest_supported_major_version`
     // and `minor` becomes `self_reported_software_tag`.
     pub(crate) header_version_info: HeaderVersionInfo,
+    // The Conway format ignores these two fields in CBOR. JSON always writes them.
     pub(crate) block_body_contains_leios_cert: bool,
     pub(crate) eb_references_announcement: Option<EbReferencesAnnouncement>,
+    // Hidden field. Never serialized to CBOR or JSON.
+    // Records the decoded CBOR format so that CBOR encoding preserves the round trip.
+    #[serde(skip)]
+    pub(crate) serialization_format: HeaderBodySerdeFormat,
+}
+
+impl_to_from!(HeaderBody);
+```
+
+```rust
+// rust/src/protocol_types/block/header_body.rs
+impl HeaderBody {
+    // Checked on every way in, because `to_bytes` unwraps the serializer result.
+    pub(crate) fn check_serialization_format(
+        leader_cert: &HeaderLeaderCertEnum,
+        serialization_format: &HeaderBodySerdeFormat,
+    ) -> Result<(), DeserializeError> {
+        if *serialization_format == HeaderBodySerdeFormat::Dijkstra
+            && matches!(leader_cert, HeaderLeaderCertEnum::NonceAndLeader(_, _))
+        {
+            return Err(DeserializeFailure::CustomError(String::from(
+                "Dijkstra header_body uses a single vrf_result",
+            ))
+            .into());
+        }
+        Ok(())
+    }
+}
 ```
 
 ```rust
@@ -247,74 +283,255 @@ Imports: none beyond `crate::*`. Relies on [1.1.1.1](#x-1111-vrf_cert), [01 `Hea
     pub fn eb_references_announcement(&self) -> Option<EbReferencesAnnouncement> {
         self.eb_references_announcement.clone()
     }
+
+    pub fn serialization_format(&self) -> HeaderBodySerdeFormat {
+        self.serialization_format.clone()
+    }
+
+    /// Changes the format used for CBOR encoding.
+    /// The Conway format ignores `block_body_contains_leios_cert` and
+    /// `eb_references_announcement`.
+    pub fn set_serialization_format(
+        &mut self,
+        serialization_format: HeaderBodySerdeFormat,
+    ) -> Result<(), JsError> {
+        Self::check_serialization_format(&self.leader_cert, &serialization_format)?;
+        self.serialization_format = serialization_format;
+        Ok(())
+    }
 ```
 
 ```rust
-// rust/src/serialization/block/header_body.rs
-        // Dijkstra header: single VRF, embedded op cert, embedded version pair, bool, announcement
-        serializer.write_array(cbor_event::Len::Len(16))?;
-        self.block_number.serialize(serializer)?;
-        self.slot.serialize(serializer)?;
-        match &self.prev_hash {
-            Some(x) => x.serialize(serializer),
-            None => serializer.write_special(CBORSpecial::Null),
-        }?;
-        self.issuer_vkey.serialize(serializer)?;
-        self.vrf_vkey.serialize(serializer)?;
-        match &self.leader_cert {
-            HeaderLeaderCertEnum::VrfResult(vrf_cert) => {
-                vrf_cert.serialize(serializer)?;
-            }
-            HeaderLeaderCertEnum::NonceAndLeader(_, _) => {
-                return Err(cbor_event::Error::CustomError(String::from(
-                    "Dijkstra header_body uses a single vrf_result",
-                )));
-            }
+// rust/src/protocol_types/block/header_body.rs — in both `new` and `new_headerbody`
+            header_version_info: HeaderVersionInfo::new(
+                protocol_version.major(),
+                protocol_version.minor(),
+            ),
+            block_body_contains_leios_cert: false,
+            eb_references_announcement: None,
+            serialization_format: HeaderBodySerdeFormat::Conway,
+```
+
+```rust
+// rust/src/protocol_types/block/header_body.rs
+    pub fn new_dijkstra(
+        block_number: u32,
+        slot: &SlotBigNum,
+        prev_hash: Option<BlockHash>,
+        issuer_vkey: &Vkey,
+        vrf_vkey: &VRFVKey,
+        vrf_result: &VRFCert,
+        block_body_size: u32,
+        block_body_hash: &BlockHash,
+        operational_cert: &OperationalCert,
+        header_version_info: &HeaderVersionInfo,
+        block_body_contains_leios_cert: bool,
+        eb_references_announcement: Option<EbReferencesAnnouncement>,
+    ) -> Self {
+        Self {
+            block_number,
+            slot: slot.clone(),
+            prev_hash,
+            issuer_vkey: issuer_vkey.clone(),
+            vrf_vkey: vrf_vkey.clone(),
+            leader_cert: HeaderLeaderCertEnum::VrfResult(vrf_result.clone()),
+            block_body_size,
+            block_body_hash: block_body_hash.clone(),
+            operational_cert: operational_cert.clone(),
+            header_version_info: header_version_info.clone(),
+            block_body_contains_leios_cert,
+            eb_references_announcement,
+            serialization_format: HeaderBodySerdeFormat::Dijkstra,
         }
-        self.block_body_size.serialize(serializer)?;
-        self.block_body_hash.serialize(serializer)?;
-        self.operational_cert
-            .serialize_as_embedded_group(serializer)?;
-        self.header_version_info
-            .serialize_as_embedded_group(serializer)?;
-        serializer.write_special(CBORSpecial::Bool(
-            self.block_body_contains_leios_cert,
-        ))?;
-        match &self.eb_references_announcement {
-            Some(x) => x.serialize(serializer),
-            None => serializer.write_special(CBORSpecial::Null),
-        }?;
-        Ok(serializer)
+    }
+```
+
+```rust
+// rust/src/protocol_types/block/header_body.rs
+// Equality ignores `serialization_format`, which JSON does not carry.
+impl PartialEq for HeaderBody {
+    fn eq(&self, other: &Self) -> bool {
+        self.block_number == other.block_number
+            && self.slot == other.slot
+            && self.prev_hash == other.prev_hash
+            && self.issuer_vkey == other.issuer_vkey
+            && self.vrf_vkey == other.vrf_vkey
+            && self.leader_cert == other.leader_cert
+            && self.block_body_size == other.block_body_size
+            && self.block_body_hash == other.block_body_hash
+            && self.operational_cert == other.operational_cert
+            && self.header_version_info == other.header_version_info
+            && self.block_body_contains_leios_cert == other.block_body_contains_leios_cert
+            && self.eb_references_announcement == other.eb_references_announcement
+    }
+}
 ```
 
 ```rust
 // rust/src/serialization/block/header_body.rs
+use crate::serialization::utils::{check_len, check_len_indefinite};
+use crate::*;
+
+// `serialization_format` selects the CBOR layout and is not written itself.
+impl cbor_event::se::Serialize for HeaderBody {
+    fn serialize<'se, W: Write>(
+        &self,
+        serializer: &'se mut Serializer<W>,
+    ) -> cbor_event::Result<&'se mut Serializer<W>> {
+        match self.serialization_format {
+            HeaderBodySerdeFormat::Conway => serialize_as_conway(self, serializer),
+            HeaderBodySerdeFormat::Dijkstra => serialize_as_dijkstra(self, serializer),
+        }
+    }
+}
+
+// Keeps the pre-Dijkstra encoder output.
+// The Conway format ends after the version pair and ignores
+// `block_body_contains_leios_cert` and `eb_references_announcement`.
+fn serialize_as_conway<'se, W: Write>(
+    body: &HeaderBody,
+    serializer: &'se mut Serializer<W>,
+) -> cbor_event::Result<&'se mut Serializer<W>> {
+    // ... current encoder body with `self` renamed to `body`, then: ...
+    body.header_version_info
+        .serialize_as_embedded_group(serializer)?;
+    Ok(serializer)
+}
+
+// The 12-item layout from specs/dijkstra/dijkstra.cddl.
+fn serialize_as_dijkstra<'se, W: Write>(
+    body: &HeaderBody,
+    serializer: &'se mut Serializer<W>,
+) -> cbor_event::Result<&'se mut Serializer<W>> {
+    serializer.write_array(cbor_event::Len::Len(12))?;
+    body.block_number.serialize(serializer)?;
+    body.slot.serialize(serializer)?;
+    match &body.prev_hash {
+        Some(x) => x.serialize(serializer),
+        None => serializer.write_special(CBORSpecial::Null),
+    }?;
+    body.issuer_vkey.serialize(serializer)?;
+    body.vrf_vkey.serialize(serializer)?;
+    match &body.leader_cert {
+        HeaderLeaderCertEnum::VrfResult(vrf_cert) => {
+            vrf_cert.serialize(serializer)?;
+        }
+        // Unreachable through the public API: `check_serialization_format`
+        // rejects this pair. No error here, because `to_bytes` would panic.
+        HeaderLeaderCertEnum::NonceAndLeader(nonce_vrf, leader_vrf) => {
+            nonce_vrf.serialize(serializer)?;
+            leader_vrf.serialize(serializer)?;
+        }
+    }
+    body.block_body_size.serialize(serializer)?;
+    body.block_body_hash.serialize(serializer)?;
+    body.operational_cert.serialize(serializer)?;
+    body.header_version_info.serialize(serializer)?;
+    body.block_body_contains_leios_cert.serialize(serializer)?;
+    match &body.eb_references_announcement {
+        Some(x) => x.serialize(serializer),
+        None => serializer.write_special(CBORSpecial::Null),
+    }?;
+    Ok(serializer)
+}
+```
+
+```rust
+// rust/src/serialization/block/header_body.rs
+// Only the Dijkstra layout puts a bool (0xf4 or 0xf5) after the version pair.
+// End of input, a break, or the KES signature that follows inside `Header`
+// all mean Conway. The declared length is not used here, because the old
+// encoder declares 15 items and writes 14.
+fn next_is_bool<R: BufRead + Seek>(raw: &mut Deserializer<R>) -> Result<bool, DeserializeError> {
+    let buf = raw
+        .as_mut_ref()
+        .fill_buf()
+        .map_err(|err| DeserializeFailure::IoError(err.to_string()))?;
+    Ok(matches!(buf.first(), Some(0xf4) | Some(0xf5)))
+}
+
+impl Deserialize for HeaderBody {
+    fn deserialize<R: BufRead + Seek>(raw: &mut Deserializer<R>) -> Result<Self, DeserializeError> {
+        (|| -> Result<_, DeserializeError> {
+            let len = raw.array()?;
+            let ret = Self::deserialize_as_embedded_group(raw, len)?;
+            check_len_indefinite(raw, len)?;
+            Ok(ret)
+        })()
+        .map_err(|e| e.annotate("HeaderBody"))
+    }
+}
+
+impl DeserializeEmbeddedGroup for HeaderBody {
+    fn deserialize_as_embedded_group<R: BufRead + Seek>(
+        raw: &mut Deserializer<R>,
+        len: cbor_event::Len,
+    ) -> Result<Self, DeserializeError> {
+        // ... block_number through block_body_hash, unchanged ...
+        let nested_operational_cert = raw.cbor_type()? == CBORType::Array;
+        let operational_cert = (|| -> Result<_, DeserializeError> {
+            if nested_operational_cert {
+                Ok(OperationalCert::deserialize(raw)?)
+            } else {
+                Ok(OperationalCert::deserialize_as_embedded_group(raw, len)?)
+            }
+        })()
+        .map_err(|e| e.annotate("operational_cert"))?;
+        let nested_version_info = raw.cbor_type()? == CBORType::Array;
         let header_version_info = (|| -> Result<_, DeserializeError> {
-            if raw.cbor_type()? == CBORType::Array {
+            if nested_version_info {
                 Ok(HeaderVersionInfo::deserialize(raw)?)
             } else {
                 Ok(HeaderVersionInfo::deserialize_as_embedded_group(raw, len)?)
             }
         })()
-            .map_err(|e| e.annotate("header_version_info"))?;
-        let block_body_contains_leios_cert =
-            (|| -> Result<_, DeserializeError> { Ok(bool::deserialize(raw)?) })()
-                .map_err(|e| e.annotate("block_body_contains_leios_cert"))?;
-        let eb_references_announcement = (|| -> Result<_, DeserializeError> {
-            Ok(match raw.cbor_type()? != CBORType::Special {
-                true => Some(EbReferencesAnnouncement::deserialize(raw)?),
-                false => {
-                    if raw.special()? != CBORSpecial::Null {
-                        return Err(DeserializeFailure::ExpectedNull.into());
-                    }
-                    None
-                }
-            })
-        })()
-            .map_err(|e| e.annotate("eb_references_announcement"))?;
-```
+        .map_err(|e| e.annotate("header_version_info"))?;
 
-Historical Conway headers need the current decoder, which stops after `protocol_version`. Keep that path for pre-Dijkstra eras. That Conway path can keep `ProtocolVersion`. `VersionedBlock` already carries `era_code`. Era 7 is Conway. Add a Dijkstra era arm that uses this header codec. Do not make one `HeaderBody` decoder guess the era from leftover bytes alone: a Conway header ends after field 9, and a Dijkstra header always carries fields 10 and 11.
+        let (block_body_contains_leios_cert, eb_references_announcement, serialization_format) =
+            if next_is_bool(raw)? {
+                check_len(len, 12, "Dijkstra header_body")?;
+                Self::check_serialization_format(&leader_cert, &HeaderBodySerdeFormat::Dijkstra)?;
+                if !nested_operational_cert || !nested_version_info {
+                    return Err(DeserializeFailure::CustomError(String::from(
+                        "Dijkstra header_body needs nested operational_cert and header_version_info",
+                    ))
+                    .into());
+                }
+                let block_body_contains_leios_cert =
+                    bool::deserialize(raw).map_err(|e| {
+                        DeserializeError::from(e).annotate("block_body_contains_leios_cert")
+                    })?;
+                let eb_references_announcement = (|| -> Result<_, DeserializeError> {
+                    Ok(match raw.cbor_type()? != CBORType::Special {
+                        true => Some(EbReferencesAnnouncement::deserialize(raw)?),
+                        false => {
+                            if raw.special()? != CBORSpecial::Null {
+                                return Err(DeserializeFailure::ExpectedNull.into());
+                            }
+                            None
+                        }
+                    })
+                })()
+                .map_err(|e| e.annotate("eb_references_announcement"))?;
+                (
+                    block_body_contains_leios_cert,
+                    eb_references_announcement,
+                    HeaderBodySerdeFormat::Dijkstra,
+                )
+            } else {
+                (false, None, HeaderBodySerdeFormat::Conway)
+            };
+
+        Ok(HeaderBody {
+            // ... block_number through operational_cert, unchanged ...
+            header_version_info,
+            block_body_contains_leios_cert,
+            eb_references_announcement,
+            serialization_format,
+        })
+    }
+}
+```
 
 Land [1.1.1.1](#x-1111-vrf_cert), 01 `HeaderVersionInfo`, and 01 `EbReferencesAnnouncement` first.
 
@@ -326,7 +543,7 @@ Status: UNVERIFIED PROPOSAL
 
 CHANGES.md: [1. block](../CHANGES.md#1-block).
 
-See previous decisions: [DIJK-0014](99_DECISIONS.md#dijk-0014).
+See previous decisions: [DIJK-0014](99_DECISIONS.md#dijk-0014), [DIJK-0027](99_DECISIONS.md#dijk-0027).
 
 CHANGES.md kind: **CHANGING**. Conway `block` is a 5-tuple. Dijkstra `block` is a 2-tuple. The four Conway body fields are **REPLACED** by `block_body`. `transaction_index` is **REMOVING**.
 
@@ -369,9 +586,9 @@ Replace those body fields with `block_body: BlockBody`. Serialize array length 2
 
 `FixedBlock` today mirrors the Conway 5-tuple and hashes the header bytes. Point it at the Dijkstra body the same way, and keep header-byte hashing.
 
-`VersionedBlock` is `[era_code, block]`. `VersionedBlock.era()` maps `era_code` 0–1 Byron, 2 Shelley, 3 Allegra, 4 Mary, 5 Alonzo, 6 Babbage, 7 Conway. Those are era indexes, not protocol majors. Conway era is 7. Add a Dijkstra `BlockEra` arm at era code 8. CHANGES.md [2.2.8.2.1](../CHANGES.md#22821-major_protocol_version) names protocol major 13. That major is not this `era_code`. Keep the current Conway `Block` codec for era 7 and earlier Shelley-family eras. Decode Dijkstra blocks with the new 2-tuple.
+`VersionedBlock` is `[era_code, block]`. `VersionedBlock.era()` maps `era_code` 0–1 Byron, 2 Shelley, 3 Allegra, 4 Mary, 5 Alonzo, 6 Babbage, 7 Conway. Those are era indexes, not protocol majors. Conway era is 7. Add a Dijkstra `BlockEra` arm at era code 8. CHANGES.md [2.2.8.2.1](../CHANGES.md#22821-major_protocol_version) names protocol major 13. That major is not this `era_code`. Keep the current Conway `Block` codec for era 7 and earlier Shelley-family eras. Decode Dijkstra blocks with the new 2-tuple. Both block forms share `Header` and `HeaderBody`. The shared `HeaderBody` decoder from [1.1.1 header_body](#--111-header_body) detects the header format itself, so `era_code` selects only the block form.
 
-Imports: none beyond `crate::*`. Relies on [1.1.1 header_body](#--1111-header_body) and 01 `BlockBody`. `BlockBody` reads and writes each transaction in the `block_transaction` form through `BlockTransactions`, so this entry does not depend on the 03 `Transaction` formats. Later user: chain-sync and block tools.
+Imports: none beyond `crate::*`. Relies on [1.1.1 header_body](#--111-header_body) and 01 `BlockBody`. `BlockBody` reads and writes each transaction in the `block_transaction` form through `BlockTransactions`, so this entry does not depend on the 03 `Transaction` formats. Later user: chain-sync and block tools.
 
 ```rust
 // rust/src/protocol_types/block/block.rs
@@ -484,7 +701,7 @@ pub struct VersionedBlock {
 
 Keep the current Conway `Block` struct and codec under a distinct name, for example `ConwayBlock`, so era 7 `VersionedBlock` still parses. `VersionedBlock.block` then needs an enum or two stored forms. That is the era split this entry requires.
 
-Land [1.1.1](#--1111-header_body) and 01 `BlockBody` first.
+Land [1.1.1](#--111-header_body) and 01 `BlockBody` first.
 
 CHANGES.md [3. Removed types](../CHANGES.md#3-removed-types) lists `transaction` and `transaction_index` among removed names. `transaction` is covered by [03](03_SERIALIZATION_VARIANCE.md#--121-block_transaction-and-21-mempool_transaction). `transaction_index` as a block field is this entry.
 

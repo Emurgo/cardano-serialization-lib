@@ -29,7 +29,7 @@ Dijkstra changes:
 
 See previous decisions: [DIJK-0003](99_DECISIONS.md#dijk-0003), [DIJK-0008](99_DECISIONS.md#dijk-0008), [DIJK-0009](99_DECISIONS.md#dijk-0009), [DIJK-0021](99_DECISIONS.md#dijk-0021).
 
-Entities: creates `TransactionBuilderConfig`. Uses `UnitInterval`, `Coin`, `ExUnitPrices`, and `LinearFee`. Gains `CborTransactionType`.
+Entities: creates `TransactionBuilderConfig`. Uses `UnitInterval`, `Coin`, `ExUnitPrices`, and `LinearFee`. Gains `TransactionSerdeFormat`.
 
 Folder: existing modules. Edit:
 
@@ -48,7 +48,7 @@ Add `transaction_format` so `TransactionBuilder` and `TxBatchBuilder` emit and s
     pub(crate) max_ref_script_size_per_tx: Option<u32>,       // protocol parameter
     pub(crate) ref_script_cost_stride: Option<u32>,           // protocol parameter
     pub(crate) ref_script_cost_multiplier: Option<UnitInterval>, // protocol parameter
-    pub(crate) transaction_format: CborTransactionType,
+    pub(crate) transaction_format: TransactionSerdeFormat,
 ```
 
 ```rust
@@ -72,14 +72,14 @@ Add `transaction_format` so `TransactionBuilder` and `TxBatchBuilder` emit and s
         cfg
     }
 
-    pub fn transaction_format(&self, transaction_format: CborTransactionType) -> Self {
+    pub fn transaction_format(&self, transaction_format: TransactionSerdeFormat) -> Self {
         let mut cfg = self.clone();
         cfg.transaction_format = transaction_format;
         cfg
     }
 ```
 
-`build` already returns `Result`, so check the new values there. Reuse `ProtocolParamUpdate::check_positive_word32` and `ProtocolParamUpdate::check_positive_interval` from 02. Reject `CborTransactionType::BlockTx`, because a builder produces a transaction for submission.
+`build` already returns `Result`, so check the new values there. Reuse `ProtocolParamUpdate::check_positive_word32` and `ProtocolParamUpdate::check_positive_interval` from 02. Reject `TransactionSerdeFormat::BlockTx`, because a builder produces a transaction for submission.
 
 ```rust
 // rust/src/builders/tx_builder.rs
@@ -90,7 +90,7 @@ Add `transaction_format` so `TransactionBuilder` and `TxBatchBuilder` emit and s
         if let Some(multiplier) = &cfg.ref_script_cost_multiplier {
             ProtocolParamUpdate::check_positive_interval(multiplier)?;
         }
-        if cfg.transaction_format == CborTransactionType::BlockTx {
+        if cfg.transaction_format == TransactionSerdeFormat::BlockTx {
             return Err(JsError::from_str("transaction_format must be LegacyTx or MempoolTx"));
         }
 ```
@@ -128,7 +128,7 @@ pub fn min_ref_script_fee(
 
 Leave keys 55 and 56 out. Dijkstra genesis sets both to 0, and the ledger has no pricing logic for them until a later intra-era hard fork. Leave key 39 out for the same reason: the `minPoolMargin` rule may stay off until a later hard fork. The other new keys tune blocks, Leios, Peras, or pledge leverage, and no builder uses them.
 
-Imports: none beyond `crate::*`. Relies on 02 `protocol_param_update` checks and 03 `CborTransactionType`. Later users: [TransactionBuilder](#transactionbuilder), [SubTransactionBuilder](#subtransactionbuilder), and [TxBatchBuilder](#txbatchbuilder).
+Imports: none beyond `crate::*`. Relies on 02 `protocol_param_update` checks and 03 `TransactionSerdeFormat`. Later users: [TransactionBuilder](#transactionbuilder), [SubTransactionBuilder](#subtransactionbuilder), and [TxBatchBuilder](#txbatchbuilder).
 
 ---
 
@@ -351,7 +351,7 @@ Dijkstra changes:
 
 See previous decisions: [DIJK-0003](99_DECISIONS.md#dijk-0003), [DIJK-0012](99_DECISIONS.md#dijk-0012), [DIJK-0020](99_DECISIONS.md#dijk-0020), [DIJK-0025](99_DECISIONS.md#dijk-0025).
 
-Entities: creates `Transaction`, `TransactionBody`, `TransactionWitnessSet`, `TransactionOutput`, `NativeScripts`, `PlutusList`, `Redeemers`, `ScriptDataHash`, and fake `BootstrapWitness` values. Uses `AuxiliaryData`, `Costmdls`, `Language`, `Value`, `MultiAsset`, `ScriptRef`, `Certificates`, and `VotingProposals`. Gains `Guards`, `SubTransactions`, `RequiredTopLevelGuards`, `DirectDeposits`, `AccountBalanceIntervals`, and `CborTransactionType`.
+Entities: creates `Transaction`, `TransactionBody`, `TransactionWitnessSet`, `TransactionOutput`, `NativeScripts`, `PlutusList`, `Redeemers`, `ScriptDataHash`, and fake `BootstrapWitness` values. Uses `AuxiliaryData`, `Costmdls`, `Language`, `Value`, `MultiAsset`, `ScriptRef`, `Certificates`, and `VotingProposals`. Gains `Guards`, `SubTransactions`, `RequiredTopLevelGuards`, `DirectDeposits`, `AccountBalanceIntervals`, and `TransactionSerdeFormat`.
 
 Folder: existing modules. Edit:
 
@@ -739,10 +739,10 @@ Folder: existing modules. Edit:
 
 ```rust
 // rust/src/builders/batch_tools/cbor_calculator.rs
-    pub(super) fn get_bare_tx_size(has_auxiliary: bool, format: &CborTransactionType) -> usize {
+    pub(super) fn get_bare_tx_size(has_auxiliary: bool, format: &TransactionSerdeFormat) -> usize {
         let mut size = match format {
-            CborTransactionType::MempoolTx => CborCalculator::get_struct_size(3),
-            CborTransactionType::LegacyTx | CborTransactionType::BlockTx => {
+            TransactionSerdeFormat::MempoolTx => CborCalculator::get_struct_size(3),
+            TransactionSerdeFormat::LegacyTx | TransactionSerdeFormat::BlockTx => {
                 CborCalculator::get_struct_size(4) + 1 // 1 byte for bool is_valid
             }
         };
@@ -778,7 +778,7 @@ Add a `pub(super)` accessor `transaction_format` on `AssetCategorizer`.
 
 `AssetCategorizer::build_value` creates a `MultiAsset` only when an output has assets. `WitnessesCalculator` counts each address once and rejects script inputs. Neither needs an edit.
 
-Imports: none beyond `crate::*`. Relies on [TransactionBuilderConfigBuilder](#transactionbuilderconfigbuilder) and 03 `CborTransactionType`. Later user: `create_send_all`.
+Imports: none beyond `crate::*`. Relies on [TransactionBuilderConfigBuilder](#transactionbuilderconfigbuilder) and 03 `TransactionSerdeFormat`. Later user: `create_send_all`.
 
 ---
 

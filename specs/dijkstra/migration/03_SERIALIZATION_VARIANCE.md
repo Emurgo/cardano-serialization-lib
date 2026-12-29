@@ -27,7 +27,7 @@ Status: VERIFIED PROPOSAL
 
 CHANGES.md: [1.2.1 block_transaction](../CHANGES.md#121-block_transaction), [2.1 mempool_transaction](../CHANGES.md#21-mempool_transaction).
 
-See previous decisions: [DIJK-0003](99_DECISIONS.md#dijk-0003), [DIJK-0014](99_DECISIONS.md#dijk-0014).
+See previous decisions: [DIJK-0003](99_DECISIONS.md#dijk-0003), [DIJK-0014](99_DECISIONS.md#dijk-0014), [DIJK-0027](99_DECISIONS.md#dijk-0027).
 
 CDDL explanation. Conway `transaction` order in `specs/conway.cddl`:
 
@@ -77,16 +77,16 @@ Add a service field like the one already on `TransactionOutput`:
 
 ```rust
 #[serde(skip)]
-serialization_format: Option<CborTransactionType>,
+serialization_format: Option<TransactionSerdeFormat>,
 ```
 
-`CborTransactionType` options:
+`TransactionSerdeFormat` options:
 
 - `LegacyTx` — flag before aux
 - `MempoolTx` — no flag
 - `BlockTx` — flag after aux
 
-Place `CborTransactionType` beside `CborContainerType` in `rust/src/serialization/ser_info/types.rs`. Edit `Transaction` in `rust/src/lib.rs`. Edit the codec in `rust/src/serialization/general.rs`. Edit the default in `rust/src/builders/tx_builder.rs`. Also update `FixedTransaction` in `rust/src/serialization/fixed_tx.rs` and `rust/src/protocol_types/fixed_tx.rs`, and `CborCalculator::get_bare_tx_size` in `rust/src/builders/batch_tools/cbor_calculator.rs`. Those two still assume the Conway 4-tuple. Also edit `rust/src/serialization/block/block_transactions.rs` to tag decoded transactions and share its `block_transaction` codec, and `rust/src/protocol_types/block/block_transactions.rs` to handle the encoding type of accepted transactions.
+Place `TransactionSerdeFormat` beside `CborContainerType` in `rust/src/serialization/ser_info/types.rs`. Edit `Transaction` in `rust/src/lib.rs`. Edit the codec in `rust/src/serialization/general.rs`. Edit the default in `rust/src/builders/tx_builder.rs`. Also update `FixedTransaction` in `rust/src/serialization/fixed_tx.rs` and `rust/src/protocol_types/fixed_tx.rs`, and `CborCalculator::get_bare_tx_size` in `rust/src/builders/batch_tools/cbor_calculator.rs`. Those two still assume the Conway 4-tuple. Also edit `rust/src/serialization/block/block_transactions.rs` to tag decoded transactions and share its `block_transaction` codec, and `rust/src/protocol_types/block/block_transactions.rs` to handle the encoding type of accepted transactions.
 
 Current `Transaction` serialize in `rust/src/serialization/general.rs` always writes Conway order: array length 4, body, witnesses, `is_valid`, then aux or `nil`.
 
@@ -111,7 +111,7 @@ impl cbor_event::se::Serialize for Transaction {
 
 Current deserialize already accepts the Conway 4-tuple and the 3-tuple with no flag. A third special item that is a bool is the legacy flag; then aux or `nil` follows. A third item that is `nil` or aux forces `is_valid = true` and does not read a fourth item. That path already matches mempool with no flag. It does not record format. It misreads a block 4-tuple: slot 3 is taken as aux or `nil`, `is_valid` is forced true, and the trailing bool is left unread. Finite array length is unchecked (`/* TODO: check finite len somewhere */`).
 
-Default format in the transaction builder for now is `LegacyTx`, with the valid flag always set to true by default. `TransactionBuilder::build_tx_unsafe` already builds `is_valid: true`. After this change it also sets `serialization_format: Some(CborTransactionType::LegacyTx)`. Later, when Dijkstra is on mainnet, the default becomes `MempoolTx`.
+Default format in the transaction builder for now is `LegacyTx`, with the valid flag always set to true by default. `TransactionBuilder::build_tx_unsafe` already builds `is_valid: true`. After this change it also sets `serialization_format: Some(TransactionSerdeFormat::LegacyTx)`. Later, when Dijkstra is on mainnet, the default becomes `MempoolTx`.
 
 The parser must detect and record the format. Reject a definite array length other than 3 or 4 before reading fields. After body and witnesses:
 
@@ -138,7 +138,7 @@ Imports: `use crate::*;`. Relies on existing `TransactionBody`, `TransactionWitn
 // rust/src/serialization/ser_info/types.rs
 #[wasm_bindgen]
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
-pub enum CborTransactionType {
+pub enum TransactionSerdeFormat {
     LegacyTx = 0,
     MempoolTx = 1,
     BlockTx = 2,
@@ -148,14 +148,14 @@ pub enum CborTransactionType {
 ```rust
 // rust/src/lib.rs — add on Transaction, after auxiliary_data
     #[serde(skip)]
-    serialization_format: Option<CborTransactionType>,
+    serialization_format: Option<TransactionSerdeFormat>,
 ```
 
 Leave the public getters `body`, `witness_set`, `is_valid`, and `auxiliary_data` as they are. Add `serialization_format`, same pattern as `TransactionOutput`. `Transaction` currently derives `PartialEq`. Drop that derive and implement `PartialEq` by hand so equality ignores `serialization_format`.
 
 ```rust
 // rust/src/lib.rs
-    pub fn serialization_format(&self) -> Option<CborTransactionType> {
+    pub fn serialization_format(&self) -> Option<TransactionSerdeFormat> {
         self.serialization_format.clone()
     }
 
@@ -179,9 +179,9 @@ impl cbor_event::se::Serialize for Transaction {
         match self
             .serialization_format
             .clone()
-            .unwrap_or(CborTransactionType::LegacyTx)
+            .unwrap_or(TransactionSerdeFormat::LegacyTx)
         {
-            CborTransactionType::LegacyTx => {
+            TransactionSerdeFormat::LegacyTx => {
                 serializer.write_array(cbor_event::Len::Len(4))?;
                 self.body.serialize(serializer)?;
                 self.witness_set.serialize(serializer)?;
@@ -191,7 +191,7 @@ impl cbor_event::se::Serialize for Transaction {
                     None => serializer.write_special(CBORSpecial::Null),
                 }?;
             }
-            CborTransactionType::MempoolTx => {
+            TransactionSerdeFormat::MempoolTx => {
                 serializer.write_array(cbor_event::Len::Len(3))?;
                 self.body.serialize(serializer)?;
                 self.witness_set.serialize(serializer)?;
@@ -200,7 +200,7 @@ impl cbor_event::se::Serialize for Transaction {
                     None => serializer.write_special(CBORSpecial::Null),
                 }?;
             }
-            CborTransactionType::BlockTx => {
+            TransactionSerdeFormat::BlockTx => {
                 serialize_block_transaction(self, serializer)?;
             }
         }
@@ -244,7 +244,7 @@ impl DeserializeEmbeddedGroup for Transaction {
             check_len(len, 4, "Transaction")?;
             let is_valid = deserialize_is_valid(raw)?;
             let auxiliary_data = deserialize_auxiliary_data(raw)?;
-            (CborTransactionType::LegacyTx, is_valid, auxiliary_data)
+            (TransactionSerdeFormat::LegacyTx, is_valid, auxiliary_data)
         } else {
             let auxiliary_data = deserialize_auxiliary_data(raw)?;
             let has_trailing_flag = match len {
@@ -253,9 +253,9 @@ impl DeserializeEmbeddedGroup for Transaction {
             };
             if has_trailing_flag {
                 let is_valid = deserialize_is_valid(raw)?;
-                (CborTransactionType::BlockTx, is_valid, auxiliary_data)
+                (TransactionSerdeFormat::BlockTx, is_valid, auxiliary_data)
             } else {
-                (CborTransactionType::MempoolTx, true, auxiliary_data)
+                (TransactionSerdeFormat::MempoolTx, true, auxiliary_data)
             }
         };
         Ok(Transaction {
@@ -353,7 +353,7 @@ pub(super) fn deserialize_block_transaction<R: BufRead + Seek>(
             witness_set,
             is_valid,
             auxiliary_data,
-            serialization_format: Some(CborTransactionType::BlockTx),
+            serialization_format: Some(TransactionSerdeFormat::BlockTx),
         })
     })()
     .map_err(|e| e.annotate("Transaction"))
@@ -366,7 +366,7 @@ use crate::serialization::general::{deserialize_block_transaction, serialize_blo
 use crate::serialization::utils::is_break_tag;
 ```
 
-Once this spec and its `CborTransactionType` encoding types land, `BlockTransactions` must also either reject any encoding type except `BlockTx`, or change the encoding type to `BlockTx` on the accepted clone. Apply that choice in `rust/src/protocol_types/block/block_transactions.rs`, where `add`, `TryFrom<Vec<Transaction>>`, and JSON decoding accept transactions.
+Once this spec and its `TransactionSerdeFormat` encoding types land, `BlockTransactions` must also either reject any encoding type except `BlockTx`, or change the encoding type to `BlockTx` on the accepted clone. Apply that choice in `rust/src/protocol_types/block/block_transactions.rs`, where `add`, `TryFrom<Vec<Transaction>>`, and JSON decoding accept transactions.
 
 ```rust
 // rust/src/lib.rs — Transaction::new
@@ -375,7 +375,7 @@ Once this spec and its `CborTransactionType` encoding types land, `BlockTransact
             witness_set: witness_set.clone(),
             is_valid: true,
             auxiliary_data: auxiliary_data.clone(),
-            serialization_format: Some(CborTransactionType::LegacyTx),
+            serialization_format: Some(TransactionSerdeFormat::LegacyTx),
         }
 ```
 
@@ -386,7 +386,7 @@ Once this spec and its `CborTransactionType` encoding types land, `BlockTransact
             witness_set: self.get_witness_set(),
             is_valid: true,
             auxiliary_data: self.auxiliary_data.clone(),
-            serialization_format: Some(CborTransactionType::LegacyTx),
+            serialization_format: Some(TransactionSerdeFormat::LegacyTx),
         })
 ```
 
@@ -399,10 +399,10 @@ Once this spec and its `CborTransactionType` encoding types land, `BlockTransact
         witness_set,
         is_valid: true,
         auxiliary_data: tx_builder.auxiliary_data.clone(),
-        serialization_format: Some(CborTransactionType::LegacyTx),
+        serialization_format: Some(TransactionSerdeFormat::LegacyTx),
     })
 ```
 
-`Transaction::new` sets the same default format and `is_valid: true`. When Dijkstra is on mainnet, change both defaults to `CborTransactionType::MempoolTx`.
+`Transaction::new` sets the same default format and `is_valid: true`. When Dijkstra is on mainnet, change both defaults to `TransactionSerdeFormat::MempoolTx`.
 
 `FixedTransaction` deserialize currently follows the Conway 4-tuple and the same 3-tuple-tolerant path. Apply the same detect rules, using the definite length to tell `MempoolTx` from `BlockTx` and checking the length with `check_len` and `check_len_indefinite`. Reuse `next_is_bool`, `next_is_break`, and `deserialize_is_valid` from `general.rs`. Record the format if `FixedTransaction` gains the field, and write the matching tuple on serialize. Keep original body and aux bytes for hashing. `CborCalculator::get_bare_tx_size` currently sizes every tx as a 4-array with a 1-byte `is_valid`. Size `MempoolTx` as a 3-array with no flag. Size `BlockTx` as a 4-array with the flag after aux. When the builder default is still `LegacyTx`, keep today’s 4-array size.
