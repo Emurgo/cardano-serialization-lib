@@ -64,7 +64,7 @@ Conway comments required equal `transaction_bodies` / `transaction_witness_sets`
 
 ## 1.1 header
 
-Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE.md#--111-header_body)
+Verified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE.md#--111-header_body)
 
 **CHANGING** through `header_body`. The `header` tuple itself stays `[header_body, body_signature]`.
 
@@ -76,7 +76,7 @@ Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE
 
 ### 1.1.1 header_body
 
-Unverified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE.md#--111-header_body)
+Verified proposal in [04_incompatible_change](migration/04_INCOMPATIBLE_CHANGE.md#--111-header_body)
 
 **CHANGING.** Conway ends with `protocol_version`. Dijkstra replaces that field and appends two more.
 

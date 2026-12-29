@@ -20,6 +20,10 @@ New done entries are added at the top with the next number, written as literal t
 
 ## done
 
+46\. Verified spec entry: 04 1.1.1 header_body
+
+45\. Updated 04 1.1.1 header_body to carry serialization_format in JSON as a required field, so a JSON round trip keeps the CBOR format. PartialEq includes the format again. Derived JSON decoding does not reject Dijkstra with two VRF certs. See DIJK-0028
+
 44\. Decided to abandon JSON compatibility between major library versions. JSON is reliable only within one major version, and CBOR parsing and round trips are kept across versions where possible. Removed the JSON compatibility handling from 04 1.1.1 header_body, which now has one JSON shape with header_version_info and the new fields. The CBOR round trip through serialization_format stays. Removed the old JSON mapping from DIJK-0027. See DIJK-0028
 
 43\. Updated 04 1.1.1 header_body to keep one HeaderBody and one shared decoder with a hidden serialization_format (HeaderBodySerdeFormat::Conway or Dijkstra), so both layouts round-trip. The Conway format ignores the new fields and writes header_version_info as protocol_version in JSON. Dijkstra CBOR uses the 12-item CDDL layout, and new_dijkstra builds Dijkstra headers. Renamed the 03 transaction format enum to TransactionSerdeFormat. See DIJK-0027

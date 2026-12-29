@@ -1,4 +1,4 @@
-# Incompatible changes (1/14 verified ; 1/14 done)
+# Incompatible changes (2/14 verified ; 1/14 done)
 
 This spec is for remaining CHANGES.md entries that are not covered by [00 no change](00_NO_CHANGE.md), [01 zero conflict](01_ZERO_CONFLICT.md), [02 compatible expand](02_COMPATIBLE_EXPAND.md), or [03 serialization variance](03_SERIALIZATION_VARIANCE.md). These are changes where the existing encoding or type cannot keep accepting the old bytes, or where old types are removed.
 
@@ -110,7 +110,7 @@ Leave `HeaderBody` unchanged in this entry.
 
 ## [ ] 1.1.1 header_body
 
-Status: UNVERIFIED PROPOSAL
+Status: VERIFIED PROPOSAL
 
 CHANGES.md: [1.1.1 header_body](../CHANGES.md#111-header_body).
 
@@ -170,9 +170,9 @@ Also add:
 
 - `block_body_contains_leios_cert: bool`
 - `eb_references_announcement: Option<EbReferencesAnnouncement>`
-- `serialization_format: HeaderBodySerdeFormat`, a hidden field that is never serialized. `HeaderBodySerdeFormat` is `Conway` or `Dijkstra`.
+- `serialization_format: HeaderBodySerdeFormat`, a field that selects the CBOR layout. CBOR does not write it. JSON does. `HeaderBodySerdeFormat` is `Conway` or `Dijkstra`.
 
-The main goal of `serialization_format` is to preserve the CBOR round trip. The CBOR decoder records the format it reads, and the CBOR encoder writes that format back. `serialization_format` reads it, as on `TransactionOutput`. `set_serialization_format` changes it, as `set_prefer_alonzo_format` does on `AuxiliaryData`. The setter leaves the stored new fields alone. Drop the `PartialEq` derive and implement `PartialEq` by hand so equality ignores the format, as on `TransactionOutput`. JSON does not carry the format, so a `Dijkstra` header stays equal to itself after a JSON round trip.
+The main goal of `serialization_format` is to preserve the CBOR round trip. The CBOR decoder records the format it reads, and the CBOR encoder writes that format back. `serialization_format` reads it, as on `TransactionOutput`. `set_serialization_format` changes it, as `set_prefer_alonzo_format` does on `AuxiliaryData`. The setter leaves the stored new fields alone. Keep derived `PartialEq`, so equality includes the format. JSON carries the format, so a header stays equal to itself after a JSON round trip.
 
 **Constructors.** `new` and `new_headerbody` keep their signatures, convert `ProtocolVersion` into `HeaderVersionInfo`, set the new fields to `false` and `None`, and produce `Conway`. The new `new_dijkstra` takes `HeaderVersionInfo`, the bool, and the optional announcement, and produces `Dijkstra`. This follows `StakeRegistration::new` and `new_with_explicit_deposit`.
 
@@ -188,21 +188,21 @@ The declared length cannot make this choice. The current encoder declares 15 ite
 - `Conway`: keep the current encoder. It declares 15 items, writes the operational cert and version pair inline, ends after the version pair, and ignores the two new fields. Real Babbage and Conway headers use 10 items with a nested operational cert and version pair. The Conway fixture in `versioned_block_round_trip_test` starts its header body with `0x8a`. For those headers the decoded value round-trips and the bytes do not. `FixedBlock` still hashes the original header bytes. Real pre-Babbage headers already use the 15-item inline layout.
 - `Dijkstra`: write the 12-item layout from `specs/dijkstra/dijkstra.cddl`, with `operational_cert` and `header_version_info` as nested arrays, then the bool and the announcement or `nil`.
 
-**Two VRF certs in Dijkstra format.** `HeaderLeaderCertEnum::NonceAndLeader` stays for old headers. `check_serialization_format` rejects that pair with `Dijkstra` in the setter and the CBOR decoder. The JSON decoder always produces `Conway`, so it needs no check. The constructors always use `VrfResult`. The encoder stays unchecked because `to_bytes` unwraps the serializer result, as in [DIJK-0021](99_DECISIONS.md#dijk-0021).
+**Two VRF certs in Dijkstra format.** `HeaderLeaderCertEnum::NonceAndLeader` stays for old headers. `check_serialization_format` rejects that pair with `Dijkstra` in the setter and the CBOR decoder. The constructors always use `VrfResult`. The encoder stays unchecked because `to_bytes` unwraps the serializer result, as in [DIJK-0021](99_DECISIONS.md#dijk-0021).
 
-**JSON.** JSON compatibility is not provided, because JSON uses named fields while CBOR uses numbered fields. See [DIJK-0028](99_DECISIONS.md#dijk-0028). `HeaderBody` JSON uses one shape for both formats: `header_version_info`, with `highest_supported_major_version` and `self_reported_software_tag`, plus `block_body_contains_leios_cert` and `eb_references_announcement`. The old `protocol_version` key is gone, with no serde alias. The bool is required. A missing announcement decodes as `None`.
+**Limit of derived JSON decoding.** Derived serde accepts `Dijkstra` on a header with two VRF certs. `deserialize_with` sees only one field, `#[serde(try_from)]` needs a copy of the whole struct, and a check in `HeaderBody::from_json` would miss headers nested in `Header` and `Block`. Only hand-edited JSON can hold this pair. Encoding it writes 13 items under a declared length of 12, and the CBOR decoder rejects those bytes.
 
-Keep the derived serde and `JsonSchema` impls and mark `serialization_format` with `#[serde(skip)]`, as on `TransactionOutput`. The format does not affect JSON. JSON decoding gives `Conway`, the same format as `new` and `new_headerbody`. This follows [03 `Transaction`](03_SERIALIZATION_VARIANCE.md#--121-block_transaction-and-21-mempool_transaction), which also falls back to the legacy encoding when JSON carries no format. `Conway` CBOR drops the two new fields, so call `set_serialization_format` with `Dijkstra` before encoding such a header as Dijkstra CBOR.
+**JSON.** JSON compatibility is not provided, because JSON breaks when a field is renamed or reshaped, while CBOR positions let older shapes stay decodable. See [DIJK-0028](99_DECISIONS.md#dijk-0028). `HeaderBody` JSON uses one shape for both formats: `header_version_info`, with `highest_supported_major_version` and `self_reported_software_tag`, plus `block_body_contains_leios_cert`, `eb_references_announcement`, and `serialization_format`. The old `protocol_version` key is gone, with no serde alias. The bool is required. A missing announcement decodes as `None`.
+
+Keep the derived serde and `JsonSchema` impls on `HeaderBody` and derive them on `HeaderBodySerdeFormat` too. JSON writes `serialization_format` as `"Conway"` or `"Dijkstra"`. The field is required and has no default. `set_serialization_format` changes the value that JSON writes. A `Dijkstra` header decoded from JSON keeps its format, so encoding it as CBOR keeps both new fields. This also holds for headers inside `Header` and `Block`.
 
 Imports: `check_len` and `check_len_indefinite` from `crate::serialization::utils`. Relies on [1.1.1.1](#x-1111-vrf_cert), [01 `HeaderVersionInfo`](01_ZERO_CONFLICT.md#x-1112-header_version_info), and 01 `EbReferencesAnnouncement`. Later user: `Header`, then [1. block](#--1-block).
 
 ```rust
 // rust/src/protocol_types/block/header_body.rs
 #[wasm_bindgen]
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize, JsonSchema)]
 pub enum HeaderBodySerdeFormat {
-    // Used by JSON decoding, which carries no format.
-    #[default]
     Conway = 0,
     Dijkstra = 1,
 }
@@ -211,7 +211,7 @@ pub enum HeaderBodySerdeFormat {
 ```rust
 // rust/src/protocol_types/block/header_body.rs
 #[wasm_bindgen]
-#[derive(Clone, Eq, Debug, serde::Serialize, serde::Deserialize, JsonSchema)]
+#[derive(Clone, Eq, PartialEq, Debug, serde::Serialize, serde::Deserialize, JsonSchema)]
 pub struct HeaderBody {
     pub(crate) block_number: u32,
     pub(crate) slot: SlotBigNum,
@@ -229,9 +229,8 @@ pub struct HeaderBody {
     // The Conway format ignores these two fields in CBOR. JSON always writes them.
     pub(crate) block_body_contains_leios_cert: bool,
     pub(crate) eb_references_announcement: Option<EbReferencesAnnouncement>,
-    // Hidden field. Never serialized to CBOR or JSON.
-    // Records the decoded CBOR format so that CBOR encoding preserves the round trip.
-    #[serde(skip)]
+    // Selects the CBOR layout. CBOR does not write it.
+    // JSON writes it as "Conway" or "Dijkstra", so the format survives a JSON round trip.
     pub(crate) serialization_format: HeaderBodySerdeFormat,
 }
 
@@ -241,7 +240,7 @@ impl_to_from!(HeaderBody);
 ```rust
 // rust/src/protocol_types/block/header_body.rs
 impl HeaderBody {
-    // Checked on every way in, because `to_bytes` unwraps the serializer result.
+    // Checked in the setter and the CBOR decoder, because `to_bytes` unwraps the serializer result.
     pub(crate) fn check_serialization_format(
         leader_cert: &HeaderLeaderCertEnum,
         serialization_format: &HeaderBodySerdeFormat,
@@ -288,7 +287,7 @@ impl HeaderBody {
         self.serialization_format.clone()
     }
 
-    /// Changes the format used for CBOR encoding.
+    /// Changes the format used for CBOR encoding and written to JSON.
     /// The Conway format ignores `block_body_contains_leios_cert` and
     /// `eb_references_announcement`.
     pub fn set_serialization_format(
@@ -347,27 +346,6 @@ impl HeaderBody {
 ```
 
 ```rust
-// rust/src/protocol_types/block/header_body.rs
-// Equality ignores `serialization_format`, which JSON does not carry.
-impl PartialEq for HeaderBody {
-    fn eq(&self, other: &Self) -> bool {
-        self.block_number == other.block_number
-            && self.slot == other.slot
-            && self.prev_hash == other.prev_hash
-            && self.issuer_vkey == other.issuer_vkey
-            && self.vrf_vkey == other.vrf_vkey
-            && self.leader_cert == other.leader_cert
-            && self.block_body_size == other.block_body_size
-            && self.block_body_hash == other.block_body_hash
-            && self.operational_cert == other.operational_cert
-            && self.header_version_info == other.header_version_info
-            && self.block_body_contains_leios_cert == other.block_body_contains_leios_cert
-            && self.eb_references_announcement == other.eb_references_announcement
-    }
-}
-```
-
-```rust
 // rust/src/serialization/block/header_body.rs
 use crate::serialization::utils::{check_len, check_len_indefinite};
 use crate::*;
@@ -416,8 +394,9 @@ fn serialize_as_dijkstra<'se, W: Write>(
         HeaderLeaderCertEnum::VrfResult(vrf_cert) => {
             vrf_cert.serialize(serializer)?;
         }
-        // Unreachable through the public API: `check_serialization_format`
-        // rejects this pair. No error here, because `to_bytes` would panic.
+        // `check_serialization_format` rejects this pair in the setter and the
+        // CBOR decoder. Only hand-edited JSON reaches here. No error here,
+        // because `to_bytes` would panic. The CBOR decoder rejects the output.
         HeaderLeaderCertEnum::NonceAndLeader(nonce_vrf, leader_vrf) => {
             nonce_vrf.serialize(serializer)?;
             leader_vrf.serialize(serializer)?;
