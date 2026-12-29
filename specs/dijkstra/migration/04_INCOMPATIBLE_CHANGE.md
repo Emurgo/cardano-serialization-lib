@@ -1,4 +1,4 @@
-# Incompatible changes (0/14 verified ; 0/14 done)
+# Incompatible changes (1/14 verified ; 0/14 done)
 
 This spec is for remaining CHANGES.md entries that are not covered by [00 no change](00_NO_CHANGE.md), [01 zero conflict](01_ZERO_CONFLICT.md), [02 compatible expand](02_COMPATIBLE_EXPAND.md), or [03 serialization variance](03_SERIALIZATION_VARIANCE.md). These are changes where the existing encoding or type cannot keep accepting the old bytes, or where old types are removed.
 
@@ -28,7 +28,7 @@ See previous decisions: [DIJK-0004](99_DECISIONS.md#dijk-0004).
 
 ## [ ] 1.1.1.1 vrf_cert
 
-Status: UNVERIFIED PROPOSAL
+Status: VERIFIED PROPOSAL
 
 CHANGES.md: [1.1.1.1 vrf_cert](../CHANGES.md#1111-vrf_cert).
 
@@ -90,6 +90,9 @@ impl VRFCert {
 
 ```rust
 // rust/src/serialization/crypto/vrf_cert.rs
+            // The 64-byte VRF output size requirement already existed and is only
+            // moving into the decoder. No valid historical block should fail to
+            // parse because of this change.
             if output.len() != Self::OUTPUT_LEN {
                 return Err(DeserializeFailure::CBOR(cbor_event::Error::WrongLen(
                     Self::OUTPUT_LEN as u64,

@@ -20,6 +20,8 @@ New done entries are added at the top with the next number, written as literal t
 
 ## done
 
+41\. Verified spec entry: 04 1.1.1.1 vrf_cert
+
 40\. Implemented spec entry: 02 2.2.1 guards
 
 39\. Implemented spec entry: 02 2.2 transaction_body
