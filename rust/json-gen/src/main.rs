@@ -32,6 +32,7 @@ fn main() {
 
     // lib.rs
     gen_json_schema!(UnitInterval);
+    gen_json_schema!(MaxPledgeLeverage);
     gen_json_schema!(Transaction);
     gen_json_schema!(TransactionInputs);
     gen_json_schema!(TransactionOutputs);
@@ -46,6 +47,7 @@ fn main() {
     gen_json_schema!(Relays);
     gen_json_schema!(PoolParams);
     gen_json_schema!(PoolRegistration);
+    gen_json_schema!(BlsKey);
     gen_json_schema!(PoolRetirement);
     gen_json_schema!(GenesisKeyDelegation);
     gen_json_schema!(MoveInstantaneousRewardsCert);
@@ -82,6 +84,7 @@ fn main() {
     gen_json_schema!(Update);
     gen_json_schema!(GenesisHashes);
     gen_json_schema!(ScriptHashes);
+    gen_json_schema!(TransactionHashes);
     gen_json_schema!(ProposedProtocolParameterUpdates);
     gen_json_schema!(ProtocolVersion);
     gen_json_schema!(ProtocolParamUpdate);
@@ -93,6 +96,18 @@ fn main() {
     gen_json_schema!(Header);
     gen_json_schema!(OperationalCert);
     gen_json_schema!(HeaderBody);
+    gen_json_schema!(HeaderVersionInfo);
+    gen_json_schema!(EbReferencesAnnouncement);
+    gen_json_schema!(LeiosSignature);
+    gen_json_schema!(LeiosCertificate);
+    gen_json_schema!(PerasCertificate);
+    gen_json_schema!(BlockTransactions);
+    gen_json_schema!(BlockBody);
+    gen_json_schema!(EbReferences);
+    gen_json_schema!(RequiredTopLevelGuards);
+    gen_json_schema!(DirectDeposits);
+    gen_json_schema!(AccountBalanceInterval);
+    gen_json_schema!(AccountBalanceIntervals);
     gen_json_schema!(AssetName);
     gen_json_schema!(AssetNames);
     gen_json_schema!(Assets);

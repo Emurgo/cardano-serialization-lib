@@ -10,6 +10,7 @@ pub struct VRFCert {
 }
 
 impl VRFCert {
+    pub const OUTPUT_LEN: usize = 64;
     pub const PROOF_LEN: usize = 80;
 }
 
@@ -26,6 +27,16 @@ impl VRFCert {
     }
 
     pub fn new(output: Vec<u8>, proof: Vec<u8>) -> Result<VRFCert, JsError> {
+        // The 64-byte VRF output size requirement already existed and is only
+        // moving into the decoder. No valid historical block should fail to
+        // parse because of this change.
+        if output.len() != Self::OUTPUT_LEN {
+            return Err(JsError::from_str(&format!(
+                "output len must be {} - found {}",
+                Self::OUTPUT_LEN,
+                output.len()
+            )));
+        }
         if proof.len() != Self::PROOF_LEN {
             return Err(JsError::from_str(&format!(
                 "proof len must be {} - found {}",

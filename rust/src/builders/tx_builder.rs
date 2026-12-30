@@ -2337,7 +2337,7 @@ impl TransactionBuilder {
                 .transpose()?,
             script_data_hash: self.script_data_hash.clone(),
             collateral: self.collateral.inputs_option(),
-            required_signers: self.required_signers.to_option(),
+            guards: self.required_signers.to_option().map(|hashes| Guards::new_key_hashes(&hashes)),
             network_id: None,
             collateral_return: self.collateral_return.clone(),
             total_collateral: self.total_collateral.clone(),
@@ -2346,6 +2346,10 @@ impl TransactionBuilder {
             voting_proposals: self.voting_proposals.as_ref().map(|x| x.build()),
             donation: self.donation.clone(),
             current_treasury_value: self.current_treasury_value.clone(),
+            required_top_level_guards: None,
+            direct_deposits: None,
+            account_balance_intervals: None,
+            starting_account_balance_intervals: None,
         };
         // we must build a tx with fake data (of correct size) to check the final Transaction size
         let full_tx = fake_full_tx(self, built)?;

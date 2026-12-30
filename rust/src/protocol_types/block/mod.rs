@@ -16,6 +16,30 @@ pub use transaction_bodies::*;
 mod header_body;
 pub use header_body::*;
 
+mod header_version_info;
+pub use header_version_info::*;
+
+mod eb_references_announcement;
+pub use eb_references_announcement::*;
+
+mod leios_signature;
+pub use leios_signature::*;
+
+mod leios_certificate;
+pub use leios_certificate::*;
+
+mod peras_certificate;
+pub use peras_certificate::*;
+
+mod block_transactions;
+pub use block_transactions::*;
+
+mod block_body;
+pub use block_body::*;
+
+mod eb_references;
+pub use eb_references::*;
+
 mod operational_cert;
 pub use operational_cert::*;
 

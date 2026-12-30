@@ -15,7 +15,8 @@ pub struct TransactionBody {
     pub(crate) mint: Option<Mint>,
     pub(crate) script_data_hash: Option<ScriptDataHash>,
     pub(crate) collateral: Option<TransactionInputs>,
-    pub(crate) required_signers: Option<Ed25519KeyHashes>,
+    // JSON field rename: old name `required_signers`, new name `guards`.
+    pub(crate) guards: Option<Guards>,
     pub(crate) network_id: Option<NetworkId>,
     pub(crate) collateral_return: Option<TransactionOutput>,
     pub(crate) total_collateral: Option<Coin>,
@@ -24,6 +25,10 @@ pub struct TransactionBody {
     pub(crate) voting_proposals: Option<VotingProposals>,
     pub(crate) donation: Option<Coin>,
     pub(crate) current_treasury_value: Option<Coin>,
+    pub(crate) required_top_level_guards: Option<RequiredTopLevelGuards>,
+    pub(crate) direct_deposits: Option<DirectDeposits>,
+    pub(crate) account_balance_intervals: Option<AccountBalanceIntervals>,
+    pub(crate) starting_account_balance_intervals: Option<AccountBalanceIntervals>,
 }
 
 impl_to_from!(TransactionBody);
@@ -171,12 +176,22 @@ impl TransactionBody {
         self.collateral.clone()
     }
 
+    /// Use `.set_guards` instead starting with Dijkstra.
     pub fn set_required_signers(&mut self, required_signers: &Ed25519KeyHashes) {
-        self.required_signers = Some(required_signers.clone())
+        self.guards = Some(Guards::new_key_hashes(required_signers));
     }
 
+    /// Use `.guards` instead starting with Dijkstra.
     pub fn required_signers(&self) -> Option<Ed25519KeyHashes> {
-        self.required_signers.clone()
+        self.guards.as_ref().and_then(|guards| guards.key_hashes())
+    }
+
+    pub fn set_guards(&mut self, guards: &Guards) {
+        self.guards = Some(guards.clone());
+    }
+
+    pub fn guards(&self) -> Option<Guards> {
+        self.guards.clone()
     }
 
     pub fn set_network_id(&mut self, network_id: &NetworkId) {
@@ -235,6 +250,47 @@ impl TransactionBody {
         self.current_treasury_value.clone()
     }
 
+    pub fn set_required_top_level_guards(
+        &mut self,
+        required_top_level_guards: &RequiredTopLevelGuards,
+    ) {
+        self.required_top_level_guards = Some(required_top_level_guards.clone());
+    }
+
+    pub fn required_top_level_guards(&self) -> Option<RequiredTopLevelGuards> {
+        self.required_top_level_guards.clone()
+    }
+
+    pub fn set_direct_deposits(&mut self, direct_deposits: &DirectDeposits) {
+        self.direct_deposits = Some(direct_deposits.clone());
+    }
+
+    pub fn direct_deposits(&self) -> Option<DirectDeposits> {
+        self.direct_deposits.clone()
+    }
+
+    pub fn set_account_balance_intervals(
+        &mut self,
+        account_balance_intervals: &AccountBalanceIntervals,
+    ) {
+        self.account_balance_intervals = Some(account_balance_intervals.clone());
+    }
+
+    pub fn account_balance_intervals(&self) -> Option<AccountBalanceIntervals> {
+        self.account_balance_intervals.clone()
+    }
+
+    pub fn set_starting_account_balance_intervals(
+        &mut self,
+        starting_account_balance_intervals: &AccountBalanceIntervals,
+    ) {
+        self.starting_account_balance_intervals = Some(starting_account_balance_intervals.clone());
+    }
+
+    pub fn starting_account_balance_intervals(&self) -> Option<AccountBalanceIntervals> {
+        self.starting_account_balance_intervals.clone()
+    }
+
     /// !!! DEPRECATED !!!
     /// This constructor uses outdated slot number format for the ttl value.
     /// Use `.new_tx_body` and then `.set_ttl` instead
@@ -276,7 +332,7 @@ impl TransactionBody {
             mint: None,
             script_data_hash: None,
             collateral: None,
-            required_signers: None,
+            guards: None,
             network_id: None,
             collateral_return: None,
             total_collateral: None,
@@ -285,6 +341,10 @@ impl TransactionBody {
             voting_proposals: None,
             donation: None,
             current_treasury_value: None,
+            required_top_level_guards: None,
+            direct_deposits: None,
+            account_balance_intervals: None,
+            starting_account_balance_intervals: None,
         }
     }
 }

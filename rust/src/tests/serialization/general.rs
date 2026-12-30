@@ -716,14 +716,14 @@ fn test_header_body_roundtrip() {
     }
 
     let hbody1 = fake_header_body(HeaderLeaderCertEnum::VrfResult(
-        VRFCert::new(fake_bytes_32(3), [0; 80].to_vec()).unwrap(),
+        VRFCert::new([3; 64].to_vec(), [0; 80].to_vec()).unwrap(),
     ));
 
     assert_eq!(hbody1, HeaderBody::from_bytes(hbody1.to_bytes()).unwrap());
 
     let hbody2 = fake_header_body(HeaderLeaderCertEnum::NonceAndLeader(
-        VRFCert::new(fake_bytes_32(4), [1; 80].to_vec()).unwrap(),
-        VRFCert::new(fake_bytes_32(5), [2; 80].to_vec()).unwrap(),
+        VRFCert::new([4; 64].to_vec(), [1; 80].to_vec()).unwrap(),
+        VRFCert::new([5; 64].to_vec(), [2; 80].to_vec()).unwrap(),
     ));
 
     assert_eq!(hbody2, HeaderBody::from_bytes(hbody2.to_bytes()).unwrap());

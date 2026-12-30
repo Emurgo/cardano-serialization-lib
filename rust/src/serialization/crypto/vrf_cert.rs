@@ -20,6 +20,17 @@ impl Deserialize for VRFCert {
                 .map_err(|e| e.annotate("output"))?;
             let proof = (|| -> Result<_, DeserializeError> { Ok(raw.bytes()?) })()
                 .map_err(|e| e.annotate("proof"))?;
+            // The 64-byte VRF output size requirement already existed and is only
+            // moving into the decoder. No valid historical block should fail to
+            // parse because of this change.
+            if output.len() != Self::OUTPUT_LEN {
+                return Err(DeserializeFailure::CBOR(cbor_event::Error::WrongLen(
+                    Self::OUTPUT_LEN as u64,
+                    cbor_event::Len::Len(output.len() as u64),
+                    "output length",
+                ))
+                .into());
+            }
             if proof.len() != Self::PROOF_LEN {
                 return Err(DeserializeFailure::CBOR(cbor_event::Error::WrongLen(
                     Self::PROOF_LEN as u64,
