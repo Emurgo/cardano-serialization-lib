@@ -180,3 +180,13 @@ You may need `-asmjs` in these cases:
 `-asmjs` is about 51 MB and slower than the WebAssembly packages. Key generation calls `new Function`, so a strict CSP can still block it. This repository does not document or test `-asmjs` on React Native.
 
 `-asmjs` is mostly historical and matters less today. It may stop being produced in the future.
+
+## Backward compatibility guarantees (CBOR vs JSON)
+
+The library processes protocol entities from the Shelley era onward. It keeps parsing every historical version of CBOR blocks and, where it can, produces historical versions of CBOR entities as well.
+
+**Roundtrip Guarantee.** An entity parsed from CBOR must serialize back to exactly the same CBOR bytes. An entity serialized to CBOR by any major version of the library can always be parsed by any other major version, because CBOR is the protocol format.
+
+JSON serialization and parsing exist for debugging and convenience only. JSON has no compatibility guarantee across major versions, largely because named JSON fields make even a simple field rename costly for serde. The only JSON guarantee is compatibility within the same major library version. Any change that creates a JSON incompatibility comes with a major version bump, and a major version bump is a signal to look for JSON incompatibilities.
+
+Storing chain entities as JSON for later parsing and processing is discouraged. Storing JSON is fine for debugging, tracing, logging, informational use, or human reading. In every other case, parse JSON with the same exact major library version that produced it.
