@@ -54,7 +54,7 @@
     "js:ts-json-gen": "cd rust/json-gen && cargo +stable run && cd ../.. && node ./scripts/run-json2ts.js && node ./scripts/json-ts-types.js",
     "wasm:inline": "node scripts/encode-wasm-to-base64.js inline rust/pkg",
     "wasm:delete-wasm-files": "rimraf ./rust/pkg/cardano_serialization_lib_bg.wasm && rimraf ./rust/pkg/cardano_serialization_lib_bg.wasm.d.ts",
-    "postinstall": "git submodule update --init --recursive && cd binaryen; cmake . && make"
+    "postinstall": "git submodule update --init --recursive && cd binaryen; cmake . -DENABLE_WERROR=OFF && make"
   },
   "husky": {
     "hooks": {
