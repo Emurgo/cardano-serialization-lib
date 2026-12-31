@@ -140,7 +140,7 @@ Every `rust:build-*` script, such as `rust:build-nodejs` and `rust:build-browser
 
 ### How the build uses it
 
-The `postinstall` script in `package.json` runs `git submodule update --init --recursive` and then builds Binaryen in `binaryen/` with `cmake . && make`. This needs a C++17 compiler and places the tools in `binaryen/bin/`.
+The `postinstall` script in `package.json` runs `git submodule update --init --recursive` and then builds Binaryen in `binaryen/` with `cmake . -DENABLE_WERROR=OFF && make`. `-DENABLE_WERROR=OFF` keeps GCC 15 from treating a `std::function` false positive as a build error. This needs a C++17 compiler and places the tools in `binaryen/bin/`.
 
 Every `wasm-pack` build runs Binaryen's `wasm-opt`, which `wasm-pack` finds on `PATH` or downloads. Only the ASM.js builds call the submodule's `wasm2js`. `scripts/build-helper.js` first pins `wasm-bindgen` to `0.2.93` for them, because `wasm2js` rejects the multi-table modules that `wasm-bindgen` `0.2.95` and later emit. After `wasm-pack` builds the browser target, `npm run asm:build` does three things:
 

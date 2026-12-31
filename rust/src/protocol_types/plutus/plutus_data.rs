@@ -1255,6 +1255,10 @@ fn bigint_to_serde_value(bigint: &BigInt) -> Result<serde_json::Value, JsError> 
 #[cfg(feature = "arbitrary-precision-json")]
 fn bigint_to_serde_value(bigint: &BigInt) -> Result<serde_json::Value, JsError> {
     use serde_json::Number;
-    Ok(serde_json::Value::Number(Number::from_string_unchecked(bigint.to_str())))
+    let digits = bigint.to_str();
+    digits
+        .parse::<Number>()
+        .map(serde_json::Value::Number)
+        .map_err(|e| JsError::from_str(&format!("Integer {} is not a valid JSON number: {}", digits, e)))
 }
 
